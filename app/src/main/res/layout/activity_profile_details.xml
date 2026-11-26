@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Profile Details"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- DATA DIRI -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Data Diri"
+            android:textColor="#D32F2F"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Nama Lengkap" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Email (Tidak dapat diubah)" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_email" android:layout_width="match_parent" android:layout_height="wrap_content" android:enabled="false" android:layout_marginBottom="12dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="No HP" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_phone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tempat, Tanggal Lahir (Tidak dapat diubah)" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_birth" android:layout_width="match_parent" android:layout_height="wrap_content" android:enabled="false" android:layout_marginBottom="24dp"/>
+
+        <!-- DATA MEDIS -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Data Medis"
+            android:textColor="#D32F2F"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Golongan Darah" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_blood" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="24dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="8dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tinggi (cm)" android:textSize="12sp" android:textColor="#888888"/>
+                <EditText android:id="@+id/et_edit_height" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Berat (kg)" android:textSize="12sp" android:textColor="#888888"/>
+                <EditText android:id="@+id/et_edit_weight" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ALAMAT -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Alamat"
+            android:textColor="#D32F2F"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Provinsi" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_province" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kabupaten / Kota" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_city" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kecamatan" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_district" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kelurahan / Desa" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_village" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Jalan" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_street" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="12dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="8dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="RT" android:textSize="12sp" android:textColor="#888888"/>
+                <EditText android:id="@+id/et_edit_rt" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="RW" android:textSize="12sp" android:textColor="#888888"/>
+                <EditText android:id="@+id/et_edit_rw" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kode Pos" android:textSize="12sp" android:textColor="#888888"/>
+        <EditText android:id="@+id/et_edit_postal" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:layout_marginBottom="32dp"/>
+
+        <Button
+            android:id="@+id/btn_save_profile"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Simpan Perubahan" />
+
+    </LinearLayout>
+</ScrollView>

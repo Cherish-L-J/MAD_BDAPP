@@ -7,11 +7,15 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,24 +57,34 @@ public class CreateRequestActivity extends AppCompatActivity {
             int bags = Integer.parseInt(bagsStr);
             String hospitalId = mAuth.getCurrentUser().getUid();
 
-            // Simpan ke Firebase
-            Map<String, Object> requestMap = new HashMap<>();
-            requestMap.put("hospitalId", hospitalId);
-            requestMap.put("bloodType", bloodType);
-            requestMap.put("bagsNeeded", bags);
-            requestMap.put("message", message);
-            requestMap.put("timestamp", System.currentTimeMillis());
-            requestMap.put("status", "ACTIVE");
+            // --- AMBIL NAMA RS DARI DATABASE ---
+            dbRef.child("Users").child(hospitalId).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    String hospitalName = snapshot.child("name").getValue(String.class);
+                    if (hospitalName == null) hospitalName = "Rumah Sakit";
 
-            // Menggunakan push() untuk membuat ID unik otomatis
-            dbRef.child("emergency_requests").push().setValue(requestMap)
-                    .addOnSuccessListener(aVoid -> {
-                        Toast.makeText(this, "Permintaan Darurat Berhasil Disiarkan!", Toast.LENGTH_LONG).show();
-                        finish(); // Kembali ke halaman sebelumnya
-                    })
-                    .addOnFailureListener(e -> {
-                        Toast.makeText(this, "Gagal menyiarkan: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    });
+                    Map<String, Object> requestMap = new HashMap<>();
+                    requestMap.put("hospitalId", hospitalId);
+                    requestMap.put("hospitalName", hospitalName); // Simpan nama RS di sini
+                    requestMap.put("bloodType", bloodType);
+                    requestMap.put("bagsNeeded", bags);
+                    requestMap.put("message", message);
+                    requestMap.put("timestamp", System.currentTimeMillis());
+                    requestMap.put("status", "ACTIVE");
+
+                    dbRef.child("emergency_requests").push().setValue(requestMap)
+                            .addOnSuccessListener(aVoid -> {
+                                Toast.makeText(CreateRequestActivity.this, "Permintaan Berhasil Disiarkan!", Toast.LENGTH_LONG).show();
+                                finish();
+                            })
+                            .addOnFailureListener(e -> {
+                                Toast.makeText(CreateRequestActivity.this, "Gagal menyiarkan: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            });
+                }
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {}
+            });
         });
     }
 }

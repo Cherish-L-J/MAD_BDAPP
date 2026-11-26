@@ -17,7 +17,7 @@
             android:textStyle="bold"
             android:layout_marginBottom="24dp"/>
 
-        <!-- Area Foto KTP -->
+        <!-- Foto KTP -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -37,23 +37,135 @@
             android:layout_height="200dp"
             android:background="#E0E0E0"
             android:scaleType="centerCrop"
-            android:layout_marginBottom="16dp"/>
+            android:layout_marginBottom="24dp"/>
 
-        <!-- Alamat (Manual dulu, nanti kita tambah fitur OCR/Scan KTP) -->
+        <!-- Alamat Lengkap -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Alamat (Sesuai KTP)"
+            android:text="Alamat Lengkap (Sesuai KTP)"
+            android:textColor="#000000"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+
+        <!-- 1. Provinsi -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Provinsi"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <AutoCompleteTextView
+            android:id="@+id/et_ktp_address_province"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Ketik Provinsi..."
+            android:layout_marginBottom="8dp"/>
+
+        <!-- 2. Kabupaten / Kota -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kabupaten / Kota"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <AutoCompleteTextView
+            android:id="@+id/et_ktp_address_city"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Pilih Kabupaten / Kota..."
+            android:layout_marginBottom="8dp"/>
+
+        <!-- 3. Kecamatan -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kecamatan"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <AutoCompleteTextView
+            android:id="@+id/et_ktp_address_district"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Pilih Kecamatan..."
+            android:layout_marginBottom="8dp"/>
+
+        <!-- 4. Kelurahan / Desa -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kelurahan / Desa"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <AutoCompleteTextView
+            android:id="@+id/et_ktp_address_village"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Pilih Kelurahan / Desa..."
+            android:layout_marginBottom="8dp"/>
+
+        <!-- 5. Jalan -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Jalan"
             android:textColor="#000000"
             android:textStyle="bold"/>
         <EditText
-            android:id="@+id/et_ktp_address"
+            android:id="@+id/et_ktp_address_street"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Alamat lengkap (Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Provinsi)"
-            android:minLines="3"
+            android:hint="Contoh: Jl. Merdeka No. 10"
+            android:layout_marginBottom="8dp"/>
+
+        <!-- 6. RT / RW -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="RT / RW"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="8dp">
+
+            <EditText
+                android:id="@+id/et_ktp_address_rt"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="RT"
+                android:inputType="number"
+                android:layout_marginEnd="4dp"/>
+
+            <EditText
+                android:id="@+id/et_ktp_address_rw"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="RW"
+                android:inputType="number"
+                android:layout_marginStart="4dp"/>
+        </LinearLayout>
+
+        <!-- 7. Kode Pos -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kode Pos"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <EditText
+            android:id="@+id/et_ktp_address_postal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Kode Pos"
+            android:inputType="number"
             android:layout_marginBottom="24dp"/>
 
+        <!-- Tombol Selanjutnya -->
         <Button
             android:id="@+id/btn_next_to_step3"
             android:layout_width="match_parent"
