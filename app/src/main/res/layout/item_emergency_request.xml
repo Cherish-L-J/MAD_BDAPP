@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_request"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Label Prioritas -->
+        <TextView
+            android:id="@+id/tv_item_priority"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="SANGAT MENDESAK"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:background="#D32F2F"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="2dp"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView
+            android:id="@+id/tv_item_blood"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="O- 3 kantong dibutuhkan"
+            android:textSize="18sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tv_item_hospital"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="RS Siloam Cikarang • 1.2 km dari kamu"
+            android:textSize="14sp"
+            android:layout_marginBottom="12dp"/>
+
+        <Button
+            android:id="@+id/btn_item_accept"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Lihat Permintaan"
+            android:backgroundTint="#D32F2F"
+            android:textColor="#FFFFFF"/>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

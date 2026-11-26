@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Peta diletakkan di lapisan paling belakang -->
+    <org.osmdroid.views.MapView
+        android:id="@+id/map_donor"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@id/bottom_navigation_donor" />
+
+    <!-- Tombol melayang di atas peta -->
+    <Button
+        android:id="@+id/btn_refresh_radar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Pindai Sekitar"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_margin="30dp"
+        android:backgroundTint="#D32F2F"
+        android:textColor="#FFFFFF"
+        android:elevation="10dp" />
+
+    <!-- Navigation Bar di paling bawah -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottom_navigation_donor"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:background="#FFFFFF"
+        app:menu="@menu/bottom_nav_menu" />
+
+</RelativeLayout>

@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_register_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Daftar Pendonor"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- 1. Nama Lengkap -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Nama Lengkap"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <EditText
+            android:id="@+id/et_reg_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Sesuai KTP"
+            android:layout_marginBottom="12dp"/>
+
+        <!-- 2. Email -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Email"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <EditText
+            android:id="@+id/et_reg_email"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="example123@gmail.com"
+            android:inputType="textEmailAddress"
+            android:layout_marginBottom="12dp"/>
+
+        <!-- 3. No HP (Sejajar) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="No. HP"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="12dp">
+
+            <com.hbb20.CountryCodePicker
+                android:id="@+id/ccp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:ccp_defaultNameCode="ID"
+                app:ccp_showFlag="true"
+                app:ccp_showNameCode="false"
+                app:ccp_showPhoneCode="true"/>
+
+            <EditText
+                android:id="@+id/et_reg_phone"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="8123456789"
+                android:inputType="phone"/>
+        </LinearLayout>
+
+        <!-- 8. Tempat & Tanggal Lahir -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tempat &amp; Tanggal Lahir"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="24dp">
+
+            <!-- Tempat Lahir -->
+            <EditText
+                android:id="@+id/et_reg_birth_place"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Tempat (Kota)"
+                android:layout_marginEnd="8dp"/>
+
+            <!-- Tanggal Lahir (DatePicker) -->
+            <EditText
+                android:id="@+id/et_reg_birth_date"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Pilih Tanggal"
+                android:focusable="false"
+                android:cursorVisible="false"
+                android:layout_marginStart="8dp"/>
+        </LinearLayout>
+
+        <!-- 4. Password -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Password"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp">
+            <EditText
+                android:id="@+id/et_reg_password"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Buat Password"
+                android:inputType="textPassword"
+                android:paddingEnd="40dp"/>
+            <ImageView
+                android:id="@+id/iv_toggle_password"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@android:drawable/ic_menu_view"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="8dp"/>
+        </RelativeLayout>
+
+        <!-- Ketentuan Password -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="12dp"
+            android:paddingStart="8dp">
+            <TextView
+                android:id="@+id/tv_req_length"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Minimal 8 karakter"
+                android:textColor="#9E9E9E"
+                android:textSize="12sp"/>
+            <TextView
+                android:id="@+id/tv_req_upper"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Mengandung huruf besar (A-Z)"
+                android:textColor="#9E9E9E"
+                android:textSize="12sp"/>
+            <TextView
+                android:id="@+id/tv_req_lower"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Mengandung huruf kecil (a-z)"
+                android:textColor="#9E9E9E"
+                android:textSize="12sp"/>
+            <TextView
+                android:id="@+id/tv_req_number"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Mengandung angka (0-9)"
+                android:textColor="#9E9E9E"
+                android:textSize="12sp"/>
+            <TextView
+                android:id="@+id/tv_req_symbol"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="• Mengandung simbol (@, #, $, dll)"
+                android:textColor="#9E9E9E"
+                android:textSize="12sp"/>
+        </LinearLayout>
+
+        <!-- 5. Konfirmasi Password -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Konfirmasi Password"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp">
+            <EditText
+                android:id="@+id/et_reg_confirm_password"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Ulangi Password"
+                android:inputType="textPassword"
+                android:paddingEnd="40dp"/>
+            <ImageView
+                android:id="@+id/iv_toggle_confirm_password"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@android:drawable/ic_menu_view"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="8dp"/>
+        </RelativeLayout>
+
+        <TextView
+            android:id="@+id/tv_confirm_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="12sp"
+            android:layout_marginBottom="12dp"
+            android:paddingStart="8dp"/>
+
+        <!-- 6. Golongan Darah -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Golongan Darah"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <Spinner
+            android:id="@+id/spinner_reg_blood"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginBottom="12dp"/>
+
+        <!-- 7. Tinggi & Berat Badan -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tinggi &amp; Berat Badan"
+            android:textColor="#000000"
+            android:textStyle="bold"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="24dp">
+
+            <!-- Kolom Tinggi -->
+            <RelativeLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp">
+                <EditText
+                    android:id="@+id/et_reg_height"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Tinggi"
+                    android:inputType="number"
+                    android:paddingEnd="32dp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="cm"
+                    android:textColor="#000000"
+                    android:textStyle="bold"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="8dp"/>
+            </RelativeLayout>
+
+            <!-- Kolom Berat -->
+            <RelativeLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp">
+                <EditText
+                    android:id="@+id/et_reg_weight"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Berat"
+                    android:inputType="number"
+                    android:paddingEnd="32dp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="kg"
+                    android:textColor="#000000"
+                    android:textStyle="bold"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="8dp"/>
+            </RelativeLayout>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_do_register"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Selanjutnya (Data Identitas)" />
+
+    </LinearLayout>
+</ScrollView>
