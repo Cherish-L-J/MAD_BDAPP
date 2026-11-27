@@ -52,6 +52,7 @@ public class LoginActivity extends AppCompatActivity {
             mAuth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this, task -> {
                         if (task.isSuccessful()) {
+                            DemoSessionManager.disableDemo(); // reset sebelum login normal
                             String userId = mAuth.getCurrentUser().getUid();
                             checkUserRoleAndRedirect(userId);
                         } else {
@@ -84,6 +85,7 @@ public class LoginActivity extends AppCompatActivity {
 
     // Fungsi untuk mengecek Role (Pendonor / RS) dan memindahkan halaman
     private void checkUserRoleAndRedirect(String userId) {
+        DemoSessionManager.disableDemo(); // pastikan demo mode tidak aktif saat login Firebase
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {

@@ -22,6 +22,7 @@
             android:layout_marginTop="40dp"
             android:layout_marginBottom="20dp"/>
 
+        <!-- Kartu Foto KTP -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -59,25 +60,204 @@
                     android:layout_height="160dp"
                     android:background="@drawable/bg_field"
                     android:scaleType="centerCrop"
-                    android:layout_marginBottom="12dp"
                     android:contentDescription="Preview foto KTP"/>
 
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Kartu Alamat -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/line"
+            app:cardBackgroundColor="@color/panel"
+            android:layout_marginBottom="16dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <!-- Provinsi -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/ktp_address_label"
+                    android:text="Provinsi"
+                    android:textSize="11sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginBottom="4dp"/>
+                <AutoCompleteTextView
+                    android:id="@+id/et_ktp_address_province"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="Pilih Provinsi"
+                    android:background="@drawable/bg_field"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink"
+                    android:layout_marginBottom="12dp"/>
+
+                <!-- Kabupaten/Kota -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Kabupaten/Kota"
+                    android:textSize="11sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginBottom="4dp"/>
+                <AutoCompleteTextView
+                    android:id="@+id/et_ktp_address_city"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="Pilih Kabupaten/Kota"
+                    android:background="@drawable/bg_field"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink"
+                    android:layout_marginBottom="12dp"/>
+
+                <!-- Kecamatan -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Kecamatan"
+                    android:textSize="11sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginBottom="4dp"/>
+                <AutoCompleteTextView
+                    android:id="@+id/et_ktp_address_district"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="Pilih Kecamatan"
+                    android:background="@drawable/bg_field"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink"
+                    android:layout_marginBottom="12dp"/>
+
+                <!-- Kelurahan -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Kelurahan/Desa"
+                    android:textSize="11sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginBottom="4dp"/>
+                <AutoCompleteTextView
+                    android:id="@+id/et_ktp_address_village"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="Pilih Kelurahan"
+                    android:background="@drawable/bg_field"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink"
+                    android:layout_marginBottom="12dp"/>
+
+                <!-- Nama Jalan -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Nama Jalan"
                     android:textSize="11sp"
                     android:textColor="@color/ink_soft"
                     android:layout_marginBottom="4dp"/>
                 <EditText
-                    android:id="@+id/et_ktp_address"
+                    android:id="@+id/et_ktp_address_street"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="Contoh: Jl. Merdeka No. 10"
+                    android:background="@drawable/bg_field"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink"
+                    android:layout_marginBottom="12dp"/>
+
+                <!-- RT / RW -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/ktp_address_hint"
-                    android:minLines="3"
-                    android:gravity="top|start"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginEnd="6dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="RT"
+                            android:textSize="11sp"
+                            android:textColor="@color/ink_soft"
+                            android:layout_marginBottom="4dp"/>
+                        <EditText
+                            android:id="@+id/et_ktp_address_rt"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:hint="001"
+                            android:inputType="number"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="11dp"
+                            android:paddingEnd="11dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/ink"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="6dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="RW"
+                            android:textSize="11sp"
+                            android:textColor="@color/ink_soft"
+                            android:layout_marginBottom="4dp"/>
+                        <EditText
+                            android:id="@+id/et_ktp_address_rw"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:hint="002"
+                            android:inputType="number"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="11dp"
+                            android:paddingEnd="11dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/ink"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Kode Pos -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Kode Pos"
+                    android:textSize="11sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginBottom="4dp"/>
+                <EditText
+                    android:id="@+id/et_ktp_address_postal"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="12345"
+                    android:inputType="number"
                     android:background="@drawable/bg_field"
-                    android:padding="11dp"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
                     android:textSize="13sp"
                     android:textColor="@color/ink"/>
 

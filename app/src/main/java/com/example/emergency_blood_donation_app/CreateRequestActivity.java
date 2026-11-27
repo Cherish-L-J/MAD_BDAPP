@@ -44,6 +44,22 @@ public class CreateRequestActivity extends AppCompatActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerBlood.setAdapter(adapter);
 
+        // Bug 5 fix: hubungkan tombol stepper +/- ke et_bags_needed
+        android.widget.TextView btnMinus = findViewById(R.id.btn_qty_minus);
+        android.widget.TextView btnPlus  = findViewById(R.id.btn_qty_plus);
+
+        btnMinus.setOnClickListener(v -> {
+            String current = etBags.getText().toString().trim();
+            int val = current.isEmpty() ? 1 : Integer.parseInt(current);
+            if (val > 1) etBags.setText(String.valueOf(val - 1));
+        });
+
+        btnPlus.setOnClickListener(v -> {
+            String current = etBags.getText().toString().trim();
+            int val = current.isEmpty() ? 0 : Integer.parseInt(current);
+            if (val < 10) etBags.setText(String.valueOf(val + 1));
+        });
+
         btnBroadcast.setOnClickListener(v -> {
             String bloodType = spinnerBlood.getSelectedItem().toString();
             String bagsStr = etBags.getText().toString().trim();

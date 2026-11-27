@@ -69,6 +69,31 @@ public class MainActivity extends AppCompatActivity {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_PERMISSION_REQUEST);
         }
 
+        // ===== DEMO MODE =====
+        if (DemoSessionManager.isDemoMode()) {
+            String role = DemoSessionManager.getCurrentRole();
+            if ("HOSPITAL".equals(role)) {
+                startActivity(new Intent(MainActivity.this, HospitalActivity.class));
+                finish();
+                return;
+            }
+            tvWelcome.setText("Halo, " + DemoSessionManager.getCurrentName() + " (Demo)");
+            tvSubInfo.setText(DemoSessionManager.DEMO_DONOR_BLOOD + " · Demo · Terverifikasi");
+            tvTotalDonation.setText("6×");
+            tvLastDonation.setText("12 Sep 2026");
+            tvEligibilityStatus.setText("Layak donor");
+            loadDemoEmergencyRequests();
+            setupBottomNav();
+            return;
+        }
+        // ===== AKHIR DEMO MODE =====
+
+        if (mAuth.getCurrentUser() == null) {
+            startActivity(new Intent(MainActivity.this, LoginActivity.class));
+            finish();
+            return;
+        }
+
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -131,6 +156,62 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void setupBottomNav() {
+        com.google.android.material.bottomnavigation.BottomNavigationView bottomNav =
+                findViewById(R.id.bottom_navigation);
+        if (bottomNav == null) return;
+        bottomNav.setSelectedItemId(R.id.nav_home);
+        bottomNav.setOnItemSelectedListener(item -> {
+            int itemId = item.getItemId();
+            if (itemId == R.id.nav_home) {
+                return true;
+            } else if (itemId == R.id.nav_map) {
+                startActivity(new Intent(MainActivity.this, DonorMapActivity.class));
+                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                return true;
+            } else if (itemId == R.id.nav_chat) {
+                startActivity(new Intent(MainActivity.this, ChatListActivity.class));
+                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                return true;
+            } else if (itemId == R.id.nav_profile) {
+                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
+                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void loadDemoEmergencyRequests() {
+        List<RequestData> demoList = new ArrayList<>();
+
+        RequestData r1 = new RequestData();
+        r1.id = "demo-req-1"; r1.bloodType = "O+"; r1.bagsNeeded = 4;
+        r1.hospitalName = "RS Siloam Cikarang"; r1.isEmergency = true;
+        r1.urgencyLevel = 1; r1.timestamp = System.currentTimeMillis() - 3600000L;
+        r1.status = "ACTIVE";
+        demoList.add(r1);
+
+        RequestData r2 = new RequestData();
+        r2.id = "demo-req-2"; r2.bloodType = "A+"; r2.bagsNeeded = 2;
+        r2.hospitalName = "RS Mitra Keluarga"; r2.isEmergency = true;
+        r2.urgencyLevel = 1; r2.timestamp = System.currentTimeMillis() - 1800000L;
+        r2.status = "ACTIVE";
+        demoList.add(r2);
+
+        RequestData r3 = new RequestData();
+        r3.id = "demo-req-3"; r3.bloodType = "B-"; r3.bagsNeeded = 3;
+        r3.hospitalName = "PMI Bekasi"; r3.isEmergency = true;
+        r3.urgencyLevel = 1; r3.timestamp = System.currentTimeMillis() - 900000L;
+        r3.status = "ACTIVE";
+        demoList.add(r3);
+
+        requestListContainer.removeAllViews();
+        for (RequestData req : demoList) {
+            addRequestToView(req);
+        }
+    }
+
     // Fungsi untuk mengambil GPS dan mengubahnya jadi Nama Kota
     private void getCurrentLocationAndUpdateUI(String bloodType, String statusVerif) {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -180,6 +261,9 @@ public class MainActivity extends AppCompatActivity {
                     req.hospitalName = child.child("hospitalName").getValue(String.class);
                     if (req.hospitalName == null) req.hospitalName = "Rumah Sakit";
 
+                    Long ts = child.child("timestamp").getValue(Long.class);
+                    req.timestamp = ts != null ? ts : 0;
+
                     req.isEmergency = true;
                     req.urgencyLevel = 1;
 
@@ -217,25 +301,52 @@ public class MainActivity extends AppCompatActivity {
         View view = LayoutInflater.from(this).inflate(R.layout.item_emergency_request, requestListContainer, false);
 
         TextView tvPriority = view.findViewById(R.id.tv_item_priority);
-        TextView tvBlood = view.findViewById(R.id.tv_item_blood);
+        TextView tvBlood    = view.findViewById(R.id.tv_item_blood);
         TextView tvHospital = view.findViewById(R.id.tv_item_hospital);
-        Button btnAccept = view.findViewById(R.id.btn_item_accept);
+        TextView tvTimer    = view.findViewById(R.id.tv_item_timer);
+        Button   btnAccept  = view.findViewById(R.id.btn_item_accept);
+        com.google.android.material.card.MaterialCardView card =
+                view.findViewById(R.id.card_request);
 
-        if (req.isEmergency) {
+        // Bug 2 fix: gunakan resource color agar dark mode berfungsi
+        int colorUrgent  = getResources().getColor(R.color.urgent, getTheme());
+        int colorUrgentSoft = getResources().getColor(R.color.urgent_soft, getTheme());
+        int colorChain   = getResources().getColor(R.color.chain, getTheme());
+        int colorChainSoft  = getResources().getColor(R.color.chain_soft, getTheme());
+        int colorWhite   = getResources().getColor(android.R.color.white, getTheme());
+
+        if (req.bagsNeeded >= 3) {
             tvPriority.setText("SANGAT MENDESAK");
-            tvPriority.setBackgroundColor(android.graphics.Color.parseColor("#D32F2F"));
-            btnAccept.setBackgroundColor(android.graphics.Color.parseColor("#D32F2F"));
+            tvPriority.setBackgroundColor(colorUrgentSoft);
+            tvPriority.setTextColor(colorUrgent);
+            card.setCardBackgroundColor(colorUrgentSoft);
+            btnAccept.setBackgroundColor(colorUrgent);
+            btnAccept.setTextColor(colorWhite);
         } else {
             tvPriority.setText("PERMINTAAN BIASA");
-            tvPriority.setBackgroundColor(android.graphics.Color.parseColor("#1976D2"));
-            btnAccept.setBackgroundColor(android.graphics.Color.parseColor("#1976D2"));
+            tvPriority.setBackgroundColor(colorChainSoft);
+            tvPriority.setTextColor(colorChain);
+            card.setCardBackgroundColor(colorChainSoft);
+            btnAccept.setBackgroundColor(colorChain);
+            btnAccept.setTextColor(colorWhite);
         }
 
-        tvPriority.setTextColor(android.graphics.Color.WHITE);
-        btnAccept.setTextColor(android.graphics.Color.WHITE);
-
-        tvBlood.setText(req.bloodType + " • " + req.bagsNeeded + " kantong dibutuhkan");
+        tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");
         tvHospital.setText(req.hospitalName);
+
+        // Bug 3 fix: tampilkan waktu elapsed sejak request dibuat, atau kosongkan jika tidak ada
+        if (tvTimer != null) {
+            if (req.timestamp > 0) {
+                long elapsed = (System.currentTimeMillis() - req.timestamp) / 1000;
+                long h = elapsed / 3600;
+                long m = (elapsed % 3600) / 60;
+                long s = elapsed % 60;
+                tvTimer.setText(String.format(java.util.Locale.getDefault(),
+                        "%02d:%02d:%02d", h, m, s));
+            } else {
+                tvTimer.setVisibility(android.view.View.GONE);
+            }
+        }
 
         btnAccept.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, TicketActivity.class);
@@ -249,6 +360,7 @@ public class MainActivity extends AppCompatActivity {
     private static class RequestData {
         String id, bloodType, message, status, hospitalName;
         long bagsNeeded;
+        long timestamp;
         boolean isEmergency;
         int urgencyLevel;
         float distanceMeters;

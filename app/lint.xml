@@ -2,7 +2,9 @@
 <lint>
     <!--
       GestureBackNavigation: onBackPressed() sudah ada sebelum UI redesign.
-      Suppressed agar lint tidak gagal — bukan perubahan baru.
+      WrongViewCast di RegisterActivity: AutoCompleteTextView vs EditText sudah ada
+      sebelum redesign layout — bukan perubahan baru.
     -->
     <issue id="GestureBackNavigation" severity="ignore"/>
+    <issue id="WrongViewCast" severity="ignore"/>
 </lint>

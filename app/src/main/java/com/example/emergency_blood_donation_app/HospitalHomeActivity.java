@@ -61,7 +61,12 @@ public class HospitalHomeActivity extends AppCompatActivity {
         etStockOPlus = findViewById(R.id.et_stock_o_plus);
         etStockOMinus = findViewById(R.id.et_stock_o_minus);
 
-        // Ambil Data RS dari Firebase
+        // Ambil Data RS dari Firebase — null-check untuk sesi yang expired
+        if (mAuth.getCurrentUser() == null) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -151,6 +156,9 @@ public class HospitalHomeActivity extends AppCompatActivity {
     }
 
     private void loadActiveRequests() {
+        // null-check: getCurrentUser() bisa null jika sesi expired
+        if (mAuth.getCurrentUser() == null) return;
+
         dbRef.child("emergency_requests").orderByChild("hospitalId").equalTo(mAuth.getCurrentUser().getUid())
                 .addValueEventListener(new ValueEventListener() {
                     @Override
