@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/paper">
 
-    <!-- Header Chat -->
+    <!-- Header AppBar -->
     <LinearLayout
         android:id="@+id/header_chat"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp"
-        android:paddingTop="48dp"
-        android:background="#FFFFFF"
-        android:elevation="4dp"
         android:gravity="center_vertical"
+        android:background="@drawable/bg_appbar"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
@@ -22,94 +25,110 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@android:drawable/ic_menu_revert"
-            android:layout_marginEnd="16dp"/>
+            android:layout_marginEnd="12dp"
+            android:contentDescription="@string/btn_back"
+            android:minWidth="48dp"
+            android:minHeight="48dp"/>
 
-        <TextView
-            android:id="@+id/tv_chat_room_title"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="RS Siloam Cikarang"
-            android:textSize="18sp"
-            android:textStyle="bold"/>
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tv_chat_room_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="RS Siloam Cikarang"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="@color/ink"
+                android:fontFamily="sans-serif-medium"/>
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Input Chat -->
-    <!-- Input Chat -->
-    <!-- Input Chat -->
-    <!-- Input Chat -->
+    <!-- Input bar bawah -->
     <LinearLayout
         android:id="@+id/input_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="8dp"
-        android:background="#EEEEEE"
         android:gravity="center_vertical"
+        android:background="@color/panel"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <!-- Tombol Attach (+) -->
         <ImageButton
             android:id="@+id/btn_attach"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:src="@android:drawable/ic_menu_add"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:layout_marginEnd="8dp"/>
+            android:contentDescription="@string/chat_attach_desc"
+            android:layout_marginEnd="4dp"/>
 
-        <!-- Kolom Teks -->
         <EditText
             android:id="@+id/et_chat_input"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Ketik pesan..."
-            android:background="#FFFFFF"
-            android:padding="10dp"
+            android:hint="@string/chat_input_hint"
+            android:background="@drawable/bg_field"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:textSize="13sp"
+            android:textColor="@color/ink"
             android:minHeight="40dp"
             android:maxLines="4"
             android:inputType="textMultiLine|textCapSentences"/>
 
-        <!-- Tombol Kamera -->
         <ImageButton
             android:id="@+id/btn_camera"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:src="@android:drawable/ic_menu_camera"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:layout_marginStart="8dp"/>
+            android:contentDescription="@string/chat_camera_desc"
+            android:layout_marginStart="4dp"/>
 
-        <!-- Tombol Mic -->
         <ImageButton
             android:id="@+id/btn_mic"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:src="@android:drawable/ic_btn_speak_now"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:layout_marginStart="8dp"/>
+            android:contentDescription="@string/chat_mic_desc"
+            android:layout_marginStart="4dp"/>
 
-        <!-- Tombol Kirim -->
         <Button
             android:id="@+id/btn_send_chat"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Kirim"
-            android:layout_marginStart="8dp"
-            android:visibility="gone"/>
+            android:layout_height="40dp"
+            android:text="@string/chat_send"
+            android:layout_marginStart="4dp"
+            android:visibility="gone"
+            style="@style/Widget.App.Button.Ok"/>
     </LinearLayout>
-    <!-- Area Pesan -->
+
+    <!-- Area pesan -->
     <ScrollView
         android:id="@+id/scroll_messages"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:padding="16dp"
+        android:background="@color/paper"
         app:layout_constraintTop_toBottomOf="@id/header_chat"
         app:layout_constraintBottom_toTopOf="@id/input_layout">
-
         <LinearLayout
             android:id="@+id/message_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:orientation="vertical"/>
     </ScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

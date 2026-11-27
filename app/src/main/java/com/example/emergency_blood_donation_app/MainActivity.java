@@ -63,6 +63,22 @@ public class MainActivity extends AppCompatActivity {
         tvWelcome = findViewById(R.id.tv_welcome);
         requestListContainer = findViewById(R.id.request_list_container);
 
+        // ===== DEMO MODE =====
+        if (DemoSessionManager.isDemoMode()) {
+            String role = DemoSessionManager.getCurrentRole();
+            if ("HOSPITAL".equals(role)) {
+                startActivity(new Intent(MainActivity.this, HospitalActivity.class));
+                finish();
+                return;
+            }
+            // DONOR demo: tampilkan nama dan request palsu
+            tvWelcome.setText("Halo, " + DemoSessionManager.getCurrentName() + " (Demo)");
+            loadDemoEmergencyRequests();
+            setupBottomNav();
+            return;
+        }
+        // ===== AKHIR DEMO MODE =====
+
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -83,6 +99,10 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onCancelled(@NonNull DatabaseError error) {}
         });
 
+        setupBottomNav();
+    }
+
+    private void setupBottomNav() {
         com.google.android.material.bottomnavigation.BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
         bottomNav.setSelectedItemId(R.id.nav_home);
         bottomNav.setOnItemSelectedListener(item -> {
@@ -111,6 +131,75 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
     }
+
+    // ===== DEMO MODE: data permintaan darurat palsu =====
+    private void loadDemoEmergencyRequests() {
+        List<RequestData> demoList = new ArrayList<>();
+
+        RequestData r1 = new RequestData();
+        r1.id = "demo-req-1";
+        r1.bloodType = "O+";
+        r1.bagsNeeded = 4;
+        r1.message = "Pasien kecelakaan, butuh segera";
+        r1.status = "ACTIVE";
+        r1.hospitalName = "RS Siloam Cikarang";
+        r1.hospitalLat = -6.180000;
+        r1.hospitalLng = 106.830000;
+        r1.isEmergency = true;
+        r1.urgencyLevel = 1;
+        float[] res1 = new float[1];
+        Location.distanceBetween(donorLat, donorLng, r1.hospitalLat, r1.hospitalLng, res1);
+        r1.distanceMeters = res1[0];
+        demoList.add(r1);
+
+        RequestData r2 = new RequestData();
+        r2.id = "demo-req-2";
+        r2.bloodType = "A+";
+        r2.bagsNeeded = 2;
+        r2.message = "Jadwal operasi besok pagi";
+        r2.status = "ACTIVE";
+        r2.hospitalName = "RS Mitra Keluarga";
+        r2.hospitalLat = -6.170000;
+        r2.hospitalLng = 106.820000;
+        r2.isEmergency = true;
+        r2.urgencyLevel = 1;
+        float[] res2 = new float[1];
+        Location.distanceBetween(donorLat, donorLng, r2.hospitalLat, r2.hospitalLng, res2);
+        r2.distanceMeters = res2[0];
+        demoList.add(r2);
+
+        RequestData r3 = new RequestData();
+        r3.id = "demo-req-3";
+        r3.bloodType = "B-";
+        r3.bagsNeeded = 3;
+        r3.message = "Stok darah habis, butuh bantuan";
+        r3.status = "ACTIVE";
+        r3.hospitalName = "PMI Bekasi";
+        r3.hospitalLat = -6.168000;
+        r3.hospitalLng = 106.835000;
+        r3.isEmergency = true;
+        r3.urgencyLevel = 1;
+        float[] res3 = new float[1];
+        Location.distanceBetween(donorLat, donorLng, r3.hospitalLat, r3.hospitalLng, res3);
+        r3.distanceMeters = res3[0];
+        demoList.add(r3);
+
+        // Urutkan sama seperti logic asli
+        Collections.sort(demoList, new Comparator<RequestData>() {
+            @Override
+            public int compare(RequestData r_1, RequestData r_2) {
+                if (r_1.isEmergency != r_2.isEmergency) return r_1.isEmergency ? -1 : 1;
+                if (r_1.urgencyLevel != r_2.urgencyLevel) return Integer.compare(r_1.urgencyLevel, r_2.urgencyLevel);
+                return Float.compare(r_1.distanceMeters, r_2.distanceMeters);
+            }
+        });
+
+        requestListContainer.removeAllViews();
+        for (RequestData req : demoList) {
+            addRequestToView(req);
+        }
+    }
+    // ===== AKHIR DEMO MODE =====
 
     private void loadEmergencyRequests() {
         dbRef.child("emergency_requests").addValueEventListener(new ValueEventListener() {

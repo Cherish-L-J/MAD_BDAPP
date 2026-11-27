@@ -2,7 +2,7 @@ package com.example.emergency_blood_donation_app;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
+import android.view.View;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class RegisterChoiceActivity extends AppCompatActivity {
@@ -11,8 +11,8 @@ public class RegisterChoiceActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register_choice);
 
-        Button btnDonor = findViewById(R.id.btn_register_donor);
-        Button btnHospital = findViewById(R.id.btn_register_hospital);
+        View btnDonor = findViewById(R.id.btn_register_donor);
+        View btnHospital = findViewById(R.id.btn_register_hospital);
 
         btnDonor.setOnClickListener(v -> {
             Intent intent = new Intent(RegisterChoiceActivity.this, RegisterActivity.class);

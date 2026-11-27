@@ -30,10 +30,26 @@ public class TicketActivity extends AppCompatActivity {
             tvHospital.setText("Rumah Sakit: " + hospitalName);
         }
 
+        // Tombol cancel (baru di layout, tidak ada di logika lama)
+        Button btnCancel = findViewById(R.id.btn_cancel_ticket);
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> {
+                android.widget.Toast.makeText(this, "Kehadiran dibatalkan.", android.widget.Toast.LENGTH_SHORT).show();
+                finish();
+            });
+        }
+
         // Generate QR Code
         try {
-            // Kita gunakan ID pendonor unik sebagai isi QR Code
-            String qrContent = FirebaseAuth.getInstance().getCurrentUser().getUid();
+            // ===== DEMO MODE =====
+            String qrContent;
+            if (DemoSessionManager.isDemoMode()) {
+                qrContent = DemoSessionManager.getCurrentUid();
+            } else {
+                // Kita gunakan ID pendonor unik sebagai isi QR Code
+                qrContent = FirebaseAuth.getInstance().getCurrentUser().getUid();
+            }
+            // ===== AKHIR DEMO MODE =====
             BarcodeEncoder barcodeEncoder = new BarcodeEncoder();
             Bitmap bitmap = barcodeEncoder.encodeBitmap(qrContent, BarcodeFormat.QR_CODE, 400, 400);
             ivQr.setImageBitmap(bitmap);

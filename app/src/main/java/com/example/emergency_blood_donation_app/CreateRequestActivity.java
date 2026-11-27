@@ -51,6 +51,15 @@ public class CreateRequestActivity extends AppCompatActivity {
             }
 
             int bags = Integer.parseInt(bagsStr);
+
+            // ===== DEMO MODE =====
+            if (DemoSessionManager.isDemoMode()) {
+                Toast.makeText(this, "[Demo] Permintaan Darurat Berhasil Disiarkan! (tidak disimpan ke server)", Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
+            // ===== AKHIR DEMO MODE =====
+
             String hospitalId = mAuth.getCurrentUser().getUid();
 
             // Simpan ke Firebase

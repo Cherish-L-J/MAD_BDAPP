@@ -1,3 +1,244 @@
 <resources>
-    <string name="app_name">Emergency_Blood_Donation_App</string>
+    <string name="app_name">Donor Darah &amp; Obat Langka</string>
+
+    <!-- === AUTH === -->
+    <string name="welcome_title_1">Donor Darah</string>
+    <string name="welcome_title_2">&amp; Obat Langka</string>
+    <string name="welcome_subtitle">Hubungkan pendonor dengan rumah sakit yang membutuhkan — cepat, aman, terverifikasi.</string>
+    <string name="welcome_btn_login">Masuk</string>
+    <string name="welcome_btn_register">Daftar</string>
+
+    <string name="login_title">Selamat datang kembali</string>
+    <string name="login_email_hint">Email</string>
+    <string name="login_password_hint">Kata sandi</string>
+    <string name="login_btn">Masuk</string>
+    <string name="login_forgot">Lupa kata sandi?</string>
+    <string name="login_no_account">Belum punya akun? <b>Daftar</b></string>
+    <string name="login_success">Login Berhasil</string>
+    <string name="login_failed_prefix">Login Gagal: </string>
+    <string name="login_fill_all">Email dan Password harus diisi</string>
+
+    <string name="role_choice_title">Daftar sebagai</string>
+    <string name="role_choice_subtitle">Pilih peran yang sesuai. Peran tidak bisa diubah setelah pendaftaran.</string>
+    <string name="role_hospital">Rumah Sakit / PMI</string>
+    <string name="role_hospital_desc">Siarkan kebutuhan darurat, lacak pendonor yang menuju ke RS.</string>
+    <string name="role_donor">Pendonor Darah</string>
+    <string name="role_donor_desc">Terima permintaan terdekat, donor, dan dapatkan sertifikat terverifikasi.</string>
+
+    <string name="register_donor_title">Daftar Pendonor</string>
+    <string name="register_hospital_title">Daftar Rumah Sakit / PMI</string>
+    <string name="reg_name_label">Nama Lengkap</string>
+    <string name="reg_name_hint">Sesuai KTP</string>
+    <string name="reg_email_label">Email</string>
+    <string name="reg_email_hint">contoh@email.com</string>
+    <string name="reg_phone_label">No. HP</string>
+    <string name="reg_phone_hint">8123456789</string>
+    <string name="reg_birth_label">Tempat &amp; Tanggal Lahir</string>
+    <string name="reg_birth_place_hint">Kota</string>
+    <string name="reg_birth_date_hint">Pilih tanggal</string>
+    <string name="reg_password_label">Kata Sandi</string>
+    <string name="reg_password_hint">Buat kata sandi</string>
+    <string name="reg_confirm_label">Konfirmasi Kata Sandi</string>
+    <string name="reg_confirm_hint">Ulangi kata sandi</string>
+    <string name="reg_blood_label">Golongan Darah</string>
+    <string name="reg_height_label">Tinggi &amp; Berat Badan</string>
+    <string name="reg_height_hint">Tinggi</string>
+    <string name="reg_weight_hint">Berat</string>
+    <string name="reg_height_unit">cm</string>
+    <string name="reg_weight_unit">kg</string>
+    <string name="reg_btn_next">Selanjutnya</string>
+    <string name="reg_step1_success">Registrasi Tahap 1 Berhasil</string>
+    <string name="reg_btn_finish">Selesaikan Pendaftaran</string>
+    <string name="reg_check_fields">Mohon periksa kembali kolom yang berwarna merah</string>
+    <string name="reg_email_used">Email ini sudah terdaftar. Gunakan email lain.</string>
+
+    <!-- Password requirements -->
+    <string name="pwd_min_length">• Minimal 8 karakter</string>
+    <string name="pwd_upper">• Mengandung huruf besar (A–Z)</string>
+    <string name="pwd_lower">• Mengandung huruf kecil (a–z)</string>
+    <string name="pwd_digit">• Mengandung angka (0–9)</string>
+    <string name="pwd_symbol">• Mengandung simbol (@, #, $, dll)</string>
+
+    <!-- KTP step -->
+    <string name="ktp_title">Data Identitas (KTP)</string>
+    <string name="ktp_photo_label">Foto KTP</string>
+    <string name="ktp_btn_take">Ambil Foto KTP</string>
+    <string name="ktp_address_label">Alamat (Sesuai KTP)</string>
+    <string name="ktp_address_hint">Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Provinsi</string>
+    <string name="ktp_btn_next">Selanjutnya (Swafoto)</string>
+
+    <!-- Selfie step -->
+    <string name="selfie_title">Verifikasi Wajah</string>
+    <string name="selfie_label">Foto Swafoto (Selfie)</string>
+    <string name="selfie_btn_take">Ambil Foto Selfie</string>
+    <string name="selfie_last_donation_label">Tanggal Donor Terakhir (Jika Ada)</string>
+
+    <!-- === HOME — DONOR (D1) === -->
+    <string name="home_ready_title">Siap menerima permintaan</string>
+    <string name="home_ready_sub">Notifikasi dalam radius 10 km</string>
+    <string name="home_stat_total">Total donor</string>
+    <string name="home_stat_last">Donor terakhir</string>
+    <string name="home_eligibility_label">Status kelayakan</string>
+    <string name="home_eligible_badge">Layak donor</string>
+    <string name="home_nearest_requests">PERMINTAAN TERDEKAT</string>
+    <string name="home_no_request">Belum ada permintaan aktif di radius kamu.</string>
+    <string name="home_see_request">Lihat Permintaan</string>
+    <string name="home_privacy_note">Identitasmu tersamar sampai kamu menyetujui sebuah permintaan.</string>
+
+    <!-- === REQUEST — DONOR (D2) === -->
+    <string name="req_title_appbar">Permintaan Darurat</string>
+    <string name="req_sub_appbar">Dekat kamu · 1.2 km</string>
+    <string name="req_badge_urgent">● SANGAT MENDESAK</string>
+    <string name="req_bags_needed_suffix"> kantong dibutuhkan</string>
+    <string name="req_hospital_label">Rumah sakit</string>
+    <string name="req_unit_label">Unit</string>
+    <string name="req_unit_value">Unit Transfusi</string>
+    <string name="req_distance_label">Jarak</string>
+    <string name="req_eta_label">Estimasi tiba</string>
+    <string name="req_eta_value">18 menit</string>
+    <string name="req_verified_label">Verifikasi RS</string>
+    <string name="req_verified_badge">Terverifikasi</string>
+    <string name="req_privacy_note">Identitasmu baru dibagikan ke rumah sakit setelah kamu menyetujui.</string>
+    <string name="req_btn_accept">Saya Bersedia Donor</string>
+    <string name="req_btn_skip">Tidak Bisa Sekarang</string>
+
+    <!-- === TICKET — DONOR (D3) === -->
+    <string name="ticket_title">Tiket Donor</string>
+    <string name="ticket_sub">Menuju RS Siloam Cikarang</string>
+    <string name="ticket_session_label">ID sesi:</string>
+    <string name="ticket_eta_label">Estimasi tiba</string>
+    <string name="ticket_eta_value">9 menit</string>
+    <string name="ticket_eta_arrived">Sudah tiba ✓</string>
+    <string name="ticket_tl_accepted">Kamu menyetujui permintaan</string>
+    <string name="ticket_tl_going">Menuju rumah sakit</string>
+    <string name="ticket_tl_checkin">Check-in &amp; donor</string>
+    <string name="ticket_btn_arrived">Saya Sudah Tiba</string>
+    <string name="ticket_btn_arrived_done">✓ Sudah Tiba</string>
+    <string name="ticket_btn_cancel">Batalkan kehadiran</string>
+    <string name="ticket_qr_desc">QR Code tiket donor — tunjukkan ke petugas saat tiba</string>
+
+    <!-- === CERTIFICATE — DONOR (D4) === -->
+    <string name="cert_title">Terima Kasih</string>
+    <string name="cert_sub">Donor kamu sudah tercatat</string>
+    <string name="cert_donor_success">Donor Berhasil</string>
+    <string name="cert_verified_badge">Terverifikasi di rantai</string>
+    <string name="cert_history_section">RIWAYAT DONOR</string>
+    <string name="cert_next_note">Donor berikutnya bisa dilakukan setelah jeda aman. Kami akan mengabari kamu.</string>
+    <string name="cert_btn_share">Bagikan Sertifikat</string>
+    <string name="cert_btn_home">Kembali ke Beranda</string>
+    <string name="cert_hash_desc">Hash transaksi — sertifikat tertaut ke ID pendonor, tidak dapat dipalsukan</string>
+
+    <!-- === HOSPITAL HOME (H1) === -->
+    <string name="h1_title">Beranda</string>
+    <string name="h1_sub">RS Siloam Cikarang · Unit Transfusi</string>
+    <string name="h1_tile_active">Permintaan aktif</string>
+    <string name="h1_tile_onway">Pendonor menuju RS</string>
+    <string name="h1_btn_create">+ Buat Permintaan Darurat</string>
+    <string name="h1_active_section">PERMINTAAN AKTIF</string>
+    <string name="h1_badge_urgent">● SANGAT MENDESAK</string>
+    <string name="h1_badge_sedang">● SEDANG</string>
+    <string name="h1_badge_rendah">● RENDAH</string>
+
+    <!-- === CREATE REQUEST (H2) === -->
+    <string name="h2_title">Buat Permintaan</string>
+    <string name="h2_sub">Isi sekali, siarkan ke semua pendonor cocok</string>
+    <string name="h2_seg_blood">Darah</string>
+    <string name="h2_seg_rare">Obat langka</string>
+    <string name="h2_blood_section">GOLONGAN DARAH</string>
+    <string name="h2_qty_section">JUMLAH</string>
+    <string name="h2_qty_unit">kantong</string>
+    <string name="h2_urgency_section">TINGKAT URGENSI</string>
+    <string name="h2_urgency_high">Tinggi</string>
+    <string name="h2_urgency_mid">Sedang</string>
+    <string name="h2_urgency_low">Rendah</string>
+    <string name="h2_radius_section">RADIUS SIARAN</string>
+    <string name="h2_radius_min">1 km</string>
+    <string name="h2_radius_max">20 km</string>
+    <string name="h2_note_hint">Tambahkan catatan untuk pendonor…</string>
+    <string name="h2_btn_broadcast">Siarkan Permintaan</string>
+    <string name="h2_broadcast_success">Permintaan berhasil disiarkan!</string>
+    <string name="h2_bags_empty">Jumlah kantong harus diisi</string>
+
+    <!-- === DONOR MATCHED (H3) === -->
+    <string name="h3_title">Pendonor Tercocokkan</string>
+    <string name="h3_btn_expand">Perluas Radius Siaran</string>
+
+    <!-- === CHECK-IN (H4) === -->
+    <string name="h4_title">Check-in Rumah Sakit</string>
+    <string name="h4_sub">RS Siloam Cikarang · Unit Transfusi</string>
+    <string name="h4_scan_desc">Area pindai QR Code pendonor</string>
+    <string name="h4_status_label">Status kehadiran</string>
+    <string name="h4_status_waiting">Menunggu kedatangan</string>
+    <string name="h4_status_arrived">Tiba di lokasi</string>
+    <string name="h4_detail_label">Rincian Transaksi Donor</string>
+    <string name="h4_blood_label">Golongan darah</string>
+    <string name="h4_volume_label">Volume</string>
+    <string name="h4_volume_value">350 ml</string>
+    <string name="h4_officer_label">Petugas medis</string>
+    <string name="h4_officer_value">Perawat #T-114</string>
+    <string name="h4_chain_label">Tercatat permanen di rantai</string>
+    <string name="h4_chain_verified">Terverifikasi</string>
+    <string name="h4_hash_placeholder">tx_hash — akan dibuat saat kasus ditutup</string>
+    <string name="h4_btn_see_cert">Lihat Sertifikat Donor</string>
+    <string name="h4_btn_close">Selesai — Tutup Kasus</string>
+    <string name="h4_btn_closed">✓ Kasus Ditutup</string>
+    <string name="h4_donor_not_arrived">Pendonor belum tiba. Pastikan check-in dulu.</string>
+
+    <!-- === MAP === -->
+    <string name="map_title">Peta Pendonor</string>
+    <string name="map_btn_scan">Pindai Sekitar</string>
+    <string name="map_hospital_label">Rumah Sakit</string>
+    <string name="map_you_label">Anda Berada di Sini</string>
+    <string name="map_donors_found">%d pendonor ditemukan</string>
+    <string name="map_donors_found_demo">%d pendonor ditemukan (Demo)</string>
+    <string name="hospital_blood_needed">Butuh Golongan Darah:</string>
+    <string name="hospital_btn_search">Cari Pendonor &amp; Perluas Radius</string>
+
+    <!-- === CHAT === -->
+    <string name="chat_title">Pesan</string>
+    <string name="chat_input_hint">Ketik pesan…</string>
+    <string name="chat_send">Kirim</string>
+    <string name="chat_attach_desc">Lampirkan berkas</string>
+    <string name="chat_camera_desc">Buka kamera</string>
+    <string name="chat_mic_desc">Pesan suara</string>
+    <string name="chat_attach_toast">Fitur lampiran segera hadir.</string>
+    <string name="chat_mic_toast">Fitur pesan suara segera hadir.</string>
+
+    <!-- === PROFILE (D4 profil) === -->
+    <string name="profile_title">Profil</string>
+    <string name="profile_blood_label">Golongan Darah</string>
+    <string name="profile_phone_label">Nomor HP</string>
+    <string name="profile_btn_edit">Edit Profil</string>
+    <string name="profile_btn_logout">Keluar</string>
+    <string name="profile_edit_soon">Fitur Edit Profil akan dibuat selanjutnya</string>
+    <string name="profile_not_filled">Belum diisi</string>
+    <string name="profile_dark_mode">Mode Gelap</string>
+    <string name="profile_dark_mode_sub">Mengikuti pengaturan sistem</string>
+    <string name="profile_dark_on">Aktif</string>
+    <string name="profile_dark_off">Nonaktif</string>
+
+    <!-- === BOTTOM NAV === -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_requests">Permintaan</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_profile">Profil</string>
+    <string name="nav_map">Peta</string>
+    <string name="nav_chat">Pesan</string>
+    <string name="nav_chain">Rantai</string>
+
+    <!-- === DEMO === -->
+    <string name="demo_btn_donor">🩸 Coba Demo sebagai Pendonor</string>
+    <string name="demo_btn_hospital">🏥 Coba Demo sebagai Rumah Sakit</string>
+    <string name="demo_or_label">Atau coba tanpa akun:</string>
+    <string name="demo_badge_donor">[Demo] Permintaan Darurat Berhasil Disiarkan! (tidak disimpan ke server)</string>
+
+    <!-- === GENERAL === -->
+    <string name="btn_next">Selanjutnya</string>
+    <string name="btn_back">Kembali</string>
+    <string name="empty_no_request">Belum ada permintaan darurat saat ini.</string>
+    <string name="rs_name_placeholder">RS Darurat Terdekat</string>
+    <string name="show_qr_instruction">Tunjukkan QR Code ini ke petugas saat tiba.</string>
+    <string name="qr_code_desc">QR Code identitas donor</string>
+    <string name="ticker_finish_btn">Selesai</string>
+    <string name="request_accept_btn">Lihat Permintaan</string>
 </resources>

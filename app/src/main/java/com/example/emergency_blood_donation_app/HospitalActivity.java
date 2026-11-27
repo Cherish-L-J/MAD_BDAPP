@@ -75,6 +75,36 @@ public class HospitalActivity extends AppCompatActivity {
 
         // Tambahkan Pin RS
         addMarker(hospitalLocation, "Rumah Sakit", "Anda Berada di Sini", "HOSPITAL");
+
+        // ===== DEMO MODE: gunakan data pendonor palsu =====
+        if (DemoSessionManager.isDemoMode()) {
+            Donor[] demoDonors = {
+                new Donor("Demo Pendonor", "O+", -6.178000, 106.825000),
+                new Donor("Budi Santoso", "A-", -6.172000, 106.830000),
+                new Donor("Sari Rahayu", "B+", -6.182000, 106.822000),
+                new Donor("Ahmad Fauzi", "O-", -6.165000, 106.818000),
+                new Donor("Dewi Lestari", "AB+", -6.179000, 106.833000)
+            };
+            int found = 0;
+            for (Donor donor : demoDonors) {
+                if (isBloodTypeCompatible(neededBloodType, donor.bloodType)) {
+                    GeoPoint donorLocation = new GeoPoint(donor.lat, donor.lng);
+                    float[] results = new float[1];
+                    Location.distanceBetween(hospitalLocation.getLatitude(), hospitalLocation.getLongitude(), donor.lat, donor.lng, results);
+                    float distanceKm = results[0] / 1000;
+                    addMarker(donorLocation,
+                            donor.name,
+                            "Gol: " + donor.bloodType + " | Jarak: " + String.format("%.2f", distanceKm) + " km",
+                            "DONOR");
+                    found++;
+                }
+            }
+            mMap.invalidate();
+            Toast.makeText(this, found + " pendonor ditemukan (Demo)", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // ===== AKHIR DEMO MODE =====
+
         donorsRef.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {

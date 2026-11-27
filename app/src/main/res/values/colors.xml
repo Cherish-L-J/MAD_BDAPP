@@ -1,5 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ===== DESIGN TOKENS — LIGHT ===== -->
+    <color name="ink">#171a1f</color>
+    <color name="ink_soft">#4b5158</color>
+    <color name="paper">#f4f5f7</color>
+    <color name="panel">#ffffff</color>
+    <color name="line">#dfe2e7</color>
+
+    <!-- Semantic — sama di light & dark -->
+    <color name="urgent">#c81e3a</color>
+    <color name="urgent_soft">#fdecef</color>
+    <color name="amber">#b5670f</color>
+    <color name="amber_soft">#fbf0e0</color>
+    <color name="verified">#1e7a52</color>
+    <color name="verified_soft">#e7f4ee</color>
+    <color name="chain">#26418f</color>
+    <color name="chain_soft">#eaf0fc</color>
+
+    <!-- Legacy compat -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Material theme helpers -->
+    <color name="md_primary">#c81e3a</color>
+    <color name="md_on_primary">#ffffff</color>
+    <color name="md_secondary">#1e7a52</color>
+    <color name="md_on_secondary">#ffffff</color>
+    <color name="md_background">#f4f5f7</color>
+    <color name="md_surface">#ffffff</color>
+    <color name="md_on_surface">#171a1f</color>
+    <color name="md_on_surface_variant">#4b5158</color>
+    <color name="md_outline">#dfe2e7</color>
 </resources>

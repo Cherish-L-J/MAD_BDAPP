@@ -1,64 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="24dp">
+    android:background="@color/paper">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Data Identitas (KTP)"
+            android:text="@string/ktp_title"
             android:textSize="24sp"
             android:textStyle="bold"
-            android:layout_marginBottom="24dp"/>
+            android:textColor="@color/ink"
+            android:fontFamily="sans-serif-black"
+            android:layout_marginTop="40dp"
+            android:layout_marginBottom="20dp"/>
 
-        <!-- Area Foto KTP -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Foto KTP"
-            android:textColor="#000000"
-            android:textStyle="bold"/>
-        <Button
-            android:id="@+id/btn_take_ktp"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Ambil Foto KTP"
-            android:layout_marginBottom="16dp"/>
+            app:cardCornerRadius="14dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/line"
+            app:cardBackgroundColor="@color/panel"
+            android:layout_marginBottom="12dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <ImageView
-            android:id="@+id/iv_ktp_preview"
-            android:layout_width="match_parent"
-            android:layout_height="200dp"
-            android:background="#E0E0E0"
-            android:scaleType="centerCrop"
-            android:layout_marginBottom="16dp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ktp_photo_label"
+                    android:textSize="11sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginBottom="8dp"/>
 
-        <!-- Alamat (Manual dulu, nanti kita tambah fitur OCR/Scan KTP) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Alamat (Sesuai KTP)"
-            android:textColor="#000000"
-            android:textStyle="bold"/>
-        <EditText
-            android:id="@+id/et_ktp_address"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Alamat lengkap (Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Provinsi)"
-            android:minLines="3"
-            android:layout_marginBottom="24dp"/>
+                <Button
+                    android:id="@+id/btn_take_ktp"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="@string/ktp_btn_take"
+                    android:layout_marginBottom="10dp"
+                    style="@style/Widget.App.Button.Secondary"/>
+
+                <ImageView
+                    android:id="@+id/iv_ktp_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="160dp"
+                    android:background="@drawable/bg_field"
+                    android:scaleType="centerCrop"
+                    android:layout_marginBottom="12dp"
+                    android:contentDescription="Preview foto KTP"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ktp_address_label"
+                    android:textSize="11sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginBottom="4dp"/>
+                <EditText
+                    android:id="@+id/et_ktp_address"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/ktp_address_hint"
+                    android:minLines="3"
+                    android:gravity="top|start"
+                    android:background="@drawable/bg_field"
+                    android:padding="11dp"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink"/>
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <Button
             android:id="@+id/btn_next_to_step3"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Selanjutnya (Swafoto)" />
+            android:layout_height="48dp"
+            android:text="@string/ktp_btn_next"
+            android:layout_marginBottom="24dp"
+            style="@style/Widget.App.Button.Primary"/>
 
     </LinearLayout>
 </ScrollView>

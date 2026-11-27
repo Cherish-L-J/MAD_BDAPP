@@ -53,5 +53,22 @@ public class LoginActivity extends AppCompatActivity {
         tvGoToRegister.setOnClickListener(v -> {
             startActivity(new Intent(LoginActivity.this, RegisterChoiceActivity.class));
         });
+
+        // ===== DEMO MODE =====
+        Button btnDemoDonor    = findViewById(R.id.btn_demo_donor);
+        Button btnDemoHospital = findViewById(R.id.btn_demo_hospital);
+
+        btnDemoDonor.setOnClickListener(v -> {
+            DemoSessionManager.enableDemoAsDonor();
+            startActivity(new Intent(LoginActivity.this, MainActivity.class));
+            finish();
+        });
+
+        btnDemoHospital.setOnClickListener(v -> {
+            DemoSessionManager.enableDemoAsHospital();
+            startActivity(new Intent(LoginActivity.this, MainActivity.class));
+            finish();
+        });
+        // ===== AKHIR DEMO MODE =====
     }
 }

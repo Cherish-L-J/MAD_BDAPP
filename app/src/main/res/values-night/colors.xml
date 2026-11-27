@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== DESIGN TOKENS — DARK ===== -->
+    <color name="ink">#eef0f3</color>
+    <color name="ink_soft">#a6adb6</color>
+    <color name="paper">#101216</color>
+    <color name="panel">#191c21</color>
+    <color name="line">#2b2f36</color>
+
+    <!-- Semantic — sama nilai di light & dark, tapi soft berubah -->
+    <color name="urgent">#c81e3a</color>
+    <color name="urgent_soft">#2c1218</color>
+    <color name="amber">#b5670f</color>
+    <color name="amber_soft">#2a2013</color>
+    <color name="verified">#1e7a52</color>
+    <color name="verified_soft">#10231b</color>
+    <color name="chain">#26418f</color>
+    <color name="chain_soft">#131c2e</color>
+
+    <!-- Material theme helpers -->
+    <color name="md_primary">#c81e3a</color>
+    <color name="md_on_primary">#ffffff</color>
+    <color name="md_secondary">#1e7a52</color>
+    <color name="md_on_secondary">#ffffff</color>
+    <color name="md_background">#101216</color>
+    <color name="md_surface">#191c21</color>
+    <color name="md_on_surface">#eef0f3</color>
+    <color name="md_on_surface_variant">#a6adb6</color>
+    <color name="md_outline">#2b2f36</color>
+
+    <!-- Legacy compat -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

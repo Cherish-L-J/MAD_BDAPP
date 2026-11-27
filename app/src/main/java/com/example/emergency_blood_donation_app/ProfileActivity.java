@@ -1,6 +1,7 @@
 package com.example.emergency_blood_donation_app;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
@@ -8,6 +9,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.appcompat.widget.SwitchCompat;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
@@ -19,7 +22,7 @@ import com.google.firebase.database.ValueEventListener;
 
 public class ProfileActivity extends AppCompatActivity {
 
-    private TextView tvName, tvEmail, tvBlood, tvPhone;
+    private TextView tvName, tvEmail, tvBlood, tvPhone, tvDarkStatus;
     private FirebaseAuth mAuth;
     private DatabaseReference dbRef;
 
@@ -31,14 +34,17 @@ public class ProfileActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
-        tvName = findViewById(R.id.tv_profile_name);
-        tvEmail = findViewById(R.id.tv_profile_email);
-        tvBlood = findViewById(R.id.tv_profile_blood);
-        tvPhone = findViewById(R.id.tv_profile_phone);
-        Button btnEdit = findViewById(R.id.btn_edit_profile);
+        tvName   = findViewById(R.id.tv_profile_name);
+        tvEmail  = findViewById(R.id.tv_profile_email);
+        tvBlood  = findViewById(R.id.tv_profile_blood);
+        tvPhone  = findViewById(R.id.tv_profile_phone);
+        tvDarkStatus = findViewById(R.id.tv_dark_mode_status);
+
+        Button btnEdit   = findViewById(R.id.btn_edit_profile);
         Button btnLogout = findViewById(R.id.btn_logout_profile);
 
         loadUserData();
+        setupDarkModeSwitch();
 
         // Setup Bottom Navigation
         BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation_profile);
@@ -67,17 +73,62 @@ public class ProfileActivity extends AppCompatActivity {
         });
 
         btnLogout.setOnClickListener(v -> {
+            DemoSessionManager.disableDemo();
             mAuth.signOut();
             startActivity(new Intent(ProfileActivity.this, LoginActivity.class));
             finish();
         });
 
-        btnEdit.setOnClickListener(v -> {
-            Toast.makeText(this, "Fitur Edit Profil akan dibuat selanjutnya", Toast.LENGTH_SHORT).show();
+        btnEdit.setOnClickListener(v ->
+            Toast.makeText(this, getString(R.string.profile_edit_soon), Toast.LENGTH_SHORT).show()
+        );
+    }
+
+    private void setupDarkModeSwitch() {
+        SharedPreferences prefs = getSharedPreferences(App.PREFS_NAME, MODE_PRIVATE);
+        boolean isDark = prefs.getBoolean(App.KEY_DARK_MODE, false);
+
+        SwitchCompat sw = findViewById(R.id.switch_dark_mode);
+        sw.setChecked(isDark);
+        updateDarkLabel(isDark);
+
+        sw.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            prefs.edit().putBoolean(App.KEY_DARK_MODE, isChecked).apply();
+            updateDarkLabel(isChecked);
+            AppCompatDelegate.setDefaultNightMode(
+                isChecked
+                    ? AppCompatDelegate.MODE_NIGHT_YES
+                    : AppCompatDelegate.MODE_NIGHT_NO
+            );
         });
     }
 
+    private void updateDarkLabel(boolean isDark) {
+        if (tvDarkStatus != null) {
+            tvDarkStatus.setText(isDark
+                ? getString(R.string.profile_dark_on)
+                : getString(R.string.profile_dark_off));
+        }
+    }
+
     private void loadUserData() {
+        // ===== DEMO MODE =====
+        if (DemoSessionManager.isDemoMode()) {
+            if (DemoSessionManager.isDonorDemo()) {
+                tvName.setText(DemoSessionManager.DEMO_DONOR_NAME);
+                tvEmail.setText(DemoSessionManager.DEMO_DONOR_EMAIL);
+                tvBlood.setText(DemoSessionManager.DEMO_DONOR_BLOOD);
+                tvPhone.setText(DemoSessionManager.DEMO_DONOR_PHONE);
+            } else {
+                tvName.setText(DemoSessionManager.DEMO_HOSPITAL_NAME);
+                tvEmail.setText(DemoSessionManager.DEMO_HOSPITAL_EMAIL);
+                tvBlood.setText(getString(R.string.profile_not_filled));
+                tvPhone.setText(DemoSessionManager.DEMO_HOSPITAL_PHONE);
+            }
+            return;
+        }
+        // ===== AKHIR DEMO MODE =====
+
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -89,8 +140,8 @@ public class ProfileActivity extends AppCompatActivity {
                     String blood = snapshot.child("bloodType").getValue(String.class);
                     String phone = snapshot.child("phone").getValue(String.class);
 
-                    tvBlood.setText(blood != null ? blood : "Belum diisi");
-                    tvPhone.setText(phone != null ? phone : "Belum diisi");
+                    tvBlood.setText(blood != null ? blood : getString(R.string.profile_not_filled));
+                    tvPhone.setText(phone != null ? phone : getString(R.string.profile_not_filled));
                 }
             }
             @Override
@@ -99,6 +150,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
         super.onBackPressed();
         overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);

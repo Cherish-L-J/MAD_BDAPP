@@ -1,9 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  CATATAN FONT:
+  Referensi fontFamily di bawah ini menggunakan sistem fallback (sans-serif / monospace)
+  sampai file .ttf diletakkan di res/font/.
+  Untuk menggunakan Public Sans & IBM Plex Mono:
+    1. Download dari https://fonts.google.com
+    2. Simpan sebagai public_sans_bold.ttf, public_sans_semibold.ttf, dll.
+       dan ibm_plex_mono_semibold.ttf di res/font/
+    3. Ganti nilai fontFamily di bawah dari "sans-serif-medium" ke "@font/public_sans_bold"
+       dan "monospace" ke "@font/ibm_plex_mono_semibold"
+-->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+
     <style name="Base.Theme.Emergency_Blood_Donation_App" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <!-- Color roles -->
+        <item name="colorPrimary">@color/urgent</item>
+        <item name="colorOnPrimary">@color/md_on_primary</item>
+        <item name="colorSecondary">@color/verified</item>
+        <item name="colorOnSecondary">@color/md_on_secondary</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="colorSurface">@color/panel</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/ink_soft</item>
+        <item name="colorOutline">@color/line</item>
+
+        <!-- Window -->
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/panel</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">true</item>
+
+        <!-- Widget styles -->
+        <item name="materialButtonStyle">@style/Widget.App.Button.Primary</item>
+        <item name="bottomNavigationStyle">@style/Widget.App.BottomNavigation</item>
+        <item name="materialCardViewStyle">@style/Widget.App.Card</item>
     </style>
 
     <style name="Theme.Emergency_Blood_Donation_App" parent="Base.Theme.Emergency_Blood_Donation_App" />
+
+    <!-- ===== BUTTON STYLES ===== -->
+    <!-- Base TextAppearance.App wajib ada agar Material3 component tidak error -->
+    <style name="TextAppearance.App" parent="TextAppearance.Material3.BodyMedium"/>
+
+    <style name="Widget.App.Button.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/urgent</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="cornerRadius">11dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Widget.App.Button.Ok" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/verified</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="cornerRadius">11dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Widget.App.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">@color/line</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="cornerRadius">11dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Widget.App.Button.Ghost" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <!-- ===== CARD ===== -->
+    <style name="Widget.App.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">@color/line</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardCornerRadius">14dp</item>
+        <item name="contentPadding">13dp</item>
+        <item name="cardBackgroundColor">@color/panel</item>
+    </style>
+
+    <style name="Widget.App.Card.Urgent" parent="Widget.App.Card">
+        <item name="strokeWidth">0dp</item>
+        <item name="strokeColor">@android:color/transparent</item>
+        <item name="cardBackgroundColor">@color/urgent_soft</item>
+    </style>
+
+    <style name="Widget.App.Card.Amber" parent="Widget.App.Card">
+        <item name="strokeWidth">0dp</item>
+        <item name="strokeColor">@android:color/transparent</item>
+        <item name="cardBackgroundColor">@color/amber_soft</item>
+    </style>
+
+    <style name="Widget.App.Card.Ok" parent="Widget.App.Card">
+        <item name="strokeWidth">0dp</item>
+        <item name="strokeColor">@android:color/transparent</item>
+        <item name="cardBackgroundColor">@color/verified_soft</item>
+    </style>
+
+    <style name="Widget.App.Card.Chain" parent="Widget.App.Card">
+        <item name="strokeWidth">0dp</item>
+        <item name="strokeColor">@android:color/transparent</item>
+        <item name="cardBackgroundColor">@color/chain_soft</item>
+    </style>
+
+    <!-- ===== BOTTOM NAVIGATION ===== -->
+    <style name="Widget.App.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/panel</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.App.BottomNavActiveIndicator</item>
+        <item name="itemIconSize">20dp</item>
+        <item name="itemPaddingTop">6dp</item>
+        <item name="itemPaddingBottom">10dp</item>
+    </style>
+
+    <style name="Widget.App.BottomNavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">0dp</item>
+        <item name="android:height">0dp</item>
+    </style>
+
+    <style name="TextAppearance.App.NavLabel">
+        <item name="android:textSize">10sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- ===== TEXT APPEARANCES ===== -->
+    <style name="TextAppearance.App.AppBarTitle">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.App.AppBarSub">
+        <item name="android:textSize">11.5sp</item>
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.App.SectionLabel">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.App.FieldLabel">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextAppearance.App.Value">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <style name="TextAppearance.App.Mono">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <style name="TextAppearance.App.MonoSmall">
+        <item name="android:textSize">10.5sp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/ink_soft</item>
+    </style>
+
+    <style name="TextAppearance.App.BigBlood">
+        <item name="android:textSize">30sp</item>
+        <item name="android:textColor">@color/urgent</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="TextAppearance.App.TileNumber">
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <!-- ===== INPUT FIELD ===== -->
+    <style name="Widget.App.FieldBox" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">11dp</item>
+        <item name="boxCornerRadiusTopEnd">11dp</item>
+        <item name="boxCornerRadiusBottomStart">11dp</item>
+        <item name="boxCornerRadiusBottomEnd">11dp</item>
+        <item name="boxStrokeColor">@color/field_stroke_selector</item>
+        <item name="hintTextColor">@color/ink_soft</item>
+        <item name="android:textColorHint">@color/ink_soft</item>
+        <item name="boxBackgroundColor">@color/panel</item>
+    </style>
+
 </resources>
