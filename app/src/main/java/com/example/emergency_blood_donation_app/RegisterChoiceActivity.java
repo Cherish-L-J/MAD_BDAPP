@@ -18,14 +18,12 @@ public class RegisterChoiceActivity extends AppCompatActivity {
             Intent intent = new Intent(RegisterChoiceActivity.this, RegisterActivity.class);
             intent.putExtra("ROLE", "DONOR");
             startActivity(intent);
-            finish(); // <-- TAMBAHKAN INI
+            // JANGAN ADA finish() DI SINI
         });
 
         btnHospital.setOnClickListener(v -> {
-            Intent intent = new Intent(RegisterChoiceActivity.this, RegisterActivity.class);
-            intent.putExtra("ROLE", "HOSPITAL");
+            Intent intent = new Intent(RegisterChoiceActivity.this, RegisterHospitalActivity.class);
             startActivity(intent);
-            finish(); // <-- TAMBAHKAN INI
         });
     }
 }

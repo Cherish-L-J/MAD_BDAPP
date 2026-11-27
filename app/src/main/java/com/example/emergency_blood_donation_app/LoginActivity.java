@@ -6,11 +6,21 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 public class LoginActivity extends AppCompatActivity {
+
     private FirebaseAuth mAuth;
+    private DatabaseReference dbRef; // Ini yang tadi hilang
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -18,10 +28,11 @@ public class LoginActivity extends AppCompatActivity {
         setContentView(R.layout.activity_login);
 
         mAuth = FirebaseAuth.getInstance();
+        dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
+        // Cek jika user sudah login sebelumnya
         if (mAuth.getCurrentUser() != null) {
-            startActivity(new Intent(LoginActivity.this, MainActivity.class));
-            finish();
+            checkUserRoleAndRedirect(mAuth.getCurrentUser().getUid());
         }
 
         EditText etEmail = findViewById(R.id.et_login_email);
@@ -41,9 +52,8 @@ public class LoginActivity extends AppCompatActivity {
             mAuth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this, task -> {
                         if (task.isSuccessful()) {
-                            Toast.makeText(this, "Login Berhasil", Toast.LENGTH_SHORT).show();
-                            startActivity(new Intent(LoginActivity.this, MainActivity.class));
-                            finish();
+                            String userId = mAuth.getCurrentUser().getUid();
+                            checkUserRoleAndRedirect(userId);
                         } else {
                             Toast.makeText(this, "Login Gagal: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
                         }
@@ -70,5 +80,33 @@ public class LoginActivity extends AppCompatActivity {
             finish();
         });
         // ===== AKHIR DEMO MODE =====
+    }
+
+    // Fungsi untuk mengecek Role (Pendonor / RS) dan memindahkan halaman
+    private void checkUserRoleAndRedirect(String userId) {
+        dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (snapshot.exists()) {
+                    String role = snapshot.child("role").getValue(String.class);
+
+                    if ("HOSPITAL".equals(role)) {
+                        // Jika yang login Rumah Sakit
+                        startActivity(new Intent(LoginActivity.this, HospitalHomeActivity.class));
+                    } else {
+                        // Jika yang login Pendonor
+                        startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                    }
+                    finish(); // Tutup halaman login
+                } else {
+                    Toast.makeText(LoginActivity.this, "Data user tidak ditemukan", Toast.LENGTH_SHORT).show();
+                    mAuth.signOut();
+                }
+            }
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Toast.makeText(LoginActivity.this, "Error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 }

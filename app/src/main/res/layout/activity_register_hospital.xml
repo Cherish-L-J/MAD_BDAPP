@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Daftar Rumah Sakit / PMI (Tahap 1)"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Nama RS -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Nama Instansi (RS / PMI)" android:textColor="#000000" android:textStyle="bold"/>
+        <EditText android:id="@+id/et_reg_hospital_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Contoh: RS Siloam" android:layout_marginBottom="12dp"/>
+
+        <!-- Email -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Email Resmi" android:textColor="#000000" android:textStyle="bold"/>
+        <EditText android:id="@+id/et_reg_hospital_email" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="admin@rs.com" android:inputType="textEmailAddress" android:layout_marginBottom="12dp"/>
+
+        <!-- Password -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Password" android:textColor="#000000" android:textStyle="bold"/>
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp">
+            <EditText android:id="@+id/et_reg_hospital_password" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Buat Password" android:inputType="textPassword" android:paddingEnd="40dp"/>
+            <ImageView android:id="@+id/iv_toggle_hospital_password" android:layout_width="24dp" android:layout_height="24dp" android:src="@android:drawable/ic_menu_view" android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:layout_marginEnd="8dp"/>
+        </RelativeLayout>
+
+        <!-- Teks Ketentuan Password -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="12dp" android:paddingStart="8dp">
+            <TextView android:id="@+id/tv_hosp_req_length" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="• Minimal 8 karakter" android:textColor="#9E9E9E" android:textSize="12sp"/>
+            <TextView android:id="@+id/tv_hosp_req_upper" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="• Mengandung huruf besar (A-Z)" android:textColor="#9E9E9E" android:textSize="12sp"/>
+            <TextView android:id="@+id/tv_hosp_req_lower" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="• Mengandung huruf kecil (a-z)" android:textColor="#9E9E9E" android:textSize="12sp"/>
+            <TextView android:id="@+id/tv_hosp_req_number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="• Mengandung angka (0-9)" android:textColor="#9E9E9E" android:textSize="12sp"/>
+            <TextView android:id="@+id/tv_hosp_req_symbol" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="• Mengandung simbol (@, #, $, dll)" android:textColor="#9E9E9E" android:textSize="12sp"/>
+        </LinearLayout>
+
+        <!-- Konfirmasi Password -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Konfirmasi Password" android:textColor="#000000" android:textStyle="bold"/>
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="4dp">
+            <EditText android:id="@+id/et_reg_hospital_confirm_password" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Ulangi Password" android:inputType="textPassword" android:paddingEnd="40dp"/>
+            <ImageView android:id="@+id/iv_toggle_hospital_confirm_password" android:layout_width="24dp" android:layout_height="24dp" android:src="@android:drawable/ic_menu_view" android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:layout_marginEnd="8dp"/>
+        </RelativeLayout>
+
+        <TextView android:id="@+id/tv_hosp_confirm_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:layout_marginBottom="12dp" android:paddingStart="8dp"/>
+
+        <!-- Nomor Telepon (Sejajar) -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="No. Telepon Kantor" android:textColor="#000000" android:textStyle="bold"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
+            <com.hbb20.CountryCodePicker android:id="@+id/ccp_hospital" android:layout_width="wrap_content" android:layout_height="wrap_content" app:ccp_defaultNameCode="ID" app:ccp_showFlag="true" app:ccp_showNameCode="false" app:ccp_showPhoneCode="true"/>
+            <EditText android:id="@+id/et_reg_hospital_phone" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="8123456789" android:inputType="phone"/>
+        </LinearLayout>
+
+        <!-- Jam Operasional -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Jam Operasional IGD" android:textColor="#000000" android:textStyle="bold"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="24dp">
+            <EditText android:id="@+id/et_hospital_open_time" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="Buka (Misal: 08:00)" android:focusable="false" android:layout_marginEnd="8dp"/>
+            <EditText android:id="@+id/et_hospital_close_time" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="Tutup (Misal: 17:00)" android:focusable="false" android:layout_marginStart="8dp"/>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_next_to_address"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Selanjutnya (Alamat)" />
+
+    </LinearLayout>
+</ScrollView>
