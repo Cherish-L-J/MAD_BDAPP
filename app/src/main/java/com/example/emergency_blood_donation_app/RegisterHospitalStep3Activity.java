@@ -42,6 +42,14 @@ public class RegisterHospitalStep3Activity extends AppCompatActivity {
         etLicenseNumber = findViewById(R.id.et_hospital_license_number);
         Button btnTakePhoto = findViewById(R.id.btn_take_license_photo);
         Button btnFinish = findViewById(R.id.btn_finish_hospital_registration);
+        EditText etAvgAPlus = findViewById(R.id.et_avg_a_plus);
+        EditText etAvgAMinus = findViewById(R.id.et_avg_a_minus);
+        EditText etAvgBPlus = findViewById(R.id.et_avg_b_plus);
+        EditText etAvgBMinus = findViewById(R.id.et_avg_b_minus);
+        EditText etAvgABPlus = findViewById(R.id.et_avg_ab_plus);
+        EditText etAvgABMinus = findViewById(R.id.et_avg_ab_minus);
+        EditText etAvgOPlus = findViewById(R.id.et_avg_o_plus);
+        EditText etAvgOMinus = findViewById(R.id.et_avg_o_minus);
 
         btnTakePhoto.setOnClickListener(v -> {
             String[] options = {"Buka Kamera", "Pilih dari Galeri"};
@@ -78,8 +86,19 @@ public class RegisterHospitalStep3Activity extends AppCompatActivity {
 
             Map<String, Object> legalMap = new HashMap<>();
             legalMap.put("licenseNumber", licenseNumber);
-            // Catatan: Foto belum diupload ke Firebase Storage, hanya disimulasikan berhasil
-            legalMap.put("isVerified", "false"); // Tetap false sampai admin verifikasi
+
+            // Simpan Rata-rata Penggunaan Harian
+            Map<String, Object> avgMap = new HashMap<>();
+            avgMap.put("A+", etAvgAPlus.getText().toString());
+            avgMap.put("A-", etAvgAMinus.getText().toString());
+            avgMap.put("B+", etAvgBPlus.getText().toString());
+            avgMap.put("B-", etAvgBMinus.getText().toString());
+            avgMap.put("AB+", etAvgABPlus.getText().toString());
+            avgMap.put("AB-", etAvgABMinus.getText().toString());
+            avgMap.put("O+", etAvgOPlus.getText().toString());
+            avgMap.put("O-", etAvgOMinus.getText().toString());
+
+            legalMap.put("avgDailyUsage", avgMap);
 
             dbRef.child("Users").child(userId).updateChildren(legalMap)
                     .addOnSuccessListener(aVoid -> {

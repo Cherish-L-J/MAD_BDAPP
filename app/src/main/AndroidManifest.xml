@@ -51,5 +51,6 @@
         <activity android:name=".RegisterHospitalActivity" />
         <activity android:name=".RegisterHospitalStep2Activity" />
         <activity android:name=".RegisterHospitalStep3Activity" />
+        <activity android:name=".DonorApplicantsActivity" />
     </application> <!-- PENUTUP APPLICATION -->
 </manifest>

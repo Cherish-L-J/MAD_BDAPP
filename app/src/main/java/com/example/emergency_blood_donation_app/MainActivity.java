@@ -30,8 +30,6 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -41,11 +39,13 @@ public class MainActivity extends AppCompatActivity {
     private DatabaseReference dbRef;
 
     private TextView tvWelcome, tvSubInfo, tvTotalDonation, tvLastDonation, tvEligibilityStatus;
-    private LinearLayout requestListContainer;
+    private LinearLayout emergencyContainer, nonEmergencyContainer;
 
-    // Untuk GPS
     private FusedLocationProviderClient fusedLocationClient;
     private static final int LOCATION_PERMISSION_REQUEST = 100;
+
+    // Simulasi Golongan Darah Pendonor
+    private String donorBloodType = "O+";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,15 +56,15 @@ public class MainActivity extends AppCompatActivity {
         dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
-        // Inisialisasi UI
         tvWelcome = findViewById(R.id.tv_welcome);
         tvSubInfo = findViewById(R.id.tv_sub_info);
         tvTotalDonation = findViewById(R.id.tv_total_donation);
         tvLastDonation = findViewById(R.id.tv_last_donation);
         tvEligibilityStatus = findViewById(R.id.tv_eligibility_status);
-        requestListContainer = findViewById(R.id.request_list_container);
 
-        // Minta Izin Lokasi
+        emergencyContainer = findViewById(R.id.emergency_request_container);
+        nonEmergencyContainer = findViewById(R.id.non_emergency_request_container);
+
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_PERMISSION_REQUEST);
         }
@@ -83,14 +83,11 @@ public class MainActivity extends AppCompatActivity {
 
                     if ("DONOR".equals(role)) {
                         tvWelcome.setText("Halo, " + name);
-
-                        // Status verifikasi
                         String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
-
-                        // Set Sub Info awal (Gol Darah • Mencari Lokasi... • Status)
                         tvSubInfo.setText(bloodType + " • Mencari lokasi... • " + statusVerif);
 
-                        // Panggil GPS untuk update lokasi
+                        donorBloodType = (bloodType != null) ? bloodType : "O+";
+
                         getCurrentLocationAndUpdateUI(bloodType, statusVerif);
 
                         tvTotalDonation.setText((totalDonor != null ? totalDonor : 0) + "x");
@@ -98,8 +95,9 @@ public class MainActivity extends AppCompatActivity {
                         tvEligibilityStatus.setText("Layak donor");
 
                         loadEmergencyRequests();
+                        loadNormalBroadcasts(); // Panggil fungsi broadcast biasa
                     } else {
-                        startActivity(new Intent(MainActivity.this, HospitalActivity.class));
+                        startActivity(new Intent(MainActivity.this, HospitalHomeActivity.class));
                         finish();
                     }
                 }
@@ -107,7 +105,6 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onCancelled(@NonNull DatabaseError error) {}
         });
 
-        // Setup Bottom Navigation
         BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
         bottomNav.setSelectedItemId(R.id.nav_home);
         bottomNav.setOnItemSelectedListener(item -> {
@@ -131,7 +128,6 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    // Fungsi untuk mengambil GPS dan mengubahnya jadi Nama Kota
     private void getCurrentLocationAndUpdateUI(String bloodType, String statusVerif) {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             tvSubInfo.setText(bloodType + " • Izin lokasi ditolak • " + statusVerif);
@@ -140,12 +136,10 @@ public class MainActivity extends AppCompatActivity {
 
         fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
             if (location != null) {
-                // Ubah koordinat jadi nama kota
                 Geocoder geocoder = new Geocoder(this, Locale.getDefault());
                 try {
                     List<Address> addresses = geocoder.getFromLocation(location.getLatitude(), location.getLongitude(), 1);
                     if (addresses != null && !addresses.isEmpty()) {
-                        // Ambil nama kota/kabupaten (locality atau subAdminArea)
                         String cityName = addresses.get(0).getLocality();
                         if (cityName == null) cityName = addresses.get(0).getSubAdminArea();
                         if (cityName == null) cityName = "Lokasi Anda";
@@ -156,7 +150,6 @@ public class MainActivity extends AppCompatActivity {
                     tvSubInfo.setText(bloodType + " • Gagal memuat kota • " + statusVerif);
                 }
             } else {
-                // Jika GPS null (misal di Emulator), gunakan teks default
                 tvSubInfo.setText(bloodType + " • Lokasi tidak diketahui • " + statusVerif);
             }
         });
@@ -166,7 +159,7 @@ public class MainActivity extends AppCompatActivity {
         dbRef.child("emergency_requests").addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                List<RequestData> requestList = new ArrayList<>();
+                List<RequestData> emergencyList = new ArrayList<>();
 
                 for (DataSnapshot child : snapshot.getChildren()) {
                     RequestData req = new RequestData();
@@ -176,36 +169,25 @@ public class MainActivity extends AppCompatActivity {
                     req.bagsNeeded = (bags != null) ? bags : 1;
                     req.message = child.child("message").getValue(String.class);
                     req.status = child.child("status").getValue(String.class);
-
                     req.hospitalName = child.child("hospitalName").getValue(String.class);
                     if (req.hospitalName == null) req.hospitalName = "Rumah Sakit";
 
-                    req.isEmergency = true;
-                    req.urgencyLevel = 1;
+                    Boolean isEmergency = child.child("isEmergency").getValue(Boolean.class);
+                    req.isEmergency = (isEmergency != null) ? isEmergency : true;
 
-                    if ("ACTIVE".equals(req.status)) {
-                        requestList.add(req);
+                    if ("ACTIVE".equals(req.status) && req.isEmergency) {
+                        emergencyList.add(req);
                     }
                 }
 
-                Collections.sort(requestList, new Comparator<RequestData>() {
-                    @Override
-                    public int compare(RequestData r1, RequestData r2) {
-                        if (r1.isEmergency != r2.isEmergency) {
-                            return r1.isEmergency ? -1 : 1;
-                        }
-                        return Integer.compare(r1.urgencyLevel, r2.urgencyLevel);
-                    }
-                });
-
-                requestListContainer.removeAllViews();
-                if (requestList.isEmpty()) {
+                emergencyContainer.removeAllViews();
+                if (emergencyList.isEmpty()) {
                     TextView empty = new TextView(MainActivity.this);
-                    empty.setText("Belum ada permintaan darurat saat ini.");
-                    requestListContainer.addView(empty);
+                    empty.setText("Tidak ada permintaan darurat.");
+                    emergencyContainer.addView(empty);
                 } else {
-                    for (RequestData req : requestList) {
-                        addRequestToView(req);
+                    for (RequestData req : emergencyList) {
+                        addEmergencyRequestToView(req);
                     }
                 }
             }
@@ -213,24 +195,62 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void addRequestToView(RequestData req) {
-        View view = LayoutInflater.from(this).inflate(R.layout.item_emergency_request, requestListContainer, false);
+    private void loadNormalBroadcasts() {
+        dbRef.child("normal_broadcasts").addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                nonEmergencyContainer.removeAllViews();
+                int count = 0;
+
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    String hospitalId = child.getKey();
+                    String status = child.child("status").getValue(String.class);
+
+                    if ("ACTIVE".equals(status)) {
+                        DataSnapshot needs = child.child("needs");
+                        boolean isMatch = false;
+
+                        // Logika Kecocokan Darah (Pendonor O+ bisa ke O+, A+, B+, AB+)
+                        if (donorBloodType.equals("O+")) {
+                            if (Boolean.TRUE.equals(needs.child("O+").getValue(Boolean.class)) ||
+                                    Boolean.TRUE.equals(needs.child("A+").getValue(Boolean.class)) ||
+                                    Boolean.TRUE.equals(needs.child("B+").getValue(Boolean.class)) ||
+                                    Boolean.TRUE.equals(needs.child("AB+").getValue(Boolean.class))) {
+                                isMatch = true;
+                            }
+                        } else if (donorBloodType.equals("O-")) {
+                            isMatch = true; // O- bisa ke semua
+                        }
+                        // (Tambahkan logika untuk golongan darah lain jika perlu)
+
+                        if (isMatch) {
+                            count++;
+                            addNormalBroadcastToView(hospitalId, child);
+                        }
+                    }
+                }
+
+                if (count == 0) {
+                    TextView empty = new TextView(MainActivity.this);
+                    empty.setText("Tidak ada permintaan donor biasa untuk Anda.");
+                    nonEmergencyContainer.addView(empty);
+                }
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
+    }
+
+    private void addEmergencyRequestToView(RequestData req) {
+        View view = LayoutInflater.from(this).inflate(R.layout.item_emergency_request, emergencyContainer, false);
 
         TextView tvPriority = view.findViewById(R.id.tv_item_priority);
         TextView tvBlood = view.findViewById(R.id.tv_item_blood);
         TextView tvHospital = view.findViewById(R.id.tv_item_hospital);
         Button btnAccept = view.findViewById(R.id.btn_item_accept);
 
-        if (req.isEmergency) {
-            tvPriority.setText("SANGAT MENDESAK");
-            tvPriority.setBackgroundColor(android.graphics.Color.parseColor("#D32F2F"));
-            btnAccept.setBackgroundColor(android.graphics.Color.parseColor("#D32F2F"));
-        } else {
-            tvPriority.setText("PERMINTAAN BIASA");
-            tvPriority.setBackgroundColor(android.graphics.Color.parseColor("#1976D2"));
-            btnAccept.setBackgroundColor(android.graphics.Color.parseColor("#1976D2"));
-        }
-
+        tvPriority.setText("SANGAT MENDESAK");
+        tvPriority.setBackgroundColor(android.graphics.Color.parseColor("#D32F2F"));
+        btnAccept.setBackgroundColor(android.graphics.Color.parseColor("#D32F2F"));
         tvPriority.setTextColor(android.graphics.Color.WHITE);
         btnAccept.setTextColor(android.graphics.Color.WHITE);
 
@@ -243,14 +263,64 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        requestListContainer.addView(view);
+        emergencyContainer.addView(view);
+    }
+
+    private void addNormalBroadcastToView(String hospitalId, DataSnapshot data) {
+        View view = LayoutInflater.from(this).inflate(R.layout.item_normal_broadcast, nonEmergencyContainer, false);
+
+        TextView tvName = view.findViewById(R.id.tv_normal_hospital_name);
+        TextView tvNeeds = view.findViewById(R.id.tv_normal_needs);
+        LinearLayout layoutDetail = view.findViewById(R.id.layout_normal_detail);
+        TextView tvStockDetail = view.findViewById(R.id.tv_normal_stock_detail);
+        Button btnChat = view.findViewById(R.id.btn_chat_hospital);
+
+        // Ambil nama RS dari Database
+        dbRef.child("Users").child(hospitalId).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                String name = snapshot.child("name").getValue(String.class);
+                tvName.setText(name != null ? name : "Rumah Sakit");
+
+                // Tampilkan Stok
+                if (snapshot.hasChild("stock")) {
+                    DataSnapshot stock = snapshot.child("stock");
+                    String stockText = "Stok: A+ " + stock.child("A+").getValue(String.class) +
+                            ", O+ " + stock.child("O+").getValue(String.class) + "...";
+                    tvStockDetail.setText(stockText);
+                }
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
+
+        // Set Kebutuhan
+        DataSnapshot needs = data.child("needs");
+        StringBuilder sb = new StringBuilder("Butuh: ");
+        if (Boolean.TRUE.equals(needs.child("A+").getValue(Boolean.class))) sb.append("A+ ");
+        if (Boolean.TRUE.equals(needs.child("O+").getValue(Boolean.class))) sb.append("O+ ");
+        tvNeeds.setText(sb.toString());
+
+        // Dropdown Aksi
+        view.setOnClickListener(v -> {
+            if (layoutDetail.getVisibility() == View.GONE) {
+                layoutDetail.setVisibility(View.VISIBLE);
+            } else {
+                layoutDetail.setVisibility(View.GONE);
+            }
+        });
+
+        // Tombol Chat
+        btnChat.setOnClickListener(v -> {
+            Toast.makeText(this, "Membuka Chat dengan " + tvName.getText(), Toast.LENGTH_SHORT).show();
+            // Nanti arahkan ke ChatRoomActivity
+        });
+
+        nonEmergencyContainer.addView(view);
     }
 
     private static class RequestData {
         String id, bloodType, message, status, hospitalName;
         long bagsNeeded;
         boolean isEmergency;
-        int urgencyLevel;
-        float distanceMeters;
     }
 }
