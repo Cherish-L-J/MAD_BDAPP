@@ -60,7 +60,6 @@ public class DonorApplicantsActivity extends AppCompatActivity {
         applicants.add(createDummy("Pendonor #482", "O-", true, 6, 1.2f)); // Terdekat
 
         Collections.sort(applicants, (a1, a2) -> Float.compare(a1.distanceKm, a2.distanceKm));
-        Collections.sort(applicants, (a1, a2) -> Float.compare(a1.distanceKm, a2.distanceKm));
 
         for (DonorApplicant applicant : applicants) {
             addApplicantToView(applicant);

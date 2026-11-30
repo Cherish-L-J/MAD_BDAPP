@@ -42,6 +42,7 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView tvWelcome, tvSubInfo, tvTotalDonation, tvLastDonation, tvEligibilityStatus;
     private LinearLayout requestListContainer;
+    private LinearLayout normalRequestContainer;
 
     // Untuk GPS
     private FusedLocationProviderClient fusedLocationClient;
@@ -62,7 +63,8 @@ public class MainActivity extends AppCompatActivity {
         tvTotalDonation = findViewById(R.id.tv_total_donation);
         tvLastDonation = findViewById(R.id.tv_last_donation);
         tvEligibilityStatus = findViewById(R.id.tv_eligibility_status);
-        requestListContainer = findViewById(R.id.request_list_container);
+        requestListContainer = findViewById(R.id.emergency_request_container);
+        normalRequestContainer = findViewById(R.id.non_emergency_request_container);
 
         // Minta Izin Lokasi
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -73,7 +75,7 @@ public class MainActivity extends AppCompatActivity {
         if (DemoSessionManager.isDemoMode()) {
             String role = DemoSessionManager.getCurrentRole();
             if ("HOSPITAL".equals(role)) {
-                startActivity(new Intent(MainActivity.this, HospitalActivity.class));
+                startActivity(new Intent(MainActivity.this, HospitalHomeActivity.class));
                 finish();
                 return;
             }
@@ -124,7 +126,7 @@ public class MainActivity extends AppCompatActivity {
 
                         loadEmergencyRequests();
                     } else {
-                        startActivity(new Intent(MainActivity.this, HospitalActivity.class));
+                        startActivity(new Intent(MainActivity.this, HospitalHomeActivity.class));
                         finish();
                     }
                 }
@@ -207,8 +209,9 @@ public class MainActivity extends AppCompatActivity {
         demoList.add(r3);
 
         requestListContainer.removeAllViews();
+        normalRequestContainer.removeAllViews();
         for (RequestData req : demoList) {
-            addRequestToView(req);
+            addRequestToView(req, req.isEmergency);
         }
     }
 
@@ -244,12 +247,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadEmergencyRequests() {
-        // Tampilkan state loading sementara menunggu Firebase
+        // Tampilkan loading state di kedua container
         requestListContainer.removeAllViews();
+        normalRequestContainer.removeAllViews();
         TextView tvLoading = new TextView(this);
         tvLoading.setText("Memuat permintaan...");
         tvLoading.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
-        tvLoading.setPadding(0, 24, 0, 0);
+        tvLoading.setPadding(0, 8, 0, 8);
         requestListContainer.addView(tvLoading);
 
         dbRef.child("emergency_requests").addValueEventListener(new ValueEventListener() {
@@ -300,22 +304,40 @@ public class MainActivity extends AppCompatActivity {
                 });
 
                 requestListContainer.removeAllViews();
-                if (requestList.isEmpty()) {
+                normalRequestContainer.removeAllViews();
+
+                List<RequestData> emergencyList = new ArrayList<>();
+                List<RequestData> normalList    = new ArrayList<>();
+                for (RequestData req : requestList) {
+                    if (req.isEmergency) emergencyList.add(req);
+                    else normalList.add(req);
+                }
+
+                if (emergencyList.isEmpty()) {
                     TextView empty = new TextView(MainActivity.this);
-                    empty.setText("Belum ada permintaan darurat aktif saat ini.");
+                    empty.setText("Tidak ada permintaan darurat saat ini.");
                     empty.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
-                    empty.setPadding(0, 24, 0, 0);
+                    empty.setPadding(0, 8, 0, 8);
                     requestListContainer.addView(empty);
                 } else {
-                    for (RequestData req : requestList) {
-                        addRequestToView(req);
-                    }
+                    for (RequestData req : emergencyList) addRequestToView(req, true);
+                }
+
+                if (normalList.isEmpty()) {
+                    TextView empty = new TextView(MainActivity.this);
+                    empty.setText("Tidak ada permintaan biasa saat ini.");
+                    empty.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
+                    empty.setPadding(0, 8, 0, 8);
+                    normalRequestContainer.addView(empty);
+                } else {
+                    for (RequestData req : normalList) addRequestToView(req, false);
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 requestListContainer.removeAllViews();
+                normalRequestContainer.removeAllViews();
                 TextView tvError = new TextView(MainActivity.this);
                 tvError.setText("Gagal memuat permintaan: " + error.getMessage());
                 tvError.setTextColor(getResources().getColor(R.color.urgent, getTheme()));
@@ -324,8 +346,11 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void addRequestToView(RequestData req) {
-        View view = LayoutInflater.from(this).inflate(R.layout.item_emergency_request, requestListContainer, false);
+    private void addRequestToView(RequestData req, boolean toEmergencyContainer) {
+        LinearLayout targetContainer = toEmergencyContainer
+                ? requestListContainer : normalRequestContainer;
+        View view = LayoutInflater.from(this).inflate(
+                R.layout.item_emergency_request, targetContainer, false);
 
         TextView tvPriority = view.findViewById(R.id.tv_item_priority);
         TextView tvBlood    = view.findViewById(R.id.tv_item_blood);
@@ -358,7 +383,8 @@ public class MainActivity extends AppCompatActivity {
             btnAccept.setTextColor(colorWhite);
         }
 
-        tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");        tvHospital.setText(req.hospitalName);
+        tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");
+        tvHospital.setText(req.hospitalName);
 
         // Bug 3 fix: tampilkan waktu elapsed sejak request dibuat, atau kosongkan jika tidak ada
         if (tvTimer != null) {
@@ -382,11 +408,11 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra(RequestDetailActivity.EXTRA_MESSAGE,       req.message);
             intent.putExtra(RequestDetailActivity.EXTRA_TIMESTAMP,     req.timestamp);
             intent.putExtra(RequestDetailActivity.EXTRA_BAGS_URGENT,   req.isEmergency);
-            intent.putExtra(RequestDetailActivity.EXTRA_REQUEST_ID,    req.id); // ← tambahan
+            intent.putExtra(RequestDetailActivity.EXTRA_REQUEST_ID,    req.id);
             startActivity(intent);
         });
 
-        requestListContainer.addView(view);
+        targetContainer.addView(view);
     }
 
     private static class RequestData {

@@ -61,7 +61,13 @@ public class HospitalHomeActivity extends AppCompatActivity {
 
         initStockComponents();
 
-        String userId = mAuth.getCurrentUser().getUid();
+        // null-check: redirect ke login jika sesi expired
+        if (mAuth.getCurrentUser() == null) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+        final String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -210,6 +216,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
     }
 
     private void saveToggleState(String bloodType, boolean isChecked) {
+        if (mAuth.getCurrentUser() == null) return;
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).child("stock_status").child(bloodType).setValue(isChecked);
     }
@@ -254,6 +261,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
     }
 
     private void loadActiveRequests() {
+        if (mAuth.getCurrentUser() == null) return;
         dbRef.child("emergency_requests").orderByChild("hospitalId").equalTo(mAuth.getCurrentUser().getUid())
                 .addValueEventListener(new ValueEventListener() {
                     @Override

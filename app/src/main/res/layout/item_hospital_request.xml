@@ -39,7 +39,7 @@
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="#B71C1C"
-                android:background="#FFFFFF"
+                android:background="@color/panel"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"/>
         </LinearLayout>

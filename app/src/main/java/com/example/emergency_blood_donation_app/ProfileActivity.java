@@ -80,16 +80,19 @@ public class ProfileActivity extends AppCompatActivity {
                     .show();
         });
 
-        // Setup Dark Mode Toggle
-        int currentNightMode = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-        switchDarkMode.setChecked(currentNightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        // Setup Dark Mode Toggle — baca dari SharedPreferences agar konsisten dengan App.java
+        android.content.SharedPreferences prefs =
+                getSharedPreferences(App.PREFS_NAME, MODE_PRIVATE);
+        boolean isDarkSaved = prefs.getBoolean(App.KEY_DARK_MODE, false);
+        switchDarkMode.setChecked(isDarkSaved);
 
         switchDarkMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (isChecked) {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-            } else {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-            }
+            // Simpan ke SharedPreferences supaya App.java bisa baca saat restart
+            prefs.edit().putBoolean(App.KEY_DARK_MODE, isChecked).apply();
+            AppCompatDelegate.setDefaultNightMode(
+                    isChecked ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO
+            );
+            // AppCompatDelegate.setDefaultNightMode otomatis recreate() semua Activity
         });
 
         loadUserData();
@@ -146,6 +149,15 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void loadUserData() {
+        // Demo mode guard
+        if (DemoSessionManager.isDemoMode()) {
+            tvName.setText(DemoSessionManager.DEMO_DONOR_NAME);
+            tvEmail.setText(DemoSessionManager.DEMO_DONOR_EMAIL);
+            tvPhone.setText(DemoSessionManager.DEMO_DONOR_PHONE);
+            tvBlood.setText(DemoSessionManager.DEMO_DONOR_BLOOD);
+            return;
+        }
+        if (mAuth.getCurrentUser() == null) return;
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Base.Theme.Emergency_Blood_Donation_App" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Color roles — mengacu ke values-night/colors.xml -->
         <item name="colorPrimary">@color/urgent</item>
         <item name="colorOnPrimary">@color/md_on_primary</item>
         <item name="colorSecondary">@color/verified</item>
@@ -10,9 +11,17 @@
         <item name="colorOnSurface">@color/ink</item>
         <item name="colorOnSurfaceVariant">@color/ink_soft</item>
         <item name="colorOutline">@color/line</item>
+
+        <!-- Window -->
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/panel</item>
+        <!-- Status bar icons gelap = false di dark mode -->
         <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
+
+        <!-- Widget styles — sama dengan light, warna otomatis dari color resources -->
+        <item name="materialButtonStyle">@style/Widget.App.Button.Primary</item>
+        <item name="bottomNavigationStyle">@style/Widget.App.BottomNavigation</item>
+        <item name="materialCardViewStyle">@style/Widget.App.Card</item>
     </style>
 </resources>
