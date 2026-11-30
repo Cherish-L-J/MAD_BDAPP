@@ -26,6 +26,7 @@ public class RequestDetailActivity extends AppCompatActivity {
     public static final String EXTRA_MESSAGE       = "MESSAGE";
     public static final String EXTRA_TIMESTAMP     = "TIMESTAMP";
     public static final String EXTRA_BAGS_URGENT   = "IS_URGENT";
+    public static final String EXTRA_REQUEST_ID    = "REQUEST_ID"; // ← tambahan
 
     private long timestamp;
     private final Handler timerHandler  = new Handler(Looper.getMainLooper());
@@ -94,9 +95,11 @@ public class RequestDetailActivity extends AppCompatActivity {
 
         // Tombol BERSEDIA → lanjut ke TicketActivity
         btnWilling.setOnClickListener(v -> {
+            String requestId = getIntent().getStringExtra(EXTRA_REQUEST_ID);
             Intent intent = new Intent(this, TicketActivity.class);
             intent.putExtra("HOSPITAL_NAME", hospitalName);
             intent.putExtra("BLOOD_TYPE",    bloodType);
+            intent.putExtra("REQUEST_ID",    requestId);
             startActivity(intent);
             finish();
         });

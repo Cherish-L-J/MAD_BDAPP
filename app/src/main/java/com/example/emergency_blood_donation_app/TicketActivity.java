@@ -37,6 +37,7 @@ public class TicketActivity extends AppCompatActivity {
 
     private String hospitalName;
     private String donorBloodType;
+    private String requestId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +54,8 @@ public class TicketActivity extends AppCompatActivity {
 
         // ── Data dari intent ──
         hospitalName  = getIntent().getStringExtra("HOSPITAL_NAME");
-        donorBloodType = getIntent().getStringExtra("BLOOD_TYPE"); // dikirim dari RequestDetailActivity
+        donorBloodType = getIntent().getStringExtra("BLOOD_TYPE");
+        requestId      = getIntent().getStringExtra("REQUEST_ID");
 
         if (hospitalName != null) {
             tvHospital.setText("Menuju " + hospitalName);
@@ -116,41 +118,46 @@ public class TicketActivity extends AppCompatActivity {
      * node ini akan berisi status = "CONFIRMED" → auto-redirect ke CheckupActivity.
      */
     private void listenForCheckinConfirmation(String uid) {
-        if (DemoSessionManager.isDemoMode()) return; // demo tidak perlu listen
+        if (DemoSessionManager.isDemoMode()) return;
 
-        checkinRef = FirebaseDatabase.getInstance(
+        DatabaseReference db = FirebaseDatabase.getInstance(
                 "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
-                .getReference("checkins")
-                .child(uid);
+                .getReference();
 
-        checkinListener = new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!snapshot.exists()) return;
+        checkinRef = db.child("checkins").child(uid);
 
-                String status = snapshot.child("status").getValue(String.class);
-                if (!"CONFIRMED".equals(status)) return;
+        // Hapus node lama dulu — mencegah trigger dari sesi sebelumnya
+        // Listener baru dipasang hanya SETELAH node bersih
+        checkinRef.removeValue().addOnCompleteListener(task -> {
 
-                // RS sudah konfirmasi — ambil data lalu pindah ke CheckupActivity
-                String arriveTime = snapshot.child("arriveTime").getValue(String.class);
-                String blood      = snapshot.child("bloodType").getValue(String.class);
-                if (blood == null) blood = donorBloodType;
+            checkinListener = new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    if (!snapshot.exists()) return; // node kosong — belum scan
 
-                Intent intent = new Intent(TicketActivity.this, CheckupActivity.class);
-                intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_NAME, hospitalName);
-                intent.putExtra(CheckupActivity.EXTRA_BLOOD_TYPE,    blood);
-                intent.putExtra(CheckupActivity.EXTRA_ARRIVE_TIME,   arriveTime);
-                startActivity(intent);
-                finish(); // tutup TicketActivity — pendonor sudah di dalam RS
-            }
+                    String status = snapshot.child("status").getValue(String.class);
+                    if (!"CONFIRMED".equals(status)) return; // bukan konfirmasi RS
 
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                // Gagal connect — biarkan pendonor tetap di halaman tiket
-            }
-        };
+                    // RS sudah konfirmasi kedatangan lewat scan
+                    String arriveTime = snapshot.child("arriveTime").getValue(String.class);
+                    String blood      = snapshot.child("bloodType").getValue(String.class);
+                    if (blood == null) blood = donorBloodType;
 
-        checkinRef.addValueEventListener(checkinListener);
+                    Intent intent = new Intent(TicketActivity.this, CheckupActivity.class);
+                    intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_NAME, hospitalName);
+                    intent.putExtra(CheckupActivity.EXTRA_BLOOD_TYPE,    blood);
+                    intent.putExtra(CheckupActivity.EXTRA_ARRIVE_TIME,   arriveTime);
+                    intent.putExtra(CheckupActivity.EXTRA_REQUEST_ID,    requestId);
+                    startActivity(intent);
+                    finish();
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {}
+            };
+
+            checkinRef.addValueEventListener(checkinListener);
+        });
     }
 
     @Override

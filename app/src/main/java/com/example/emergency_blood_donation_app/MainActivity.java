@@ -358,8 +358,7 @@ public class MainActivity extends AppCompatActivity {
             btnAccept.setTextColor(colorWhite);
         }
 
-        tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");
-        tvHospital.setText(req.hospitalName);
+        tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");        tvHospital.setText(req.hospitalName);
 
         // Bug 3 fix: tampilkan waktu elapsed sejak request dibuat, atau kosongkan jika tidak ada
         if (tvTimer != null) {
@@ -383,6 +382,7 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra(RequestDetailActivity.EXTRA_MESSAGE,       req.message);
             intent.putExtra(RequestDetailActivity.EXTRA_TIMESTAMP,     req.timestamp);
             intent.putExtra(RequestDetailActivity.EXTRA_BAGS_URGENT,   req.isEmergency);
+            intent.putExtra(RequestDetailActivity.EXTRA_REQUEST_ID,    req.id); // ← tambahan
             startActivity(intent);
         });
 
