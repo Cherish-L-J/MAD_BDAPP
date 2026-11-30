@@ -2,12 +2,16 @@ package com.example.emergency_blood_donation_app;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -20,30 +24,26 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
+import java.util.HashMap;
+import java.util.Map;
 
 public class HospitalHomeActivity extends AppCompatActivity {
 
     private FirebaseAuth mAuth;
     private DatabaseReference dbRef;
-
     private TextView tvHospitalName, tvHospitalStatus;
-    private TextView tvTileActiveCount, tvTileDonorOnway;
     private LinearLayout activeRequestsContainer;
 
-    // Handler untuk update timer setiap detik
-    private final Handler timerHandler = new Handler(Looper.getMainLooper());
-    private Runnable timerRunnable;
+    // Komponen Stok Darah
+    private EditText etStockAPlus, etStockAMinus, etStockBPlus, etStockBMinus;
+    private EditText etStockABPlus, etStockABMinus, etStockOPlus, etStockOMinus;
+    private Switch switchAPlus, switchAMinus, switchBPlus, switchBMinus;
+    private Switch switchABPlus, switchABMinus, switchOPlus, switchOMinus;
+    private TextView tvWarningAPlus, tvWarningAMinus, tvWarningBPlus, tvWarningBMinus;
+    private TextView tvWarningABPlus, tvWarningABMinus, tvWarningOPlus, tvWarningOMinus;
 
-    // Simpan data request aktif agar timer bisa update tanpa reload Firebase
-    private final List<RequestCard> activeCards = new ArrayList<>();
-
-    private static class RequestCard {
-        long timestamp;
-        TextView tvTimer;
-    }
+    private int avgUsage = 5;
+    private int maxStock = avgUsage * 6;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,73 +51,60 @@ public class HospitalHomeActivity extends AppCompatActivity {
         setContentView(R.layout.activity_hospital_home);
 
         mAuth = FirebaseAuth.getInstance();
-        dbRef = FirebaseDatabase.getInstance(
-                "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
-                .getReference();
+        dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
-        tvHospitalName    = findViewById(R.id.tv_hospital_name);
-        tvHospitalStatus  = findViewById(R.id.tv_hospital_status);
-        tvTileActiveCount = findViewById(R.id.tv_tile_active_count);
-        tvTileDonorOnway  = findViewById(R.id.tv_tile_donor_onway);
+        tvHospitalName = findViewById(R.id.tv_hospital_name);
+        tvHospitalStatus = findViewById(R.id.tv_hospital_status);
         activeRequestsContainer = findViewById(R.id.active_requests_container);
+        Button btnCreateEmergency = findViewById(R.id.btn_create_emergency);
+        Button btnUpdateStock = findViewById(R.id.btn_update_stock);
 
-        // Guard null session
-        if (mAuth.getCurrentUser() == null) {
-            startActivity(new Intent(this, LoginActivity.class));
-            finish();
-            return;
-        }
+        initStockComponents();
 
         String userId = mAuth.getCurrentUser().getUid();
+        dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (snapshot.exists()) {
+                    String name = snapshot.child("name").getValue(String.class);
+                    String city = snapshot.child("addressCity").getValue(String.class);
+                    String isVerified = snapshot.child("isVerified").getValue(String.class);
 
-        // Load nama & status RS dari Firebase
-        dbRef.child("Users").child(userId)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        if (!snapshot.exists()) return;
-                        String name       = snapshot.child("name").getValue(String.class);
-                        String city       = snapshot.child("addressCity").getValue(String.class);
-                        String isVerified = snapshot.child("isVerified").getValue(String.class);
+                    tvHospitalName.setText("Halo, " + (name != null ? name : "Rumah Sakit"));
+                    String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
+                    tvHospitalStatus.setText((city != null ? city : "Lokasi belum diatur") + " • " + statusVerif);
 
-                        tvHospitalName.setText(name != null ? name : "Rumah Sakit");
+                    loadStockAndSetupListeners(snapshot);
+                    loadActiveRequests();
+                }
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
 
-                        String verif = (isVerified != null && isVerified.equals("true"))
-                                ? "Terverifikasi" : "Unit Transfusi";
-                        tvHospitalStatus.setText(
-                                (city != null && !city.isEmpty() ? city : "RS") + " · " + verif);
-                    }
-                    @Override public void onCancelled(@NonNull DatabaseError e) {}
-                });
+        btnCreateEmergency.setOnClickListener(v -> {
+            startActivity(new Intent(HospitalHomeActivity.this, CreateRequestActivity.class));
+        });
 
-        // Tombol Buat Permintaan Darurat
-        findViewById(R.id.btn_create_emergency).setOnClickListener(v ->
-                startActivity(new Intent(this, CreateRequestActivity.class)));
+        btnUpdateStock.setOnClickListener(v -> {
+            saveStock(userId);
+        });
 
-        // Tombol Scan Tiket Pendonor
-        findViewById(R.id.btn_scan_donor).setOnClickListener(v ->
-                startActivity(new Intent(this, ScanDonorActivity.class)));
-
-        // Load permintaan aktif secara realtime
-        loadActiveRequests(userId);
-
-        // Bottom Navigation RS
         BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation_hospital);
         bottomNav.setSelectedItemId(R.id.nav_home);
         bottomNav.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_home) {
+            int itemId = item.getItemId();
+            if (itemId == R.id.nav_home) {
                 return true;
-            } else if (id == R.id.nav_requests) {
-                startActivity(new Intent(this, HospitalActivity.class));
+            } else if (itemId == R.id.nav_map) {
+                startActivity(new Intent(HospitalHomeActivity.this, HospitalActivity.class));
                 overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
                 return true;
-            } else if (id == R.id.nav_history) {
-                startActivity(new Intent(this, HistoryActivity.class));
+            } else if (itemId == R.id.nav_chat) {
+                startActivity(new Intent(HospitalHomeActivity.this, ChatListActivity.class));
                 overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
                 return true;
-            } else if (id == R.id.nav_chain) {
-                startActivity(new Intent(this, ChatListActivity.class));
+            } else if (itemId == R.id.nav_profile) {
+                startActivity(new Intent(HospitalHomeActivity.this, ProfileActivity.class));
                 overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
                 return true;
             }
@@ -125,171 +112,190 @@ public class HospitalHomeActivity extends AppCompatActivity {
         });
     }
 
-    private void loadActiveRequests(String hospitalId) {
-        dbRef.child("emergency_requests")
-                .orderByChild("hospitalId")
-                .equalTo(hospitalId)
+    private void initStockComponents() {
+        etStockAPlus = findViewById(R.id.et_stock_a_plus);
+        etStockAMinus = findViewById(R.id.et_stock_a_minus);
+        etStockBPlus = findViewById(R.id.et_stock_b_plus);
+        etStockBMinus = findViewById(R.id.et_stock_b_minus);
+        etStockABPlus = findViewById(R.id.et_stock_ab_plus);
+        etStockABMinus = findViewById(R.id.et_stock_ab_minus);
+        etStockOPlus = findViewById(R.id.et_stock_o_plus);
+        etStockOMinus = findViewById(R.id.et_stock_o_minus);
+
+        switchAPlus = findViewById(R.id.switch_a_plus);
+        switchAMinus = findViewById(R.id.switch_a_minus);
+        switchBPlus = findViewById(R.id.switch_b_plus);
+        switchBMinus = findViewById(R.id.switch_b_minus);
+        switchABPlus = findViewById(R.id.switch_ab_plus);
+        switchABMinus = findViewById(R.id.switch_ab_minus);
+        switchOPlus = findViewById(R.id.switch_o_plus);
+        switchOMinus = findViewById(R.id.switch_o_minus);
+
+        tvWarningAPlus = findViewById(R.id.tv_warning_a_plus);
+        tvWarningAMinus = findViewById(R.id.tv_warning_a_minus);
+        tvWarningBPlus = findViewById(R.id.tv_warning_b_plus);
+        tvWarningBMinus = findViewById(R.id.tv_warning_b_minus);
+        tvWarningABPlus = findViewById(R.id.tv_warning_ab_plus);
+        tvWarningABMinus = findViewById(R.id.tv_warning_ab_minus);
+        tvWarningOPlus = findViewById(R.id.tv_warning_o_plus);
+        tvWarningOMinus = findViewById(R.id.tv_warning_o_minus);
+    }
+
+    private void loadStockAndSetupListeners(DataSnapshot snapshot) {
+        if (snapshot.hasChild("stock")) {
+            DataSnapshot stock = snapshot.child("stock");
+            etStockAPlus.setText(stock.child("A+").getValue(String.class));
+            etStockAMinus.setText(stock.child("A-").getValue(String.class));
+            etStockBPlus.setText(stock.child("B+").getValue(String.class));
+            etStockBMinus.setText(stock.child("B-").getValue(String.class));
+            etStockABPlus.setText(stock.child("AB+").getValue(String.class));
+            etStockABMinus.setText(stock.child("AB-").getValue(String.class));
+            etStockOPlus.setText(stock.child("O+").getValue(String.class));
+            etStockOMinus.setText(stock.child("O-").getValue(String.class));
+        }
+
+        if (snapshot.hasChild("stock_status")) {
+            DataSnapshot status = snapshot.child("stock_status");
+            switchAPlus.setChecked(status.child("A+").getValue(Boolean.class) != null ? status.child("A+").getValue(Boolean.class) : true);
+            switchAMinus.setChecked(status.child("A-").getValue(Boolean.class) != null ? status.child("A-").getValue(Boolean.class) : true);
+            switchBPlus.setChecked(status.child("B+").getValue(Boolean.class) != null ? status.child("B+").getValue(Boolean.class) : true);
+            switchBMinus.setChecked(status.child("B-").getValue(Boolean.class) != null ? status.child("B-").getValue(Boolean.class) : true);
+            switchABPlus.setChecked(status.child("AB+").getValue(Boolean.class) != null ? status.child("AB+").getValue(Boolean.class) : true);
+            switchABMinus.setChecked(status.child("AB-").getValue(Boolean.class) != null ? status.child("AB-").getValue(Boolean.class) : true);
+            switchOPlus.setChecked(status.child("O+").getValue(Boolean.class) != null ? status.child("O+").getValue(Boolean.class) : true);
+            switchOMinus.setChecked(status.child("O-").getValue(Boolean.class) != null ? status.child("O-").getValue(Boolean.class) : true);
+        }
+
+        setupStockListener(etStockAPlus, switchAPlus, tvWarningAPlus, "A+");
+        setupStockListener(etStockAMinus, switchAMinus, tvWarningAMinus, "A-");
+        setupStockListener(etStockBPlus, switchBPlus, tvWarningBPlus, "B+");
+        setupStockListener(etStockBMinus, switchBMinus, tvWarningBMinus, "B-");
+        setupStockListener(etStockABPlus, switchABPlus, tvWarningABPlus, "AB+");
+        setupStockListener(etStockABMinus, switchABMinus, tvWarningABMinus, "AB-");
+        setupStockListener(etStockOPlus, switchOPlus, tvWarningOPlus, "O+");
+        setupStockListener(etStockOMinus, switchOMinus, tvWarningOMinus, "O-");
+    }
+
+    private void setupStockListener(EditText etStock, Switch toggle, TextView tvWarning, String bloodType) {
+        etStock.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String stockStr = s.toString();
+                if (stockStr.isEmpty()) return;
+
+                int currentStock = Integer.parseInt(stockStr);
+
+                if (currentStock >= maxStock) {
+                    toggle.setChecked(false);
+                    toggle.setEnabled(false);
+                    tvWarning.setVisibility(View.VISIBLE);
+                    tvWarning.setText("Stok melebihi batas maksimal. Tidak bisa menerima donor.");
+                } else if (currentStock < avgUsage) {
+                    toggle.setChecked(true); // OTOMATIS ON JIKA DI BAWAH RATA-RATA
+                    toggle.setEnabled(true);
+                    tvWarning.setVisibility(View.VISIBLE);
+                    tvWarning.setText("Stok di bawah rata-rata harian. Segera minta donor!");
+                } else {
+                    toggle.setEnabled(true);
+                    tvWarning.setVisibility(View.GONE);
+                }
+                saveToggleState(bloodType, toggle.isChecked());
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            saveToggleState(bloodType, isChecked);
+        });
+    }
+
+    private void saveToggleState(String bloodType, boolean isChecked) {
+        String userId = mAuth.getCurrentUser().getUid();
+        dbRef.child("Users").child(userId).child("stock_status").child(bloodType).setValue(isChecked);
+    }
+
+    private void saveStock(String userId) {
+        Map<String, Object> stockMap = new HashMap<>();
+        stockMap.put("A+", etStockAPlus.getText().toString());
+        stockMap.put("A-", etStockAMinus.getText().toString());
+        stockMap.put("B+", etStockBPlus.getText().toString());
+        stockMap.put("B-", etStockBMinus.getText().toString());
+        stockMap.put("AB+", etStockABPlus.getText().toString());
+        stockMap.put("AB-", etStockABMinus.getText().toString());
+        stockMap.put("O+", etStockOPlus.getText().toString());
+        stockMap.put("O-", etStockOMinus.getText().toString());
+
+        dbRef.child("Users").child(userId).child("stock").setValue(stockMap)
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(this, "Stok darah berhasil diperbarui", Toast.LENGTH_SHORT).show();
+                    checkAndCreateNormalBroadcast(userId);
+                })
+                .addOnFailureListener(e -> Toast.makeText(this, "Gagal: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+    }
+
+    private void checkAndCreateNormalBroadcast(String hospitalId) {
+        Map<String, Boolean> statusMap = new HashMap<>();
+        statusMap.put("A+", switchAPlus.isChecked());
+        statusMap.put("A-", switchAMinus.isChecked());
+        statusMap.put("B+", switchBPlus.isChecked());
+        statusMap.put("B-", switchBMinus.isChecked());
+        statusMap.put("AB+", switchABPlus.isChecked());
+        statusMap.put("AB-", switchABMinus.isChecked());
+        statusMap.put("O+", switchOPlus.isChecked());
+        statusMap.put("O-", switchOMinus.isChecked());
+
+        Map<String, Object> broadcastData = new HashMap<>();
+        broadcastData.put("hospitalId", hospitalId);
+        broadcastData.put("timestamp", System.currentTimeMillis());
+        broadcastData.put("status", "ACTIVE");
+        broadcastData.put("needs", statusMap);
+
+        dbRef.child("normal_broadcasts").child(hospitalId).setValue(broadcastData);
+    }
+
+    private void loadActiveRequests() {
+        dbRef.child("emergency_requests").orderByChild("hospitalId").equalTo(mAuth.getCurrentUser().getUid())
                 .addValueEventListener(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         activeRequestsContainer.removeAllViews();
-                        activeCards.clear();
-                        stopTimers();
-
-                        int activeCount  = 0;
-                        int donorOnWay   = 0;
+                        int activeCount = 0;
 
                         for (DataSnapshot child : snapshot.getChildren()) {
                             String status = child.child("status").getValue(String.class);
-                            if (!"ACTIVE".equals(status)) continue;
+                            if ("ACTIVE".equals(status)) {
+                                activeCount++;
+                                String reqId = child.getKey();
+                                String bloodType = child.child("bloodType").getValue(String.class);
+                                Long bags = child.child("bagsNeeded").getValue(Long.class);
 
-                            activeCount++;
+                                View view = LayoutInflater.from(HospitalHomeActivity.this).inflate(R.layout.item_hospital_request, activeRequestsContainer, false);
 
-                            String bloodType = child.child("bloodType").getValue(String.class);
-                            Long   bags      = child.child("bagsNeeded").getValue(Long.class);
-                            Long   ts        = child.child("timestamp").getValue(Long.class);
-                            Long   onWay     = child.child("donorOnWayCount").getValue(Long.class);
-                            Long   matched   = child.child("matchedDonorCount").getValue(Long.class);
+                                TextView tvId = view.findViewById(R.id.tv_req_id);
+                                TextView tvBlood = view.findViewById(R.id.tv_req_blood);
+                                Button btnDetail = view.findViewById(R.id.btn_req_action);
 
-                            if (onWay != null) donorOnWay += onWay.intValue();
+                                tvId.setText("ID: " + reqId);
+                                tvBlood.setText("Butuh Darah " + bloodType + " (" + (bags != null ? bags : 1) + " Kantong)");
 
-                            long bagsVal    = bags  != null ? bags  : 1;
-                            long tsVal      = ts    != null ? ts    : 0;
-                            long onWayVal   = onWay != null ? onWay : 0;
-                            long matchedVal = matched != null ? matched : 0;
+                                btnDetail.setOnClickListener(v -> {
+                                    Intent intent = new Intent(HospitalHomeActivity.this, DonorApplicantsActivity.class);
+                                    intent.putExtra("BROADCAST_ID", reqId);
+                                    startActivity(intent);
+                                });
 
-                            addRequestCard(bloodType, bagsVal, tsVal, onWayVal, matchedVal);
+                                activeRequestsContainer.addView(view);
+                            }
                         }
-
-                        // Aggragate dari ticket yang statusnya "confirmed" (pendonor menyetujui)
-                        // Untuk sementara, counter diambil dari field donorOnWayCount di request
-                        tvTileActiveCount.setText(String.valueOf(activeCount));
-                        tvTileDonorOnway.setText(String.valueOf(donorOnWay));
 
                         if (activeCount == 0) {
                             TextView empty = new TextView(HospitalHomeActivity.this);
-                            empty.setText("Belum ada permintaan darurat aktif.");
-                            empty.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
-                            empty.setPadding(0, 24, 0, 0);
+                            empty.setText("Tidak ada permintaan darurat aktif.");
+                            empty.setPadding(0, 16, 0, 16);
                             activeRequestsContainer.addView(empty);
                         }
-
-                        // Mulai timer untuk semua kartu
-                        startTimers();
                     }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {}
+                    @Override public void onCancelled(@NonNull DatabaseError error) {}
                 });
-    }
-
-    private void addRequestCard(String bloodType, long bags, long timestamp,
-                                long onWay, long matched) {
-        View view = LayoutInflater.from(this).inflate(
-                R.layout.item_hospital_request, activeRequestsContainer, false);
-
-        com.google.android.material.card.MaterialCardView card =
-                view.findViewById(R.id.card_hosp_request);
-        TextView tvBadge       = view.findViewById(R.id.tv_hosp_req_badge);
-        TextView tvTimer       = view.findViewById(R.id.tv_hosp_req_timer);
-        TextView tvBlood       = view.findViewById(R.id.tv_hosp_req_blood);
-        TextView tvBags        = view.findViewById(R.id.tv_hosp_req_bags);
-        TextView tvStatusBadge = view.findViewById(R.id.tv_hosp_req_status_badge);
-        TextView tvDonors      = view.findViewById(R.id.tv_hosp_req_donors);
-
-        int colorUrgent     = getResources().getColor(R.color.urgent,       getTheme());
-        int colorUrgentSoft = getResources().getColor(R.color.urgent_soft,  getTheme());
-        int colorAmber      = getResources().getColor(R.color.amber,        getTheme());
-        int colorAmberSoft  = getResources().getColor(R.color.amber_soft,   getTheme());
-        int colorVerified   = getResources().getColor(R.color.verified,     getTheme());
-        int colorVerifSoft  = getResources().getColor(R.color.verified_soft,getTheme());
-        int colorChain      = getResources().getColor(R.color.chain,        getTheme());
-        int colorChainSoft  = getResources().getColor(R.color.chain_soft,   getTheme());
-
-        // Warna kartu & badge berdasarkan jumlah kantong
-        if (bags >= 3) {
-            card.setCardBackgroundColor(colorUrgentSoft);
-            tvBadge.setText("● SANGAT MENDESAK");
-            tvBadge.setTextColor(colorUrgent);
-            tvBadge.setBackgroundColor(colorUrgentSoft);
-            tvTimer.setTextColor(colorUrgent);
-        } else {
-            card.setCardBackgroundColor(colorAmberSoft);
-            tvBadge.setText("● SEDANG");
-            tvBadge.setTextColor(colorAmber);
-            tvBadge.setBackgroundColor(colorAmberSoft);
-            tvTimer.setTextColor(colorAmber);
-        }
-
-        tvBlood.setText(bloodType != null ? bloodType : "?");
-        tvBags.setText(bags + " kantong darah");
-
-        // Status pendonor
-        if (onWay > 0) {
-            tvStatusBadge.setText("Pendonor dikonfirmasi");
-            tvStatusBadge.setTextColor(colorVerified);
-            tvStatusBadge.setBackgroundColor(colorVerifSoft);
-            tvDonors.setText(onWay + " menuju RS");
-            tvDonors.setTextColor(colorVerified);
-        } else if (matched > 0) {
-            tvStatusBadge.setText("Menunggu respons");
-            tvStatusBadge.setTextColor(colorAmber);
-            tvStatusBadge.setBackgroundColor(colorAmberSoft);
-            tvDonors.setText(matched + " cocok");
-            tvDonors.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
-        } else {
-            tvStatusBadge.setText("Mencari pendonor…");
-            tvStatusBadge.setTextColor(colorChain);
-            tvStatusBadge.setBackgroundColor(colorChainSoft);
-            tvDonors.setVisibility(View.GONE);
-        }
-
-        // Simpan ke list untuk update timer
-        RequestCard rc = new RequestCard();
-        rc.timestamp = timestamp;
-        rc.tvTimer   = tvTimer;
-        activeCards.add(rc);
-
-        // Set timer awal
-        updateTimer(rc);
-
-        activeRequestsContainer.addView(view);
-    }
-
-    private void updateTimer(RequestCard rc) {
-        if (rc.timestamp <= 0) {
-            rc.tvTimer.setVisibility(View.GONE);
-            return;
-        }
-        long elapsed = (System.currentTimeMillis() - rc.timestamp) / 1000;
-        long h = elapsed / 3600;
-        long m = (elapsed % 3600) / 60;
-        long s = elapsed % 60;
-        rc.tvTimer.setText(String.format(Locale.getDefault(), "%02d:%02d:%02d", h, m, s));
-    }
-
-    private void startTimers() {
-        timerRunnable = new Runnable() {
-            @Override
-            public void run() {
-                for (RequestCard rc : activeCards) {
-                    updateTimer(rc);
-                }
-                timerHandler.postDelayed(this, 1000);
-            }
-        };
-        timerHandler.postDelayed(timerRunnable, 1000);
-    }
-
-    private void stopTimers() {
-        if (timerRunnable != null) {
-            timerHandler.removeCallbacks(timerRunnable);
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        stopTimers();
     }
 }

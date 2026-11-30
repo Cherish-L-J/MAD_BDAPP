@@ -52,7 +52,6 @@ public class LoginActivity extends AppCompatActivity {
             mAuth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this, task -> {
                         if (task.isSuccessful()) {
-                            DemoSessionManager.disableDemo(); // reset sebelum login normal
                             String userId = mAuth.getCurrentUser().getUid();
                             checkUserRoleAndRedirect(userId);
                         } else {
@@ -64,28 +63,10 @@ public class LoginActivity extends AppCompatActivity {
         tvGoToRegister.setOnClickListener(v -> {
             startActivity(new Intent(LoginActivity.this, RegisterChoiceActivity.class));
         });
-
-        // ===== DEMO MODE =====
-        Button btnDemoDonor    = findViewById(R.id.btn_demo_donor);
-        Button btnDemoHospital = findViewById(R.id.btn_demo_hospital);
-
-        btnDemoDonor.setOnClickListener(v -> {
-            DemoSessionManager.enableDemoAsDonor();
-            startActivity(new Intent(LoginActivity.this, MainActivity.class));
-            finish();
-        });
-
-        btnDemoHospital.setOnClickListener(v -> {
-            DemoSessionManager.enableDemoAsHospital();
-            startActivity(new Intent(LoginActivity.this, MainActivity.class));
-            finish();
-        });
-        // ===== AKHIR DEMO MODE =====
     }
 
     // Fungsi untuk mengecek Role (Pendonor / RS) dan memindahkan halaman
     private void checkUserRoleAndRedirect(String userId) {
-        DemoSessionManager.disableDemo(); // pastikan demo mode tidak aktif saat login Firebase
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {

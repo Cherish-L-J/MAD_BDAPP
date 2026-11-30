@@ -1,115 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/card_hosp_request"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="0dp"
-    app:cardBackgroundColor="@color/urgent_soft">
+    android:layout_marginBottom="12dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="4dp"
+    app:cardBackgroundColor="#B71C1C"> <!-- Latar merah gelap -->
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="13dp">
+        android:padding="16dp">
 
-        <!-- Baris 1: Badge urgency + Timer -->
+        <!-- Header: Judul Darurat & Status -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="6dp">
+            android:layout_marginBottom="8dp">
 
             <TextView
-                android:id="@+id/tv_hosp_req_badge"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="● SANGAT MENDESAK"
-                android:textSize="10.5sp"
-                android:fontFamily="monospace"
-                android:textColor="@color/urgent"
-                android:background="@drawable/bg_badge_urgent"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"
-                android:maxWidth="220dp"/>
-
-            <TextView
-                android:id="@+id/tv_hosp_req_timer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="00:00:00"
-                android:textSize="12sp"
-                android:fontFamily="monospace"
-                android:textColor="@color/urgent"/>
-        </LinearLayout>
-
-        <!-- Baris 2: Golongan + Jumlah -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="4dp">
-
-            <TextView
-                android:id="@+id/tv_hosp_req_blood"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="O−"
-                android:textSize="22sp"
-                android:fontFamily="monospace"
-                android:textColor="@color/urgent"
-                android:layout_marginEnd="8dp"/>
-
-            <TextView
-                android:id="@+id/tv_hosp_req_bags"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="3 kantong darah"
-                android:textSize="14sp"
+                android:text="Emergency Broadcast!"
+                android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="@color/ink"/>
-        </LinearLayout>
-
-        <!-- Baris 3: Status pendonor + info -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+                android:textColor="#FFFFFF"/>
 
             <TextView
-                android:id="@+id/tv_hosp_req_status_badge"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Menunggu respons"
-                android:textSize="10.5sp"
-                android:fontFamily="monospace"
-                android:textColor="@color/amber"
-                android:background="@drawable/bg_badge_amber"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"/>
-
-            <TextView
-                android:id="@+id/tv_hosp_req_donors"
+                android:id="@+id/tv_req_status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="0 cocok"
-                android:textSize="11sp"
-                android:textColor="@color/ink_soft"
-                android:layout_marginStart="8dp"/>
+                android:text="AKTIF"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="#B71C1C"
+                android:background="#FFFFFF"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"/>
         </LinearLayout>
+
+        <!-- ID Broadcast -->
+        <TextView
+            android:id="@+id/tv_req_id"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ID: DNR-123"
+            android:textSize="12sp"
+            android:textColor="#FFCDD2"
+            android:layout_marginBottom="8dp"/>
+
+        <!-- Kebutuhan Darah -->
+        <TextView
+            android:id="@+id/tv_req_blood"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Butuh Darah O+ (3 Kantong)"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:layout_marginBottom="16dp"/>
+
+        <!-- Tombol Lihat Detail -->
+        <Button
+            android:id="@+id/btn_req_action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Lihat Detail Broadcast"
+            android:backgroundTint="#FFFFFF"
+            android:textColor="#B71C1C"
+            android:textStyle="bold"/>
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

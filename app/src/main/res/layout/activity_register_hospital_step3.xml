@@ -25,6 +25,72 @@
 
         <ImageView android:id="@+id/iv_license_preview" android:layout_width="match_parent" android:layout_height="200dp" android:background="#E0E0E0" android:scaleType="centerCrop" android:layout_marginBottom="24dp"/>
 
+        <!-- Rata-rata Penggunaan Harian -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Rata-rata Penggunaan Darah Harian (Kantong)"
+            android:textColor="#000000"
+            android:textStyle="bold"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="8dp"/>
+
+        <!-- Input per Golongan Darah (Grid) -->
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="2"
+            android:layout_marginBottom="24dp">
+
+            <!-- A+ -->
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="A+" android:textStyle="bold"/>
+                <EditText android:id="@+id/et_avg_a_plus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+            </LinearLayout>
+
+            <!-- A- -->
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="A-" android:textStyle="bold"/>
+                <EditText android:id="@+id/et_avg_a_minus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+            </LinearLayout>
+
+            <!-- B+ -->
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="B+" android:textStyle="bold"/>
+                <EditText android:id="@+id/et_avg_b_plus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+            </LinearLayout>
+
+            <!-- B- -->
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="B-" android:textStyle="bold"/>
+                <EditText android:id="@+id/et_avg_b_minus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+            </LinearLayout>
+
+            <!-- AB+ -->
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="AB+" android:textStyle="bold"/>
+                <EditText android:id="@+id/et_avg_ab_plus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+            </LinearLayout>
+
+            <!-- AB- -->
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="AB-" android:textStyle="bold"/>
+                <EditText android:id="@+id/et_avg_ab_minus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+            </LinearLayout>
+
+            <!-- O+ -->
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="O+" android:textStyle="bold"/>
+                <EditText android:id="@+id/et_avg_o_plus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+            </LinearLayout>
+
+            <!-- O- -->
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
+                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="O-" android:textStyle="bold"/>
+                <EditText android:id="@+id/et_avg_o_minus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+            </LinearLayout>
+        </GridLayout>
+
         <Button android:id="@+id/btn_finish_hospital_registration" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Selesaikan Pendaftaran" android:backgroundTint="#388E3C" android:textColor="#FFFFFF"/>
 
     </LinearLayout>
