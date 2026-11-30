@@ -244,48 +244,67 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadEmergencyRequests() {
+        // Tampilkan state loading sementara menunggu Firebase
+        requestListContainer.removeAllViews();
+        TextView tvLoading = new TextView(this);
+        tvLoading.setText("Memuat permintaan...");
+        tvLoading.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
+        tvLoading.setPadding(0, 24, 0, 0);
+        requestListContainer.addView(tvLoading);
+
         dbRef.child("emergency_requests").addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 List<RequestData> requestList = new ArrayList<>();
 
                 for (DataSnapshot child : snapshot.getChildren()) {
+                    String status = child.child("status").getValue(String.class);
+
+                    // Hanya tampilkan yang ACTIVE
+                    if (!"ACTIVE".equals(status)) continue;
+
                     RequestData req = new RequestData();
-                    req.id = child.getKey();
-                    req.bloodType = child.child("bloodType").getValue(String.class);
+                    req.id          = child.getKey();
+                    req.bloodType   = child.child("bloodType").getValue(String.class);
+                    req.message     = child.child("message").getValue(String.class);
+                    req.status      = status;
+                    req.hospitalName = child.child("hospitalName").getValue(String.class);
+                    if (req.hospitalName == null || req.hospitalName.isEmpty()) {
+                        req.hospitalName = "Rumah Sakit";
+                    }
+
                     Long bags = child.child("bagsNeeded").getValue(Long.class);
                     req.bagsNeeded = (bags != null) ? bags : 1;
-                    req.message = child.child("message").getValue(String.class);
-                    req.status = child.child("status").getValue(String.class);
-
-                    req.hospitalName = child.child("hospitalName").getValue(String.class);
-                    if (req.hospitalName == null) req.hospitalName = "Rumah Sakit";
 
                     Long ts = child.child("timestamp").getValue(Long.class);
-                    req.timestamp = ts != null ? ts : 0;
+                    req.timestamp = (ts != null) ? ts : 0;
 
-                    req.isEmergency = true;
-                    req.urgencyLevel = 1;
-
-                    if ("ACTIVE".equals(req.status)) {
-                        requestList.add(req);
+                    // Urgency ditentukan dari data nyata, bukan hardcode
+                    if (req.bagsNeeded >= 3) {
+                        req.urgencyLevel = 1; // Tinggi
+                        req.isEmergency  = true;
+                    } else {
+                        req.urgencyLevel = 2; // Biasa
+                        req.isEmergency  = false;
                     }
+
+                    requestList.add(req);
                 }
 
-                Collections.sort(requestList, new Comparator<RequestData>() {
-                    @Override
-                    public int compare(RequestData r1, RequestData r2) {
-                        if (r1.isEmergency != r2.isEmergency) {
-                            return r1.isEmergency ? -1 : 1;
-                        }
-                        return Integer.compare(r1.urgencyLevel, r2.urgencyLevel);
-                    }
+                // Urutkan: emergency dulu, lalu urgencyLevel, lalu timestamp terbaru
+                Collections.sort(requestList, (r1, r2) -> {
+                    if (r1.isEmergency != r2.isEmergency) return r1.isEmergency ? -1 : 1;
+                    if (r1.urgencyLevel != r2.urgencyLevel) return Integer.compare(r1.urgencyLevel, r2.urgencyLevel);
+                    // timestamp lebih besar = lebih baru = tampil lebih atas
+                    return Long.compare(r2.timestamp, r1.timestamp);
                 });
 
                 requestListContainer.removeAllViews();
                 if (requestList.isEmpty()) {
                     TextView empty = new TextView(MainActivity.this);
-                    empty.setText("Belum ada permintaan darurat saat ini.");
+                    empty.setText("Belum ada permintaan darurat aktif saat ini.");
+                    empty.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
+                    empty.setPadding(0, 24, 0, 0);
                     requestListContainer.addView(empty);
                 } else {
                     for (RequestData req : requestList) {
@@ -293,7 +312,15 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
             }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                requestListContainer.removeAllViews();
+                TextView tvError = new TextView(MainActivity.this);
+                tvError.setText("Gagal memuat permintaan: " + error.getMessage());
+                tvError.setTextColor(getResources().getColor(R.color.urgent, getTheme()));
+                requestListContainer.addView(tvError);
+            }
         });
     }
 
@@ -349,8 +376,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         btnAccept.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, TicketActivity.class);
-            intent.putExtra("HOSPITAL_NAME", req.hospitalName);
+            Intent intent = new Intent(MainActivity.this, RequestDetailActivity.class);
+            intent.putExtra(RequestDetailActivity.EXTRA_HOSPITAL_NAME, req.hospitalName);
+            intent.putExtra(RequestDetailActivity.EXTRA_BLOOD_TYPE,    req.bloodType);
+            intent.putExtra(RequestDetailActivity.EXTRA_BAGS_NEEDED,   req.bagsNeeded);
+            intent.putExtra(RequestDetailActivity.EXTRA_MESSAGE,       req.message);
+            intent.putExtra(RequestDetailActivity.EXTRA_TIMESTAMP,     req.timestamp);
+            intent.putExtra(RequestDetailActivity.EXTRA_BAGS_URGENT,   req.isEmergency);
             startActivity(intent);
         });
 

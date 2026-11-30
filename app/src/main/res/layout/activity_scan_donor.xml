@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper">
+
+    <!-- AppBar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_appbar"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:id="@+id/btn_scan_back"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@android:drawable/ic_menu_revert"
+                android:contentDescription="Kembali"
+                android:layout_marginEnd="12dp"
+                android:minWidth="48dp"
+                android:minHeight="48dp"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Scan Tiket Pendonor"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/ink"
+                    android:fontFamily="sans-serif-medium"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Scanner fisik atau kamera"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Konten -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="60dp"
+        android:fillViewport="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- ===== INPUT SCANNER FISIK ===== -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/line"
+                app:cardBackgroundColor="@color/panel"
+                android:layout_marginBottom="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="13dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SCANNER FISIK / BLUETOOTH"
+                        android:textSize="11sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/ink_soft"
+                        android:letterSpacing="0.02"
+                        android:layout_marginBottom="8dp"/>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Arahkan scanner ke QR Code pendonor. Hasil scan otomatis masuk ke kolom di bawah."
+                        android:textSize="12sp"
+                        android:textColor="@color/ink_soft"
+                        android:lineSpacingMultiplier="1.4"
+                        android:layout_marginBottom="10dp"/>
+
+                    <!-- Kolom input — scanner fisik mengirim teks ke sini -->
+                    <EditText
+                        android:id="@+id/et_scan_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:hint="Hasil scan muncul di sini…"
+                        android:background="@drawable/bg_field"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
+                        android:textSize="13sp"
+                        android:fontFamily="monospace"
+                        android:textColor="@color/ink"
+                        android:inputType="text"
+                        android:imeOptions="actionDone"
+                        android:maxLines="1"
+                        android:layout_marginBottom="10dp"/>
+
+                    <Button
+                        android:id="@+id/btn_check_manual"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:text="Cek UID"
+                        style="@style/Widget.App.Button.Secondary"/>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Pemisah -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="12dp">
+                <View android:layout_width="0dp" android:layout_height="1dp"
+                    android:layout_weight="1" android:background="@color/line"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="  atau  "
+                    android:textSize="11.5sp"
+                    android:textColor="@color/ink_soft"/>
+                <View android:layout_width="0dp" android:layout_height="1dp"
+                    android:layout_weight="1" android:background="@color/line"/>
+            </LinearLayout>
+
+            <!-- ===== KAMERA ===== -->
+            <Button
+                android:id="@+id/btn_open_camera_scan"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="📷  Scan dengan Kamera"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="16dp"
+                style="@style/Widget.App.Button.Secondary"/>
+
+            <!-- ===== HASIL LOOKUP ===== -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_donor_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="@color/verified_soft"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="13dp">
+
+                    <!-- Header hasil -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="10dp">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Pendonor Ditemukan"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/ink"/>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Terverifikasi"
+                            android:textSize="10.5sp"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/verified"
+                            android:background="@drawable/bg_badge_ok"
+                            android:paddingStart="9dp"
+                            android:paddingEnd="9dp"
+                            android:paddingTop="3dp"
+                            android:paddingBottom="3dp"/>
+                    </LinearLayout>
+
+                    <!-- Nama -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:layout_marginBottom="6dp">
+                        <TextView android:layout_width="90dp" android:layout_height="wrap_content"
+                            android:text="Nama" android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_result_name"
+                            android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="—" android:textSize="12.5sp"
+                            android:textStyle="bold" android:textColor="@color/ink"/>
+                    </LinearLayout>
+
+                    <!-- Golongan Darah -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:layout_marginBottom="6dp">
+                        <TextView android:layout_width="90dp" android:layout_height="wrap_content"
+                            android:text="Golongan" android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_result_blood"
+                            android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="—" android:textSize="12.5sp"
+                            android:fontFamily="monospace"
+                            android:textStyle="bold" android:textColor="@color/urgent"/>
+                    </LinearLayout>
+
+                    <!-- Total Donor -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:layout_marginBottom="6dp">
+                        <TextView android:layout_width="90dp" android:layout_height="wrap_content"
+                            android:text="Total donor" android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_result_total"
+                            android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="—" android:textSize="12.5sp"
+                            android:fontFamily="monospace" android:textColor="@color/verified"/>
+                    </LinearLayout>
+
+                    <!-- Donor Terakhir -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:layout_marginBottom="12dp">
+                        <TextView android:layout_width="90dp" android:layout_height="wrap_content"
+                            android:text="Donor terakhir" android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_result_last"
+                            android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="—" android:textSize="12.5sp"
+                            android:textColor="@color/ink"/>
+                    </LinearLayout>
+
+                    <!-- Tombol Konfirmasi -->
+                    <Button
+                        android:id="@+id/btn_confirm_arrival"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:text="✓ Konfirmasi Kedatangan"
+                        style="@style/Widget.App.Button.Ok"/>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Kartu error — UID tidak ditemukan -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_not_found"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="@color/urgent_soft"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="13dp"
+                    android:id="@+id/tv_not_found_msg"
+                    android:text="UID tidak ditemukan di database. Pastikan QR Code valid."
+                    android:textSize="12.5sp"
+                    android:textColor="@color/urgent"
+                    android:lineSpacingMultiplier="1.4"/>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+    </ScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -3,64 +3,165 @@ package com.example.emergency_blood_donation_app;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 import com.google.zxing.BarcodeFormat;
 import com.journeyapps.barcodescanner.BarcodeEncoder;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 public class TicketActivity extends AppCompatActivity {
+
+    private final Handler timerHandler = new Handler(Looper.getMainLooper());
+    private Runnable timerRunnable;
+
+    // Firebase listener — wajib di-remove saat activity hancur
+    private DatabaseReference checkinRef;
+    private ValueEventListener checkinListener;
+
+    private String hospitalName;
+    private String donorBloodType;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ticket);
 
-        TextView tvHospital = findViewById(R.id.tv_ticket_hospital);
-        ImageView ivQr = findViewById(R.id.iv_qr_code);
-        Button btnFinish = findViewById(R.id.btn_finish_donor);
+        // ── View references ──
+        TextView  tvHospital  = findViewById(R.id.tv_ticket_hospital);
+        TextView  tvSessionId = findViewById(R.id.tv_ticket_session_id);
+        TextView  tvConfirmed = findViewById(R.id.tv_ticket_confirmed_badge);
+        TextView  tvStep1Time = findViewById(R.id.tv_tl_step1_time);
+        ImageView ivQr        = findViewById(R.id.iv_qr_code);
+        Button    btnCancel   = findViewById(R.id.btn_cancel_ticket);
 
-        // Ambil nama RS dari intent (nanti bisa disesuaikan dari database)
-        String hospitalName = getIntent().getStringExtra("HOSPITAL_NAME");
+        // ── Data dari intent ──
+        hospitalName  = getIntent().getStringExtra("HOSPITAL_NAME");
+        donorBloodType = getIntent().getStringExtra("BLOOD_TYPE"); // dikirim dari RequestDetailActivity
+
         if (hospitalName != null) {
-            tvHospital.setText("Rumah Sakit: " + hospitalName);
+            tvHospital.setText("Menuju " + hospitalName);
         }
 
-        // Tombol cancel (baru di layout, tidak ada di logika lama)
-        Button btnCancel = findViewById(R.id.btn_cancel_ticket);
-        if (btnCancel != null) {
-            btnCancel.setOnClickListener(v -> {
-                android.widget.Toast.makeText(this, "Kehadiran dibatalkan.", android.widget.Toast.LENGTH_SHORT).show();
-                finish();
-            });
+        // ── UID sebagai konten QR ──
+        String uid;
+        if (DemoSessionManager.isDemoMode()) {
+            uid = DemoSessionManager.getCurrentUid();
+        } else if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+            uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
+        } else {
+            uid = "UNKNOWN-UID";
         }
 
-        // Generate QR Code
+        // ── Session ID singkat dari UID ──
+        String shortId = "DNR-" + uid.substring(0, Math.min(uid.length(), 7)).toUpperCase();
+        tvSessionId.setText("ID sesi: " + shortId);
+
+        // ── Waktu konfirmasi ──
+        String confirmedTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+        tvConfirmed.setText("Dikonfirmasi · " + confirmedTime);
+
+        // ── Waktu di timeline step 1 ──
+        tvStep1Time.setText(new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date()));
+
+        // ── Generate QR Code ──
         try {
-            // ===== DEMO MODE =====
-            String qrContent;
-            if (DemoSessionManager.isDemoMode()) {
-                qrContent = DemoSessionManager.getCurrentUid();
-            } else {
-                // Kita gunakan ID pendonor unik sebagai isi QR Code
-                qrContent = FirebaseAuth.getInstance().getCurrentUser().getUid();
-            }
-            // ===== AKHIR DEMO MODE =====
-            BarcodeEncoder barcodeEncoder = new BarcodeEncoder();
-            Bitmap bitmap = barcodeEncoder.encodeBitmap(qrContent, BarcodeFormat.QR_CODE, 400, 400);
+            BarcodeEncoder encoder = new BarcodeEncoder();
+            Bitmap bitmap = encoder.encodeBitmap(uid, BarcodeFormat.QR_CODE, 480, 480);
             ivQr.setImageBitmap(bitmap);
         } catch (Exception e) {
             e.printStackTrace();
         }
 
-        btnFinish.setOnClickListener(v -> {
-            // Kembali ke halaman utama
-            startActivity(new Intent(TicketActivity.this, MainActivity.class));
-            finish();
-        });
+        // ── Tombol Batalkan ──
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> {
+                // Hapus node checkin jika ada (agar tidak salah trigger)
+                if (!DemoSessionManager.isDemoMode()
+                        && FirebaseAuth.getInstance().getCurrentUser() != null) {
+                    FirebaseDatabase.getInstance(
+                            "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
+                            .getReference("checkins")
+                            .child(FirebaseAuth.getInstance().getCurrentUser().getUid())
+                            .removeValue();
+                }
+                Toast.makeText(this, "Kehadiran dibatalkan.", Toast.LENGTH_SHORT).show();
+                finish();
+            });
+        }
+
+        // ── Pasang listener realtime — tunggu RS konfirmasi ──
+        listenForCheckinConfirmation(uid);
+    }
+
+    /**
+     * Listen ke Firebase node checkins/{uid}.
+     * Ketika RS menekan "Konfirmasi Kedatangan" di ScanDonorActivity,
+     * node ini akan berisi status = "CONFIRMED" → auto-redirect ke CheckupActivity.
+     */
+    private void listenForCheckinConfirmation(String uid) {
+        if (DemoSessionManager.isDemoMode()) return; // demo tidak perlu listen
+
+        checkinRef = FirebaseDatabase.getInstance(
+                "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
+                .getReference("checkins")
+                .child(uid);
+
+        checkinListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists()) return;
+
+                String status = snapshot.child("status").getValue(String.class);
+                if (!"CONFIRMED".equals(status)) return;
+
+                // RS sudah konfirmasi — ambil data lalu pindah ke CheckupActivity
+                String arriveTime = snapshot.child("arriveTime").getValue(String.class);
+                String blood      = snapshot.child("bloodType").getValue(String.class);
+                if (blood == null) blood = donorBloodType;
+
+                Intent intent = new Intent(TicketActivity.this, CheckupActivity.class);
+                intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_NAME, hospitalName);
+                intent.putExtra(CheckupActivity.EXTRA_BLOOD_TYPE,    blood);
+                intent.putExtra(CheckupActivity.EXTRA_ARRIVE_TIME,   arriveTime);
+                startActivity(intent);
+                finish(); // tutup TicketActivity — pendonor sudah di dalam RS
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                // Gagal connect — biarkan pendonor tetap di halaman tiket
+            }
+        };
+
+        checkinRef.addValueEventListener(checkinListener);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Harus di-remove agar tidak memory leak
+        if (checkinRef != null && checkinListener != null) {
+            checkinRef.removeEventListener(checkinListener);
+        }
+        if (timerRunnable != null) {
+            timerHandler.removeCallbacks(timerRunnable);
+        }
     }
 }

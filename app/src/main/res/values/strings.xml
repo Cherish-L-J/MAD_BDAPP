@@ -210,6 +210,7 @@
     <string name="profile_phone_label">Nomor HP</string>
     <string name="profile_btn_edit">Edit Profil</string>
     <string name="profile_btn_logout">Keluar</string>
+    <string name="profile_btn_history">Riwayat Donor</string>
     <string name="profile_edit_soon">Fitur Edit Profil akan dibuat selanjutnya</string>
     <string name="profile_not_filled">Belum diisi</string>
     <string name="profile_dark_mode">Mode Gelap</string>

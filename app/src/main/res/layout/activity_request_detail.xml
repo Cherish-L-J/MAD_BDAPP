@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper">
+
+    <!-- AppBar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_appbar"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:id="@+id/btn_back"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@android:drawable/ic_menu_revert"
+                android:layout_marginEnd="12dp"
+                android:contentDescription="Kembali"
+                android:minWidth="48dp"
+                android:minHeight="48dp"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Permintaan Darurat"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/ink"
+                    android:fontFamily="sans-serif-medium"/>
+                <TextView
+                    android:id="@+id/tv_detail_sub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Dekat kamu · 1.2 km"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Konten Scroll -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="60dp"
+        android:layout_marginBottom="120dp"
+        android:fillViewport="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- Kartu Urgency Utama -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="@color/urgent_soft"
+                android:layout_marginBottom="12dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="13dp">
+
+                    <!-- Badge + Timer -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="10dp">
+                        <TextView
+                            android:id="@+id/tv_detail_badge"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="● SANGAT MENDESAK"
+                            android:textSize="10.5sp"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/urgent"
+                            android:background="@drawable/bg_badge_urgent"
+                            android:paddingStart="9dp"
+                            android:paddingEnd="9dp"
+                            android:paddingTop="3dp"
+                            android:paddingBottom="3dp"/>
+                        <TextView
+                            android:id="@+id/tv_detail_timer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="00:00:00"
+                            android:textSize="12sp"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/urgent"/>
+                    </LinearLayout>
+
+                    <!-- Golongan darah besar + jumlah -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="8dp">
+                        <TextView
+                            android:id="@+id/tv_detail_blood_big"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="O−"
+                            android:textSize="30sp"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/urgent"
+                            android:layout_marginEnd="10dp"/>
+                        <TextView
+                            android:id="@+id/tv_detail_bags_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="3 kantong dibutuhkan"
+                            android:textSize="13sp"
+                            android:textColor="@color/ink_soft"/>
+                    </LinearLayout>
+
+                    <!-- Pesan dari RS -->
+                    <TextView
+                        android:id="@+id/tv_detail_message"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Pasien kecelakaan lalu lintas, kehilangan darah akut."
+                        android:textSize="12.5sp"
+                        android:textColor="@color/ink_soft"
+                        android:lineSpacingMultiplier="1.4"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Kartu Detail RS -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/line"
+                app:cardBackgroundColor="@color/panel"
+                android:layout_marginBottom="12dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="13dp">
+
+                    <!-- Rumah sakit -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical"
+                        android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="Rumah sakit"
+                            android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_detail_hospital_name"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="RS Siloam Cikarang"
+                            android:textSize="12.5sp" android:textStyle="bold"
+                            android:textColor="@color/ink" android:gravity="end"/>
+                    </LinearLayout>
+
+                    <!-- Unit -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical"
+                        android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="Unit"
+                            android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Unit Transfusi"
+                            android:textSize="12.5sp" android:textColor="@color/ink" android:gravity="end"/>
+                    </LinearLayout>
+
+                    <!-- Jarak -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical"
+                        android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="Jarak"
+                            android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_detail_distance"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="1.2 km"
+                            android:textSize="12.5sp" android:fontFamily="monospace"
+                            android:textColor="@color/ink" android:gravity="end"/>
+                    </LinearLayout>
+
+                    <!-- Estimasi tiba -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical"
+                        android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="Estimasi tiba"
+                            android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="18 menit"
+                            android:textSize="12.5sp" android:textColor="@color/ink" android:gravity="end"/>
+                    </LinearLayout>
+
+                    <!-- Garis pemisah -->
+                    <View android:layout_width="match_parent" android:layout_height="1dp"
+                        android:background="@color/line" android:layout_marginBottom="8dp"/>
+
+                    <!-- Verifikasi RS -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="Verifikasi RS"
+                            android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Terverifikasi"
+                            android:textSize="10.5sp" android:fontFamily="monospace"
+                            android:textColor="@color/verified"
+                            android:background="@drawable/bg_badge_ok"
+                            android:paddingStart="9dp" android:paddingEnd="9dp"
+                            android:paddingTop="3dp" android:paddingBottom="3dp"/>
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Kartu Privasi (amber) -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="@color/amber_soft"
+                android:layout_marginBottom="12dp">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="13dp"
+                    android:text="Identitasmu baru dibagikan ke rumah sakit setelah kamu menyetujui."
+                    android:textSize="12.5sp"
+                    android:textColor="@color/amber"
+                    android:lineSpacingMultiplier="1.4"/>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Tombol sticky bawah -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:background="@color/panel"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="16dp">
+
+        <Button
+            android:id="@+id/btn_willing"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="Saya Bersedia Donor"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            style="@style/Widget.App.Button.Ok"/>
+
+        <Button
+            android:id="@+id/btn_not_now"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Tidak Bisa Sekarang"
+            android:layout_marginTop="8dp"
+            style="@style/Widget.App.Button.Secondary"/>
+
+    </LinearLayout>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

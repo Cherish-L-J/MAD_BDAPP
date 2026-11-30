@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -42,8 +41,9 @@ public class ProfileActivity extends AppCompatActivity {
         tvPhone      = findViewById(R.id.tv_profile_phone);
         tvDarkStatus = findViewById(R.id.tv_dark_mode_status);
 
-        Button btnEdit   = findViewById(R.id.btn_edit_profile);
-        Button btnLogout = findViewById(R.id.btn_logout_profile);
+        Button btnEdit    = findViewById(R.id.btn_edit_profile);
+        Button btnLogout  = findViewById(R.id.btn_logout_profile);
+        Button btnHistory = findViewById(R.id.btn_history_profile);
 
         // Bug 6 fix: guard demo mode sebelum memanggil getCurrentUser()
         loadUserData();
@@ -83,9 +83,15 @@ public class ProfileActivity extends AppCompatActivity {
             finish();
         });
 
-        btnEdit.setOnClickListener(v ->
-                Toast.makeText(this, getString(R.string.profile_edit_soon), Toast.LENGTH_SHORT).show()
-        );
+        btnEdit.setOnClickListener(v -> {
+            startActivity(new Intent(this, ProfileDetailsActivity.class));
+            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+        });
+
+        btnHistory.setOnClickListener(v -> {
+            startActivity(new Intent(this, HistoryActivity.class));
+            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+        });
     }
 
     private void setupDarkModeSwitch() {

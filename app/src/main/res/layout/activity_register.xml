@@ -94,7 +94,7 @@
             android:layout_marginBottom="24dp">
 
             <!-- Tempat Lahir -->
-            <EditText
+            <AutoCompleteTextView
                 android:id="@+id/et_reg_birth_place"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

@@ -48,12 +48,6 @@ public class RegisterActivity extends AppCompatActivity {
 
         role = getIntent().getStringExtra("ROLE");
         TextView tvTitle = findViewById(R.id.tv_register_title);
-        // Di dalam addOnSuccessListener registrasi:
-        if ("HOSPITAL".equals(role)) {
-            startActivity(new Intent(RegisterActivity.this, HospitalHomeActivity.class));
-        } else {
-            startActivity(new Intent(RegisterActivity.this, MainActivity.class));
-        }
 
         // Inisialisasi
         etName = findViewById(R.id.et_reg_name);

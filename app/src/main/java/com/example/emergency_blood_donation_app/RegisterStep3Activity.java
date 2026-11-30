@@ -6,6 +6,10 @@ import android.widget.Button;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+/**
+ * RegisterStep3Activity — Layar konfirmasi akhir pendaftaran pendonor.
+ * Tombol "Selesai" langsung menuju MainActivity dan membersihkan back-stack registrasi.
+ */
 public class RegisterStep3Activity extends AppCompatActivity {
 
     @Override
@@ -14,13 +18,9 @@ public class RegisterStep3Activity extends AppCompatActivity {
         setContentView(R.layout.activity_register_step3);
 
         Button btnFinish = findViewById(R.id.btn_finish_registration);
-
-        // Logika tombol selesai
         btnFinish.setOnClickListener(v -> {
-            // Nanti di sini kita akan menyimpan data ke Firebase
-            // Untuk sekarang, kita langsung arahkan ke MainActivity
-            startActivity(new Intent(RegisterStep3Activity.this, MainActivity.class));
-            finishAffinity(); // Membersihkan history registrasi
+            startActivity(new Intent(this, MainActivity.class));
+            finishAffinity(); // bersihkan seluruh back-stack registrasi
         });
     }
 }
