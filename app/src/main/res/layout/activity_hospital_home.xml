@@ -1,170 +1,222 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/paper">
+    android:background="#F5F5F5">
 
-    <!-- AppBar -->
+    <!-- BAGIAN 1: HEADER -->
     <LinearLayout
-        android:id="@+id/app_bar_hospital"
+        android:id="@+id/header_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/bg_appbar"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
+        android:padding="16dp"
+        android:background="#FFFFFF"
+        android:elevation="4dp"
+        app:layout_constraintTop_toTopOf="parent">
 
         <TextView
             android:id="@+id/tv_hospital_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Beranda"
-            android:textSize="15sp"
+            android:text="Halo, Rumah Sakit"
+            android:textSize="22sp"
             android:textStyle="bold"
-            android:textColor="@color/ink"
-            android:fontFamily="sans-serif-medium"/>
+            android:textColor="#000000"/>
 
         <TextView
             android:id="@+id/tv_hospital_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="RS Siloam Cikarang · Unit Transfusi"
-            android:textSize="11.5sp"
-            android:textColor="@color/ink_soft"
-            android:layout_marginTop="2dp"/>
+            android:text="Jakarta • Menunggu Verifikasi"
+            android:textSize="14sp"
+            android:textColor="#666666"
+            android:layout_marginTop="4dp"/>
     </LinearLayout>
 
-    <!-- Konten scroll -->
-    <ScrollView
+    <!-- BAGIAN 2: EMERGENCY BROADCAST (60%) -->
+    <LinearLayout
+        android:id="@+id/broadcast_section"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginTop="56dp"
-        android:layout_marginBottom="56dp"
-        android:fillViewport="false">
+        android:layout_height="0dp"
+        android:orientation="vertical"
+        android:padding="16dp"
+        app:layout_constraintTop_toBottomOf="@id/header_section"
+        app:layout_constraintBottom_toTopOf="@id/stock_section"
+        app:layout_constraintHeight_percent="0.50">
 
-        <LinearLayout
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Permintaan Darurat Aktif"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#D32F2F"
+            android:layout_marginBottom="8dp"/>
+
+        <Button
+            android:id="@+id/btn_create_emergency"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:text="+ Buat Permintaan Darurat"
+            android:backgroundTint="#D32F2F"
+            android:textColor="#FFFFFF"
+            android:layout_marginBottom="12dp"/>
 
-            <!-- Tiles: Permintaan aktif + Pendonor menuju RS -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="12dp">
-
-                <!-- Tile Permintaan Aktif -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_tile"
-                    android:padding="12dp"
-                    android:layout_marginEnd="6dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Permintaan aktif"
-                        android:textSize="11sp"
-                        android:textColor="@color/ink_soft"/>
-                    <TextView
-                        android:id="@+id/tv_tile_active_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="22sp"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/urgent"
-                        android:layout_marginTop="4dp"/>
-                </LinearLayout>
-
-                <!-- Tile Pendonor Menuju RS -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_tile"
-                    android:padding="12dp"
-                    android:layout_marginStart="6dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Pendonor menuju RS"
-                        android:textSize="11sp"
-                        android:textColor="@color/ink_soft"/>
-                    <TextView
-                        android:id="@+id/tv_tile_donor_onway"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="22sp"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/verified"
-                        android:layout_marginTop="4dp"/>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Tombol Buat Permintaan Darurat -->
-            <Button
-                android:id="@+id/btn_create_emergency"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:text="+ Buat Permintaan Darurat"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="8dp"
-                style="@style/Widget.App.Button.Primary"/>
-
-            <!-- Tombol Scan Tiket Pendonor -->
-            <Button
-                android:id="@+id/btn_scan_donor"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="📷  Scan Tiket Pendonor"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="16dp"
-                style="@style/Widget.App.Button.Secondary"/>
-
-            <!-- Label PERMINTAAN AKTIF -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PERMINTAAN AKTIF"
-                android:textSize="11sp"
-                android:fontFamily="sans-serif-medium"
-                android:textColor="@color/ink_soft"
-                android:letterSpacing="0.02"
-                android:layout_marginBottom="8dp"/>
-
-            <!-- Container list permintaan aktif (diisi programatically) -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
             <LinearLayout
                 android:id="@+id/active_requests_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"/>
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
 
-        </LinearLayout>
-    </ScrollView>
+    <!-- BAGIAN 3: STOK DARAH (30%) -->
+    <LinearLayout
+        android:id="@+id/stock_section"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:background="#FFFFFF"
+        app:layout_constraintTop_toBottomOf="@id/broadcast_section"
+        app:layout_constraintBottom_toTopOf="@id/bottom_navigation_hospital"
+        app:layout_constraintHeight_percent="0.30">
 
-    <!-- Bottom Navigation RS -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Stok Darah &amp; Status Penerimaan"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#000000"
+            android:layout_marginBottom="8dp"/>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Item Stok Darah (A+) -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="6dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="50dp" android:layout_height="wrap_content" android:text="A+" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F"/>
+                        <EditText android:id="@+id/et_stock_a_plus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:inputType="number" android:hint="0" android:layout_marginEnd="8dp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kantong" android:layout_marginEnd="8dp"/>
+                        <Switch android:id="@+id/switch_a_plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_warning_a_plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#D32F2F" android:visibility="gone"/>
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0"/>
+
+                <!-- Item Stok Darah (A-) -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="6dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="50dp" android:layout_height="wrap_content" android:text="A-" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F"/>
+                        <EditText android:id="@+id/et_stock_a_minus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:inputType="number" android:hint="0" android:layout_marginEnd="8dp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kantong" android:layout_marginEnd="8dp"/>
+                        <Switch android:id="@+id/switch_a_minus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_warning_a_minus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#D32F2F" android:visibility="gone"/>
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0"/>
+
+                <!-- Item Stok Darah (B+) -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="6dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="50dp" android:layout_height="wrap_content" android:text="B+" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F"/>
+                        <EditText android:id="@+id/et_stock_b_plus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:inputType="number" android:hint="0" android:layout_marginEnd="8dp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kantong" android:layout_marginEnd="8dp"/>
+                        <Switch android:id="@+id/switch_b_plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_warning_b_plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#D32F2F" android:visibility="gone"/>
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0"/>
+
+                <!-- Item Stok Darah (B-) -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="6dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="50dp" android:layout_height="wrap_content" android:text="B-" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F"/>
+                        <EditText android:id="@+id/et_stock_b_minus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:inputType="number" android:hint="0" android:layout_marginEnd="8dp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kantong" android:layout_marginEnd="8dp"/>
+                        <Switch android:id="@+id/switch_b_minus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_warning_b_minus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#D32F2F" android:visibility="gone"/>
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0"/>
+
+                <!-- Item Stok Darah (AB+) -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="6dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="50dp" android:layout_height="wrap_content" android:text="AB+" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F"/>
+                        <EditText android:id="@+id/et_stock_ab_plus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:inputType="number" android:hint="0" android:layout_marginEnd="8dp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kantong" android:layout_marginEnd="8dp"/>
+                        <Switch android:id="@+id/switch_ab_plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_warning_ab_plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#D32F2F" android:visibility="gone"/>
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0"/>
+
+                <!-- Item Stok Darah (AB-) -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="6dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="50dp" android:layout_height="wrap_content" android:text="AB-" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F"/>
+                        <EditText android:id="@+id/et_stock_ab_minus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:inputType="number" android:hint="0" android:layout_marginEnd="8dp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kantong" android:layout_marginEnd="8dp"/>
+                        <Switch android:id="@+id/switch_ab_minus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_warning_ab_minus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#D32F2F" android:visibility="gone"/>
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0"/>
+
+                <!-- Item Stok Darah (O+) -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="6dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="50dp" android:layout_height="wrap_content" android:text="O+" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F"/>
+                        <EditText android:id="@+id/et_stock_o_plus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:inputType="number" android:hint="0" android:layout_marginEnd="8dp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kantong" android:layout_marginEnd="8dp"/>
+                        <Switch android:id="@+id/switch_o_plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_warning_o_plus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#D32F2F" android:visibility="gone"/>
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0"/>
+
+                <!-- Item Stok Darah (O-) -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="6dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="50dp" android:layout_height="wrap_content" android:text="O-" android:textSize="18sp" android:textStyle="bold" android:textColor="#D32F2F"/>
+                        <EditText android:id="@+id/et_stock_o_minus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:inputType="number" android:hint="0" android:layout_marginEnd="8dp"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kantong" android:layout_marginEnd="8dp"/>
+                        <Switch android:id="@+id/switch_o_minus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_warning_o_minus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#D32F2F" android:visibility="gone"/>
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_update_stock"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Update Stok Darah"
+                    android:layout_marginTop="16dp"/>
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- NAVIGATION BAR -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation_hospital"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="@drawable/bg_bottom_nav"
-        app:itemIconTint="@color/nav_item_color_hospital"
-        app:itemTextColor="@color/nav_item_color_hospital"
-        app:menu="@menu/bottom_nav_menu_hospital"
-        style="@style/Widget.App.BottomNavigation"/>
+        android:background="#FFFFFF"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:menu="@menu/bottom_nav_menu" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

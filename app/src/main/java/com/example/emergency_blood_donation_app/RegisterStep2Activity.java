@@ -100,28 +100,50 @@ public class RegisterStep2Activity extends AppCompatActivity {
                 return;
             }
 
-            FirebaseAuth mAuth = FirebaseAuth.getInstance();
-            if (mAuth.getCurrentUser() == null) {
-                // null-check: jika session expired, skip simpan tapi tetap lanjut
-                startActivity(new Intent(this, RegisterStep3Activity.class));
-                return;
-            }
+            // --- SIMPAN SEMUA DATA ALAMAT KE FIREBASE ---
+            String province = autoProvince.getText().toString();
+            String city = autoCity.getText().toString();
+            String district = autoDistrict.getText().toString();
+            String village = autoVillage.getText().toString();
+            String street = etStreet.getText().toString();
+            String rt = etRt.getText().toString();
+            String rw = etRw.getText().toString();
+            String postal = etPostal.getText().toString();
 
-            Map<String, Object> addressMap = new HashMap<>();
-            addressMap.put("addressProvince", autoProvince.getText().toString());
-            addressMap.put("addressCity",     autoCity.getText().toString());
-            addressMap.put("addressDistrict", autoDistrict.getText().toString());
-            addressMap.put("addressVillage",  autoVillage.getText().toString());
-            addressMap.put("addressStreet",   etStreet.getText().toString());
-            addressMap.put("addressRt",       etRt.getText().toString());
-            addressMap.put("addressRw",       etRw.getText().toString());
-            addressMap.put("addressPostal",   etPostal.getText().toString());
+            FirebaseAuth mAuth = FirebaseAuth.getInstance();
+            if (mAuth.getCurrentUser() != null) {
+                String userId = mAuth.getCurrentUser().getUid();
+                DatabaseReference dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
+                        .getReference("Users").child(userId);
+
+                Map<String, Object> addressMap = new HashMap<>();
+                addressMap.put("addressProvince", province);
+                addressMap.put("addressCity", city);
+                addressMap.put("addressDistrict", district);
+                addressMap.put("addressVillage", village);
+                addressMap.put("addressStreet", street);
+                addressMap.put("addressRt", rt);
+                addressMap.put("addressRw", rw);
+                addressMap.put("addressPostal", postal);
+
+                Toast.makeText(this, "Menyimpan alamat...", Toast.LENGTH_SHORT).show();
+
+                dbRef.updateChildren(addressMap)
+                        .addOnSuccessListener(aVoid -> {
+                            Intent intent = new Intent(RegisterStep2Activity.this, RegisterStep3Activity.class);
+                            startActivity(intent);
+                        })
+                        .addOnFailureListener(e -> {
+                            Toast.makeText(this, "Gagal menyimpan alamat: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        });
+            }
 
             DatabaseReference dbRef = FirebaseDatabase.getInstance(
                     "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
                     .getReference("Users")
                     .child(mAuth.getCurrentUser().getUid());
 
+            Map<String, Object> addressMap = new HashMap<>();
             dbRef.updateChildren(addressMap)
                     .addOnSuccessListener(aVoid ->
                             startActivity(new Intent(this, RegisterStep3Activity.class)))

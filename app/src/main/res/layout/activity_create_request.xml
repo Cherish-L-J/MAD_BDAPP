@@ -1,224 +1,156 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/paper">
+    android:background="#FFFFFF"
+    android:padding="16dp">
 
-    <!-- AppBar -->
     <LinearLayout
-        android:id="@+id/app_bar_create"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@drawable/bg_appbar"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/h2_title"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="@color/ink"
-            android:fontFamily="sans-serif-medium"/>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/h2_sub"
-            android:textSize="11.5sp"
-            android:textColor="@color/ink_soft"
-            android:layout_marginTop="2dp"/>
-    </LinearLayout>
+        android:orientation="vertical">
 
-    <!-- ScrollView konten -->
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginTop="56dp"
-        android:layout_marginBottom="72dp"
-        android:fillViewport="false">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Buat Emergency Broadcast"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:textColor="#000000"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Siarkan ke semua pendonor yang cocok"
+            android:textSize="14sp"
+            android:textColor="#666666"
+            android:layout_marginBottom="24dp"/>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <!-- Segmented: Darah / Obat langka -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:orientation="horizontal"
-                android:background="@drawable/bg_seg"
-                android:padding="3dp"
-                android:layout_marginBottom="16dp">
-                <TextView
-                    android:id="@+id/seg_blood"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="@string/h2_seg_blood"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/white"
-                    android:background="@drawable/bg_seg_item_urgent"/>
-                <TextView
-                    android:id="@+id/seg_rare"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="@string/h2_seg_rare"
-                    android:textSize="12sp"
-                    android:textColor="@color/ink_soft"/>
-            </LinearLayout>
-
-            <!-- Label GOLONGAN DARAH -->
-            <TextView
-                android:layout_width="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="24dp">
+            <Button
+                android:id="@+id/btn_type_blood"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/h2_blood_section"
-                android:textSize="11sp"
-                android:textColor="@color/ink_soft"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.02"
-                android:layout_marginBottom="8dp"/>
-
-            <!-- Blood type spinner (dipakai oleh Java, dipertahankan) -->
-            <Spinner
-                android:id="@+id/spinner_request_blood"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_field"
-                android:paddingStart="11dp"
-                android:paddingEnd="11dp"
-                android:layout_marginBottom="16dp"/>
-
-            <!-- Label JUMLAH -->
-            <TextView
-                android:layout_width="wrap_content"
+                android:layout_weight="1"
+                android:text="Darah"
+                android:backgroundTint="#D32F2F"
+                android:textColor="#FFFFFF"
+                android:layout_marginEnd="8dp"/>
+            <Button
+                android:id="@+id/btn_type_medicine"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/h2_qty_section"
-                android:textSize="11sp"
-                android:textColor="@color/ink_soft"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.02"
-                android:layout_marginBottom="8dp"/>
-
-            <!-- Stepper jumlah kantong -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/bg_stepper"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:layout_marginBottom="16dp">
-
-                <TextView
-                    android:id="@+id/btn_qty_minus"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:gravity="center"
-                    android:text="−"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/ink"
-                    android:background="@drawable/bg_stepper_btn"
-                    android:minHeight="48dp"
-                    android:clickable="true"
-                    android:focusable="true"/>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="horizontal"
-                    android:gravity="center">
-                    <EditText
-                        android:id="@+id/et_bags_needed"
-                        android:layout_width="48dp"
-                        android:layout_height="wrap_content"
-                        android:text="3"
-                        android:inputType="number"
-                        android:gravity="center"
-                        android:background="@android:color/transparent"
-                        android:textSize="16sp"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/ink"
-                        android:textStyle="bold"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/h2_qty_unit"
-                        android:textSize="11sp"
-                        android:textColor="@color/ink_soft"
-                        android:layout_marginStart="4dp"/>
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/btn_qty_plus"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:gravity="center"
-                    android:text="+"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/ink"
-                    android:background="@drawable/bg_stepper_btn"
-                    android:minHeight="48dp"
-                    android:clickable="true"
-                    android:focusable="true"/>
-            </LinearLayout>
-
-            <!-- Pesan tambahan -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Catatan (opsional)"
-                android:textSize="11sp"
-                android:textColor="@color/ink_soft"
-                android:fontFamily="sans-serif-medium"
-                android:layout_marginBottom="8dp"/>
-            <EditText
-                android:id="@+id/et_message"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/h2_note_hint"
-                android:minLines="3"
-                android:gravity="top|start"
-                android:background="@drawable/bg_field"
-                android:padding="11dp"
-                android:textSize="12.5sp"
-                android:textColor="@color/ink"
-                android:layout_marginBottom="16dp"/>
-
+                android:layout_weight="1"
+                android:text="Obat Langka"
+                android:backgroundTint="#E0E0E0"
+                android:textColor="#888888"
+                android:enabled="false"
+                android:layout_marginStart="8dp"/>
         </LinearLayout>
-    </ScrollView>
 
-    <!-- Tombol sticky bawah -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:orientation="vertical"
-        android:background="@color/panel"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="16dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Golongan Darah"
+            android:textColor="#000000"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="4"
+            android:layout_marginBottom="24dp">
+
+            <Button android:id="@+id/btn_a_plus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_margin="4dp" android:text="A+" android:backgroundTint="#E0E0E0" android:textColor="#000000"/>
+            <Button android:id="@+id/btn_a_minus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_margin="4dp" android:text="A-" android:backgroundTint="#E0E0E0" android:textColor="#000000"/>
+            <Button android:id="@+id/btn_b_plus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_margin="4dp" android:text="B+" android:backgroundTint="#E0E0E0" android:textColor="#000000"/>
+            <Button android:id="@+id/btn_b_minus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_margin="4dp" android:text="B-" android:backgroundTint="#E0E0E0" android:textColor="#000000"/>
+
+            <Button android:id="@+id/btn_ab_plus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_margin="4dp" android:text="AB+" android:backgroundTint="#E0E0E0" android:textColor="#000000"/>
+            <Button android:id="@+id/btn_ab_minus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_margin="4dp" android:text="AB-" android:backgroundTint="#E0E0E0" android:textColor="#000000"/>
+            <Button android:id="@+id/btn_o_plus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_margin="4dp" android:text="O+" android:backgroundTint="#E0E0E0" android:textColor="#000000"/>
+            <Button android:id="@+id/btn_o_minus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_margin="4dp" android:text="O-" android:backgroundTint="#E0E0E0" android:textColor="#000000"/>
+        </GridLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Jumlah Kantong"
+            android:textColor="#000000"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="24dp">
+
+            <!-- Tombol Minus (Ikon) -->
+            <ImageButton
+                android:id="@+id/btn_minus_bag"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@drawable/ic_minus"
+                android:backgroundTint="#E0E0E0"
+                app:tint="#000000"
+                android:padding="12dp"/>
+
+            <EditText
+                android:id="@+id/et_bags_needed"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="3"
+                android:textSize="20sp"
+                android:inputType="number"/>
+
+            <!-- Tombol Plus (Ikon) -->
+            <ImageButton
+                android:id="@+id/btn_plus_bag"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@android:drawable/ic_input_add"
+                android:backgroundTint="#E0E0E0"
+                app:tint="#000000"/>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Pesan / Detail Broadcast"
+            android:textColor="#000000"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+
+        <EditText
+            android:id="@+id/et_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Contoh: Pasien kecelakaan lalu lintas, kehilangan darah akut."
+            android:minLines="3"
+            android:gravity="top"
+            android:background="#F5F5F5"
+            android:padding="12dp"
+            android:layout_marginBottom="32dp"/>
+
         <Button
             android:id="@+id/btn_broadcast"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="@string/h2_btn_broadcast"
-            style="@style/Widget.App.Button.Primary"/>
-    </LinearLayout>
+            android:layout_height="wrap_content"
+            android:text="Siarkan Permintaan"
+            android:backgroundTint="#D32F2F"
+            android:textColor="#FFFFFF"
+            android:paddingVertical="16dp"
+            android:textSize="16sp"/>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+    </LinearLayout>
+</ScrollView>

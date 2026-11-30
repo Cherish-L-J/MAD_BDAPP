@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_normal"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    app:cardCornerRadius="8dp"
+    app:cardElevation="1dp"
+    app:cardBackgroundColor="#E3F2FD">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tv_normal_hospital_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="RS Siloam"
+                android:textStyle="bold"
+                android:textColor="#1976D2"/>
+
+            <TextView
+                android:id="@+id/tv_normal_distance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1.2 km"
+                android:textSize="12sp"
+                android:textColor="#666666"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_normal_needs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Butuh: O+, A+"
+            android:textSize="14sp"
+            android:textColor="#000000"
+            android:layout_marginTop="4dp"/>
+
+        <LinearLayout
+            android:id="@+id/layout_normal_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:layout_marginTop="12dp"
+            android:paddingTop="12dp">
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#BBDEFB" android:layout_marginBottom="8dp"/>
+
+            <TextView
+                android:id="@+id/tv_normal_stock_detail"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Stok saat ini: A+ 5, O+ 3..."
+                android:textSize="12sp"/>
+
+            <TextView
+                android:id="@+id/tv_normal_address"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Alamat: Jl. Merdeka..."
+                android:textSize="12sp"
+                android:layout_marginTop="4dp"/>
+
+            <Button
+                android:id="@+id/btn_chat_hospital"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Chat Rumah Sakit"
+                android:backgroundTint="#1976D2"
+                android:textColor="#FFFFFF"
+                android:layout_marginTop="12dp"/>
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
