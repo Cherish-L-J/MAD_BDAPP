@@ -290,6 +290,11 @@ public class HospitalHomeActivity extends AppCompatActivity {
                                 tvBlood.setText("Butuh Darah " + bloodType + " (" + (bags != null ? bags : 1) + " Kantong)");
 
                                 btnDetail.setOnClickListener(v -> {
+                                    if (reqId == null || reqId.trim().isEmpty()) {
+                                        Toast.makeText(HospitalHomeActivity.this,
+                                                "ID broadcast tidak valid.", Toast.LENGTH_SHORT).show();
+                                        return;
+                                    }
                                     Intent intent = new Intent(HospitalHomeActivity.this, DonorApplicantsActivity.class);
                                     intent.putExtra("BROADCAST_ID", reqId);
                                     startActivity(intent);
