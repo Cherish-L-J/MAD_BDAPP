@@ -101,16 +101,19 @@ public class HospitalHomeActivity extends AppCompatActivity {
             int itemId = item.getItemId();
             if (itemId == R.id.nav_home) {
                 return true;
-            } else if (itemId == R.id.nav_map) {
+            } else if (itemId == R.id.nav_requests) {
+                // Permintaan → Peta cari pendonor
                 startActivity(new Intent(HospitalHomeActivity.this, HospitalActivity.class));
                 overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
                 return true;
-            } else if (itemId == R.id.nav_chat) {
-                startActivity(new Intent(HospitalHomeActivity.this, ChatListActivity.class));
+            } else if (itemId == R.id.nav_history) {
+                // Riwayat
+                startActivity(new Intent(HospitalHomeActivity.this, HistoryActivity.class));
                 overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
                 return true;
-            } else if (itemId == R.id.nav_profile) {
-                startActivity(new Intent(HospitalHomeActivity.this, ProfileActivity.class));
+            } else if (itemId == R.id.nav_chain) {
+                // Rantai → Chat/Scan
+                startActivity(new Intent(HospitalHomeActivity.this, ChatListActivity.class));
                 overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
                 return true;
             }

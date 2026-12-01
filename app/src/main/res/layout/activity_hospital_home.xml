@@ -215,8 +215,13 @@
         android:id="@+id/bottom_navigation_hospital"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/panel"
+        android:background="@drawable/bg_bottom_nav"
+        app:itemIconTint="@color/nav_item_color_hospital"
+        app:itemTextColor="@color/nav_item_color_hospital"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:menu="@menu/bottom_nav_menu" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:menu="@menu/bottom_nav_menu_hospital"
+        style="@style/Widget.App.BottomNavigation"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
