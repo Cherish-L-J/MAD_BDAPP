@@ -5,12 +5,128 @@
     android:layout_height="match_parent"
     android:background="@color/paper">
 
-    <!-- Peta OSM -->
+    <!-- Peta OSM (Esri Street Map) -->
     <org.osmdroid.views.MapView
         android:id="@+id/map_donor"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/bottom_navigation_donor"/>
+        android:layout_above="@id/bottom_navigation_donor" />
+
+    <!-- ===== KARTU LOKASI SAYA (pojok kiri atas) ===== -->
+    <LinearLayout
+        android:id="@+id/card_my_location"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentTop="true"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="44dp"
+        android:layout_marginEnd="0dp"
+        android:layout_marginBottom="12dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:background="@drawable/bg_bottom_nav"
+        android:elevation="8dp">
+
+        <!-- Ikon titik lokasi -->
+        <FrameLayout
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="8dp">
+
+            <View
+                android:id="@+id/view_location_dot_outer"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_location_dot_outer" />
+
+            <View
+                android:id="@+id/view_location_dot_inner"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_location_dot_inner" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_location_state"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mencari lokasi…"
+                android:textSize="11.5sp"
+                android:textColor="@color/ink_soft"
+                android:letterSpacing="0.02" />
+
+            <TextView
+                android:id="@+id/tv_location_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="GPS belum aktif"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/ink"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/tv_location_coords"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="—"
+                android:textSize="10.5sp"
+                android:textColor="@color/ink_soft"
+                android:fontFamily="monospace"
+                android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ===== TOMBOL: CARI LOKASI SAYA (pojok kanan atas) ===== -->
+    <LinearLayout
+        android:id="@+id/btn_locate_me"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="44dp"
+        android:layout_marginEnd="12dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="@drawable/bg_bottom_nav"
+        android:elevation="8dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="6dp"
+            android:src="@android:drawable/ic_menu_mylocation"
+            android:contentDescription="Cari lokasi saya"
+            app:tint="@color/urgent" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Lokasi Saya"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/urgent" />
+    </LinearLayout>
 
     <!-- Tombol pindai -->
     <Button
@@ -18,14 +134,15 @@
         android:layout_width="wrap_content"
         android:layout_height="48dp"
         android:text="@string/map_btn_scan"
-        android:layout_alignParentTop="true"
+        android:layout_below="@id/btn_locate_me"
         android:layout_alignParentEnd="true"
-        android:layout_margin="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
         android:textSize="13sp"
         android:textStyle="bold"
         android:textColor="@color/white"
         android:elevation="8dp"
-        style="@style/Widget.App.Button.Primary"/>
+        style="@style/Widget.App.Button.Primary" />
 
     <!-- Bottom Navigation -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
@@ -37,6 +154,6 @@
         app:itemIconTint="@color/nav_item_color_donor"
         app:itemTextColor="@color/nav_item_color_donor"
         app:menu="@menu/bottom_nav_menu"
-        style="@style/Widget.App.BottomNavigation"/>
+        style="@style/Widget.App.BottomNavigation" />
 
 </RelativeLayout>

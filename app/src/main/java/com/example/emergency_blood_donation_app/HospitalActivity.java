@@ -19,7 +19,6 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 import org.osmdroid.config.Configuration;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
@@ -38,7 +37,10 @@ public class HospitalActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         // Konfigurasi osmdroid (diperlukan agar peta bisa memuat ubin)
-        Configuration.getInstance().setUserAgentValue("EmergencyBloodDonationApp/1.0 (contact: emailkamu@gmail.com)");
+        Configuration.getInstance().load(
+                getApplicationContext(),
+                getSharedPreferences("osmdroid", MODE_PRIVATE));
+        Configuration.getInstance().setUserAgentValue(App.OSM_USER_AGENT);
 
         setContentView(R.layout.activity_hospital);
 
@@ -51,7 +53,7 @@ public class HospitalActivity extends AppCompatActivity {
 
         // Setup Peta OSM
         mMap = findViewById(R.id.map);
-        mMap.setTileSource(TileSourceFactory.MAPNIK); // Gaya peta standar OSM
+        mMap.setTileSource(new EsriStreetTileSource());
         mMap.setMultiTouchControls(true); // Bisa di-zoom dengan dua jari
         mMap.getController().setZoom(14.0);
         mMap.getController().setCenter(hospitalLocation);

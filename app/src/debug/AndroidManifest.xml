@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifest khusus build DEBUG — hanya untuk pengujian otomatis/manual.
+  DonorMapActivity diekspor di debug supaya bisa dibuka langsung lewat adb:
+      adb shell am start -n com.example.emergency_blood_donation_app/.DonorMapActivity
+  Build release tidak memakai file ini.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name=".DonorMapActivity"
+            android:exported="true" />
+    </application>
+</manifest>

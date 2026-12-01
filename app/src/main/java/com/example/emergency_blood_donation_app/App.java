@@ -14,6 +14,14 @@ public class App extends Application {
     public static final String PREFS_NAME = "app_prefs";
     public static final String KEY_DARK_MODE = "dark_mode";
 
+    /**
+     * User-Agent untuk tile OpenStreetMap.
+     * Server OSM memblokir (HTTP 403 "Access blocked") aplikasi yang memakai UA default
+     * osmdroid / Dalvik atau UA tanpa identitas. Format yang benar: nama-app/versi (kontak).
+     */
+    public static final String OSM_USER_AGENT =
+            "MAD_BDAPP/1.0 (Emergency Blood Donation App; Android)";
+
     @Override
     public void onCreate() {
         super.onCreate();

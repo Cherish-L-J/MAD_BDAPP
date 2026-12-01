@@ -2,10 +2,6 @@ package com.example.emergency_blood_donation_app;
 
 import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.location.Address;
-import android.location.Geocoder;
-import android.location.Location;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,12 +10,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 
-import com.google.android.gms.location.FusedLocationProviderClient;
-import com.google.android.gms.location.LocationServices;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
@@ -28,12 +23,12 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -44,9 +39,40 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout requestListContainer;
     private LinearLayout normalRequestContainer;
 
-    // Untuk GPS
-    private FusedLocationProviderClient fusedLocationClient;
-    private static final int LOCATION_PERMISSION_REQUEST = 100;
+    // ===== GPS =====
+    private String currentName = null;
+    private String currentBloodType = null;
+    private String currentStatusVerif = null;
+    private double currentLat = Double.NaN;
+    private double currentLng = Double.NaN;
+    private boolean locationRequestInFlight = false;
+    /** Pelacakan lokasi real-time di layar beranda. */
+    private LocationHelper.LiveTracker homeLocationTracker;
+
+    /** Hasil dialog izin: kalau user setuju, langsung coba ambil lokasi (dulu tidak pernah di-retry). */
+    private final ActivityResultLauncher<String[]> locationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                Boolean fine   = result.get(Manifest.permission.ACCESS_FINE_LOCATION);
+                Boolean coarse = result.get(Manifest.permission.ACCESS_COARSE_LOCATION);
+                boolean granted = Boolean.TRUE.equals(fine) || Boolean.TRUE.equals(coarse);
+                if (granted) {
+                    if (!Boolean.TRUE.equals(fine)) promptPrecisionPermission();
+                    refreshLocation();
+                } else if (currentBloodType != null) {
+                    setSubInfo("Izin lokasi ditolak", false);
+                    if (LocationHelper.isPermanentlyDenied(MainActivity.this)) {
+                        new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                                .setTitle("Izin lokasi diblokir")
+                                .setMessage("Aktifkan izin Lokasi di pengaturan aplikasi.")
+                                .setPositiveButton("Buka pengaturan", (d, w) -> {
+                                    try { startActivity(LocationHelper.appSettingsIntent(MainActivity.this)); }
+                                    catch (Exception ignored) { }
+                                })
+                                .setNegativeButton("Nanti", null)
+                                .show();
+                    }
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,7 +81,6 @@ public class MainActivity extends AppCompatActivity {
 
         mAuth = FirebaseAuth.getInstance();
         dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
-        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
         // Inisialisasi UI
         tvWelcome = findViewById(R.id.tv_welcome);
@@ -65,11 +90,6 @@ public class MainActivity extends AppCompatActivity {
         tvEligibilityStatus = findViewById(R.id.tv_eligibility_status);
         requestListContainer = findViewById(R.id.emergency_request_container);
         normalRequestContainer = findViewById(R.id.non_emergency_request_container);
-
-        // Minta Izin Lokasi
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_PERMISSION_REQUEST);
-        }
 
         // ===== DEMO MODE =====
         if (DemoSessionManager.isDemoMode()) {
@@ -96,6 +116,10 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        // Minta izin lokasi SEDINI MUNGKIN — jangan menunggu profil Firebase selesai dimuat,
+        // supaya dialog izin tetap muncul walau data profil belum lengkap.
+        ensureLocationPermission();
+
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -114,11 +138,15 @@ public class MainActivity extends AppCompatActivity {
                         // Status verifikasi
                         String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
 
-                        // Set Sub Info awal (Gol Darah • Mencari Lokasi... • Status)
-                        tvSubInfo.setText(bloodType + " • Mencari lokasi... • " + statusVerif);
+                        currentName = name;
+                        currentBloodType = (bloodType != null && !bloodType.isEmpty()) ? bloodType : "Gol. darah";
+                        currentStatusVerif = statusVerif;
 
-                        // Panggil GPS untuk update lokasi
-                        getCurrentLocationAndUpdateUI(bloodType, statusVerif);
+                        // Set Sub Info awal (Gol Darah • Mencari Lokasi... • Status)
+                        setSubInfo("Mencari lokasi...", false);
+
+                        // Minta izin kalau belum ada, lalu ambil GPS; kalau izin sudah ada langsung ambil
+                        ensureLocationPermission();
 
                         tvTotalDonation.setText((totalDonor != null ? totalDonor : 0) + "x");
                         tvLastDonation.setText(lastDonation != null && !lastDonation.isEmpty() ? lastDonation : "-");
@@ -158,6 +186,27 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Kembali dari pengaturan lokasi / layar lain: lanjutkan pelacakan real-time
+        if (DemoSessionManager.isDemoMode()) return;
+        if (currentBloodType == null) return;
+        if (LocationHelper.hasPermission(this)) {
+            refreshLocation();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Hemat baterai: hentikan GPS saat layar tidak terlihat
+        if (homeLocationTracker != null) {
+            homeLocationTracker.stop();
+            homeLocationTracker = null;
+        }
+    }
+
     private void setupBottomNav() {
         com.google.android.material.bottomnavigation.BottomNavigationView bottomNav =
                 findViewById(R.id.bottom_navigation);
@@ -182,6 +231,151 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
+    }
+
+    // =====================================================================
+    // GPS: izin + ambil lokasi + tampilkan
+    // =====================================================================
+
+    private void ensureLocationPermission() {
+        if (LocationHelper.hasPermission(this)) {
+            if (!LocationHelper.hasFinePermission(this)) {
+                // Hanya "perkiraan" → posisi bisa meleset kilometer
+                promptPrecisionPermission();
+            }
+            refreshLocation();
+            return;
+        }
+
+        if (LocationHelper.isPermanentlyDenied(this)) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Izin lokasi diblokir")
+                    .setMessage("Aktifkan izin Lokasi untuk aplikasi ini supaya posisi Anda bisa ditampilkan.")
+                    .setPositiveButton("Buka pengaturan", (d, w) -> {
+                        try { startActivity(LocationHelper.appSettingsIntent(this)); } catch (Exception ignored) { }
+                    })
+                    .setNegativeButton("Nanti", null)
+                    .show();
+            return;
+        }
+
+        LocationHelper.markPermissionAsked(this);
+        locationPermissionLauncher.launch(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+        });
+    }
+
+    /** Minta naik dari izin "perkiraan" (COARSE) ke "presisi" (FINE). */
+    private void promptPrecisionPermission() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Aktifkan lokasi presisi")
+                .setMessage("Lokasi Anda saat ini hanya perkiraan (bisa meleset beberapa kilometer). "
+                        + "Pilih \"Lokasi presisi\" agar posisi akurat.")
+                .setPositiveButton("Aktifkan", (d, w) -> {
+                    LocationHelper.markPermissionAsked(this);
+                    locationPermissionLauncher.launch(new String[]{
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                    });
+                })
+                .setNegativeButton("Buka pengaturan", (d, w) -> {
+                    try { startActivity(LocationHelper.appSettingsIntent(this)); } catch (Exception ignored) { }
+                })
+                .show();
+    }
+
+    /** Tulis sub info: "O+ • <lokasi> • Terverifikasi". */
+    private void setSubInfo(String locationText, boolean clickableRetry) {
+        if (tvSubInfo == null) return;
+        String blood = (currentBloodType != null) ? currentBloodType : "Darah";
+        String verif = (currentStatusVerif != null) ? currentStatusVerif : "";
+        tvSubInfo.setText(verif.isEmpty()
+                ? blood + " • " + locationText
+                : blood + " • " + locationText + " • " + verif);
+        tvSubInfo.setOnClickListener(clickableRetry ? v -> refreshLocation() : null);
+    }
+
+    private void refreshLocation() {
+        if (currentBloodType == null) return;                 // profil belum selesai dimuat
+        if (isFinishing() || isDestroyed()) return;
+
+        if (!LocationHelper.hasPermission(this)) {
+            setSubInfo("Izin lokasi ditolak", false);
+            return;
+        }
+
+        // GPS dimatikan: beri jalan pintas ke pengaturan
+        if (!LocationHelper.isLocationEnabled(this)) {
+            setSubInfo("GPS nonaktif — ketuk untuk aktifkan", false);
+            tvSubInfo.setOnClickListener(v -> openLocationSettings());
+            return;
+        }
+
+        if (homeLocationTracker != null && homeLocationTracker.isRunning()) return;
+
+        locationRequestInFlight = true;
+        setSubInfo("Mencari lokasi...", false);
+
+        // Pelacakan REAL-TIME: teks lokasi ikut berubah saat pengguna bergerak
+        homeLocationTracker = LocationHelper.watch(this, new LocationHelper.LiveListener() {
+            @Override
+            public void onLocation(double lat, double lng, String label, long timeMs, float accuracyM) {
+                if (isFinishing() || isDestroyed()) return;
+                locationRequestInFlight = false;
+
+                currentLat = lat;
+                currentLng = lng;
+                String shown = (label != null && !label.isEmpty())
+                        ? label
+                        : LocationHelper.formatCoordinates(lat, lng);
+                setSubInfo(shown, false);
+
+                // Simpan posisi pendonor supaya peta rumah sakit bisa menampilkannya
+                publishDonorLocation(lat, lng);
+            }
+
+            @Override
+            public void onUnavailable(String reason) {
+                if (isFinishing() || isDestroyed()) return;
+                locationRequestInFlight = false;
+
+                if (LocationHelper.REASON_PERMISSION_DENIED.equals(reason)) {
+                    setSubInfo("Izin lokasi ditolak", false);
+                } else if (LocationHelper.REASON_GPS_DISABLED.equals(reason)) {
+                    setSubInfo("GPS nonaktif — ketuk untuk aktifkan", true);
+                    tvSubInfo.setOnClickListener(v -> openLocationSettings());
+                } else {
+                    setSubInfo("Lokasi tidak tersedia — ketuk untuk coba lagi", true);
+                }
+            }
+        });
+    }
+
+    private void openLocationSettings() {
+        try {
+            startActivity(LocationHelper.locationSettingsIntent(this));
+        } catch (Exception e) {
+            Toast.makeText(this, "Tidak bisa membuka pengaturan lokasi", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Simpan lat/lng pendonor ke Firebase (dipakai peta rumah sakit). */
+    private void publishDonorLocation(double lat, double lng) {
+        if (mAuth == null || mAuth.getCurrentUser() == null) return;
+        if (DemoSessionManager.isDemoMode()) return;
+        try {
+            String uid = mAuth.getCurrentUser().getUid();
+            Map<String, Object> data = new HashMap<>();
+            if (currentName != null) data.put("name", currentName);
+            if (currentBloodType != null) data.put("bloodType", currentBloodType);
+            data.put("lat", lat);
+            data.put("lng", lng);
+            data.put("updatedAt", System.currentTimeMillis());
+            dbRef.child("available_donors").child(uid).updateChildren(data);
+        } catch (Exception e) {
+            // Gagal menyimpan posisi tidak boleh mengganggu tampilan utama
+        }
     }
 
     private void loadDemoEmergencyRequests() {
@@ -213,37 +407,6 @@ public class MainActivity extends AppCompatActivity {
         for (RequestData req : demoList) {
             addRequestToView(req, req.isEmergency);
         }
-    }
-
-    // Fungsi untuk mengambil GPS dan mengubahnya jadi Nama Kota
-    private void getCurrentLocationAndUpdateUI(String bloodType, String statusVerif) {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            tvSubInfo.setText(bloodType + " • Izin lokasi ditolak • " + statusVerif);
-            return;
-        }
-
-        fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
-            if (location != null) {
-                // Ubah koordinat jadi nama kota
-                Geocoder geocoder = new Geocoder(this, Locale.getDefault());
-                try {
-                    List<Address> addresses = geocoder.getFromLocation(location.getLatitude(), location.getLongitude(), 1);
-                    if (addresses != null && !addresses.isEmpty()) {
-                        // Ambil nama kota/kabupaten (locality atau subAdminArea)
-                        String cityName = addresses.get(0).getLocality();
-                        if (cityName == null) cityName = addresses.get(0).getSubAdminArea();
-                        if (cityName == null) cityName = "Lokasi Anda";
-
-                        tvSubInfo.setText(bloodType + " • " + cityName + " • " + statusVerif);
-                    }
-                } catch (IOException e) {
-                    tvSubInfo.setText(bloodType + " • Gagal memuat kota • " + statusVerif);
-                }
-            } else {
-                // Jika GPS null (misal di Emulator), gunakan teks default
-                tvSubInfo.setText(bloodType + " • Lokasi tidak diketahui • " + statusVerif);
-            }
-        });
     }
 
     private void loadEmergencyRequests() {
@@ -392,9 +555,8 @@ public class MainActivity extends AppCompatActivity {
                 long elapsed = (System.currentTimeMillis() - req.timestamp) / 1000;
                 long h = elapsed / 3600;
                 long m = (elapsed % 3600) / 60;
-                long s = elapsed % 60;
-                tvTimer.setText(String.format(java.util.Locale.getDefault(),
-                        "%02d:%02d:%02d", h, m, s));
+                long se = elapsed % 60;
+                tvTimer.setText(String.format(Locale.getDefault(), "%02d:%02d:%02d", h, m, se));
             } else {
                 tvTimer.setVisibility(android.view.View.GONE);
             }
