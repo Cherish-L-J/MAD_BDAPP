@@ -241,8 +241,11 @@
         android:id="@+id/bottom_navigation_profile"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/panel"
+        android:background="@drawable/bg_bottom_nav"
+        app:itemIconTint="@color/nav_item_color_donor"
+        app:itemTextColor="@color/nav_item_color_donor"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:menu="@menu/bottom_nav_menu"/>
+        app:menu="@menu/bottom_nav_menu"
+        style="@style/Widget.App.BottomNavigation"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

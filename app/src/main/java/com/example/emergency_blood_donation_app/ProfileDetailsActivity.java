@@ -57,6 +57,10 @@ public class ProfileDetailsActivity extends AppCompatActivity {
 
         Button btnSave = findViewById(R.id.btn_save_profile);
 
+        // Tombol kembali
+        android.widget.ImageView btnBack = findViewById(R.id.btn_details_back);
+        if (btnBack != null) btnBack.setOnClickListener(v -> finish());
+
         // Load Data dari Firebase
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
