@@ -92,9 +92,10 @@ public class RequestDetailActivity extends AppCompatActivity {
             btnWilling.setEnabled(false);
             btnWilling.setText("Menyimpan…");
 
-            // Simpan kesediaan pendonor ke Firebase sebelum lanjut ke TicketActivity
+            // Simpan kesediaan pendonor ke Firebase sebelum lanjut
             registerApplicant(requestId, hospitalName, bloodType, () -> {
-                Intent intent = new Intent(this, TicketActivity.class);
+                // Jangan buka TicketActivity dulu — tunggu RS menyetujui
+                Intent intent = new Intent(this, WaitingApprovalActivity.class);
                 intent.putExtra("HOSPITAL_NAME", hospitalName);
                 intent.putExtra("BLOOD_TYPE",    bloodType);
                 intent.putExtra("REQUEST_ID",    requestId);

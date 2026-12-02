@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper">
+
+    <!-- AppBar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_appbar"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Menunggu Persetujuan"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="@color/ink"
+            android:fontFamily="sans-serif-medium"/>
+        <TextView
+            android:id="@+id/tv_wait_hospital"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="RS Siloam Cikarang"
+            android:textSize="11.5sp"
+            android:textColor="@color/ink_soft"
+            android:layout_marginTop="2dp"/>
+    </LinearLayout>
+
+    <!-- Konten -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="56dp"
+        android:layout_marginBottom="16dp"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:gravity="center_horizontal">
+
+            <!-- Ilustrasi menunggu -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="@color/amber_soft"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="28dp">
+
+                    <!-- Ikon jam -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="⏳"
+                        android:textSize="48sp"
+                        android:layout_marginBottom="16dp"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Pengajuan Terkirim!"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/ink"
+                        android:gravity="center"
+                        android:layout_marginBottom="8dp"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="RS sedang meninjau pengajuan Anda.\nTiket QR akan tersedia setelah RS menyetujui."
+                        android:textSize="13sp"
+                        android:textColor="@color/ink_soft"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.4"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Kartu info permintaan -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/line"
+                app:cardBackgroundColor="@color/panel"
+                android:layout_marginBottom="12dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="13dp">
+
+                    <LinearLayout android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:layout_marginBottom="6dp">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="Rumah sakit"
+                            android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_wait_hospital_name"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="RS Siloam Cikarang" android:textSize="12.5sp"
+                            android:textStyle="bold" android:textColor="@color/ink"/>
+                    </LinearLayout>
+
+                    <LinearLayout android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:layout_marginBottom="6dp">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="Golongan darah"
+                            android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_wait_blood"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="O+" android:textSize="12.5sp"
+                            android:fontFamily="monospace" android:textStyle="bold"
+                            android:textColor="@color/urgent"/>
+                    </LinearLayout>
+
+                    <LinearLayout android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="Status"
+                            android:textSize="11sp" android:textColor="@color/ink_soft"/>
+                        <TextView android:id="@+id/tv_wait_status"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Menunggu persetujuan RS"
+                            android:textSize="10.5sp" android:fontFamily="monospace"
+                            android:textColor="@color/amber"
+                            android:background="@drawable/bg_badge_amber"
+                            android:paddingStart="9dp" android:paddingEnd="9dp"
+                            android:paddingTop="3dp" android:paddingBottom="3dp"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Catatan -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Kamu akan menerima notifikasi dan kartu donor akan muncul di beranda setelah RS menyetujui pengajuan."
+                android:textSize="12sp"
+                android:textColor="@color/ink_soft"
+                android:lineSpacingMultiplier="1.4"
+                android:gravity="center"
+                android:layout_marginBottom="24dp"/>
+
+            <!-- Tombol kembali ke beranda -->
+            <Button
+                android:id="@+id/btn_wait_home"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Kembali ke Beranda"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                style="@style/Widget.App.Button.Secondary"/>
+
+        </LinearLayout>
+    </ScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

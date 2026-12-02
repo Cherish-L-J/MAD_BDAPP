@@ -93,19 +93,16 @@ public class TicketActivity extends AppCompatActivity {
 
         // ── Tombol Batalkan ──
         if (btnCancel != null) {
-            btnCancel.setOnClickListener(v -> {
-                // Hapus node checkin jika ada (agar tidak salah trigger)
-                if (!DemoSessionManager.isDemoMode()
-                        && FirebaseAuth.getInstance().getCurrentUser() != null) {
-                    FirebaseDatabase.getInstance(
-                            "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
-                            .getReference("checkins")
-                            .child(FirebaseAuth.getInstance().getCurrentUser().getUid())
-                            .removeValue();
-                }
-                Toast.makeText(this, "Kehadiran dibatalkan.", Toast.LENGTH_SHORT).show();
-                finish();
-            });
+            btnCancel.setOnClickListener(v ->
+                    new androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("Batalkan Kehadiran?")
+                            .setMessage("Apakah Anda yakin ingin membatalkan kehadiran?\n\n" +
+                                        "RS akan diberi tahu bahwa Anda tidak bisa hadir.")
+                            .setPositiveButton("Ya, Batalkan", (dialog, which) ->
+                                    cancelAndGoBack(uid))
+                            .setNegativeButton("Tidak", null)
+                            .show()
+            );
         }
 
         // ── Pasang listener realtime — tunggu RS konfirmasi ──
@@ -158,6 +155,50 @@ public class TicketActivity extends AppCompatActivity {
 
             checkinRef.addValueEventListener(checkinListener);
         });
+    }
+
+    private void cancelAndGoBack(String uid) {
+        if (DemoSessionManager.isDemoMode() || uid.equals("UNKNOWN-UID")) {
+            Toast.makeText(this, "Kehadiran dibatalkan.", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, MainActivity.class));
+            finish();
+            return;
+        }
+
+        DatabaseReference dbRef = FirebaseDatabase.getInstance(
+                "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
+                .getReference();
+
+        // 1. Hapus node checkin
+        dbRef.child("checkins").child(uid).removeValue();
+
+        // 2. Hapus applicant dan kurangi donorOnWayCount jika requestId tersedia
+        if (requestId != null && !requestId.isEmpty()) {
+            dbRef.child("applicants").child(requestId).child(uid).removeValue();
+
+            dbRef.child("emergency_requests").child(requestId)
+                    .child("donorOnWayCount")
+                    .addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
+                        @Override
+                        public void onDataChange(
+                                @androidx.annotation.NonNull com.google.firebase.database.DataSnapshot s) {
+                            Long cur = s.getValue(Long.class);
+                            long updated = (cur != null && cur > 0) ? cur - 1 : 0;
+                            dbRef.child("emergency_requests").child(requestId)
+                                    .child("donorOnWayCount").setValue(updated);
+                        }
+                        @Override
+                        public void onCancelled(
+                                @androidx.annotation.NonNull com.google.firebase.database.DatabaseError e) {}
+                    });
+        }
+
+        Toast.makeText(this, "Kehadiran dibatalkan. RS telah diberi tahu.",
+                Toast.LENGTH_SHORT).show();
+
+        // Kembali ke beranda
+        startActivity(new Intent(this, MainActivity.class));
+        finish();
     }
 
     @Override
