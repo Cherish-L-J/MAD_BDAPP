@@ -8,28 +8,32 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import java.util.Locale;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
-/**
- * RequestDetailActivity — D2: Detail permintaan darurat.
- * Ditampilkan setelah pendonor menekan "Lihat Permintaan" di beranda.
- * Jika pendonor menekan "Saya Bersedia Donor" → lanjut ke TicketActivity (QR).
- */
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
 public class RequestDetailActivity extends AppCompatActivity {
 
-    // Keys Intent yang dikirim dari MainActivity
     public static final String EXTRA_HOSPITAL_NAME = "HOSPITAL_NAME";
     public static final String EXTRA_BLOOD_TYPE    = "BLOOD_TYPE";
     public static final String EXTRA_BAGS_NEEDED   = "BAGS_NEEDED";
     public static final String EXTRA_MESSAGE       = "MESSAGE";
     public static final String EXTRA_TIMESTAMP     = "TIMESTAMP";
     public static final String EXTRA_BAGS_URGENT   = "IS_URGENT";
-    public static final String EXTRA_REQUEST_ID    = "REQUEST_ID"; // ← tambahan
+    public static final String EXTRA_REQUEST_ID    = "REQUEST_ID";
 
     private long timestamp;
-    private final Handler timerHandler  = new Handler(Looper.getMainLooper());
+    private final Handler timerHandler = new Handler(Looper.getMainLooper());
     private Runnable timerRunnable;
     private TextView tvTimer;
 
@@ -38,15 +42,14 @@ public class RequestDetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_request_detail);
 
-        // Ambil semua data dari Intent
         String hospitalName = getIntent().getStringExtra(EXTRA_HOSPITAL_NAME);
         String bloodType    = getIntent().getStringExtra(EXTRA_BLOOD_TYPE);
         long   bags         = getIntent().getLongExtra(EXTRA_BAGS_NEEDED, 1);
         String message      = getIntent().getStringExtra(EXTRA_MESSAGE);
         timestamp           = getIntent().getLongExtra(EXTRA_TIMESTAMP, 0);
         boolean isUrgent    = getIntent().getBooleanExtra(EXTRA_BAGS_URGENT, false);
+        String requestId    = getIntent().getStringExtra(EXTRA_REQUEST_ID);
 
-        // Referensi view
         TextView tvSub          = findViewById(R.id.tv_detail_sub);
         TextView tvBadge        = findViewById(R.id.tv_detail_badge);
         tvTimer                 = findViewById(R.id.tv_detail_timer);
@@ -57,14 +60,12 @@ public class RequestDetailActivity extends AppCompatActivity {
         Button   btnWilling     = findViewById(R.id.btn_willing);
         Button   btnNotNow      = findViewById(R.id.btn_not_now);
 
-        // AppBar subtitle
         tvSub.setText("Dekat kamu · —");
 
-        // Badge warna sesuai urgency
-        int colorUrgent    = getResources().getColor(R.color.urgent,      getTheme());
-        int colorUrgentSoft= getResources().getColor(R.color.urgent_soft, getTheme());
-        int colorAmber     = getResources().getColor(R.color.amber,       getTheme());
-        int colorAmberSoft = getResources().getColor(R.color.amber_soft,  getTheme());
+        int colorUrgent     = getResources().getColor(R.color.urgent,      getTheme());
+        int colorUrgentSoft = getResources().getColor(R.color.urgent_soft, getTheme());
+        int colorAmber      = getResources().getColor(R.color.amber,       getTheme());
+        int colorAmberSoft  = getResources().getColor(R.color.amber_soft,  getTheme());
 
         if (isUrgent) {
             tvBadge.setText("● SANGAT MENDESAK");
@@ -78,40 +79,91 @@ public class RequestDetailActivity extends AppCompatActivity {
             tvTimer.setTextColor(colorAmber);
         }
 
-        // Isi data
         tvBloodBig.setText(bloodType != null ? bloodType : "?");
         tvBloodBig.setTextColor(isUrgent ? colorUrgent : colorAmber);
-
         tvBagsLabel.setText(bags + " kantong dibutuhkan");
-
         tvMsg.setText((message != null && !message.isEmpty())
-                ? message
-                : "Tidak ada catatan tambahan.");
-
+                ? message : "Tidak ada catatan tambahan.");
         tvHospitalName.setText(hospitalName != null ? hospitalName : "Rumah Sakit");
 
-        // Tombol kembali
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
 
-        // Tombol BERSEDIA → lanjut ke TicketActivity
         btnWilling.setOnClickListener(v -> {
-            String requestId = getIntent().getStringExtra(EXTRA_REQUEST_ID);
-            Intent intent = new Intent(this, TicketActivity.class);
-            intent.putExtra("HOSPITAL_NAME", hospitalName);
-            intent.putExtra("BLOOD_TYPE",    bloodType);
-            intent.putExtra("REQUEST_ID",    requestId);
-            startActivity(intent);
-            finish();
+            btnWilling.setEnabled(false);
+            btnWilling.setText("Menyimpan…");
+
+            // Simpan kesediaan pendonor ke Firebase sebelum lanjut ke TicketActivity
+            registerApplicant(requestId, hospitalName, bloodType, () -> {
+                Intent intent = new Intent(this, TicketActivity.class);
+                intent.putExtra("HOSPITAL_NAME", hospitalName);
+                intent.putExtra("BLOOD_TYPE",    bloodType);
+                intent.putExtra("REQUEST_ID",    requestId);
+                startActivity(intent);
+                finish();
+            });
         });
 
-        // Tombol TIDAK BISA SEKARANG → kembali ke beranda
         btnNotNow.setOnClickListener(v -> {
             Toast.makeText(this, "Permintaan dilewati.", Toast.LENGTH_SHORT).show();
             finish();
         });
 
-        // Mulai timer
         startTimer();
+    }
+
+    /**
+     * Simpan pendonor ke: applicants/{requestId}/{donorUid}/
+     * Ini yang dibaca DonorApplicantsActivity di sisi RS.
+     */
+    private void registerApplicant(String requestId, String hospitalName,
+                                   String bloodType, Runnable onDone) {
+        // Demo mode — langsung lanjut tanpa simpan ke Firebase
+        if (DemoSessionManager.isDemoMode() || requestId == null || requestId.isEmpty()) {
+            onDone.run();
+            return;
+        }
+
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() == null) {
+            onDone.run();
+            return;
+        }
+
+        String donorUid = auth.getCurrentUser().getUid();
+        DatabaseReference dbRef = FirebaseDatabase.getInstance(
+                "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
+                .getReference();
+
+        // Ambil data profil pendonor dulu
+        dbRef.child("Users").child(donorUid)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        String donorName  = snapshot.child("name").getValue(String.class);
+                        String donorBlood = snapshot.child("bloodType").getValue(String.class);
+                        Long   total      = snapshot.child("totalDonation").getValue(Long.class);
+                        String height     = snapshot.child("height").getValue(String.class);
+                        String weight     = snapshot.child("weight").getValue(String.class);
+
+                        Map<String, Object> applicantData = new HashMap<>();
+                        applicantData.put("donorUid",      donorUid);
+                        applicantData.put("donorName",     donorName  != null ? donorName  : "Pendonor");
+                        applicantData.put("bloodType",     donorBlood != null ? donorBlood : bloodType);
+                        applicantData.put("totalDonation", total      != null ? total      : 0);
+                        applicantData.put("height",        height     != null ? height     : "-");
+                        applicantData.put("weight",        weight     != null ? weight     : "-");
+                        applicantData.put("hospitalName",  hospitalName);
+                        applicantData.put("requestId",     requestId);
+                        applicantData.put("applyTime",     System.currentTimeMillis());
+                        applicantData.put("status",        "PENDING"); // PENDING → APPROVED / REJECTED oleh RS
+
+                        dbRef.child("applicants").child(requestId).child(donorUid)
+                                .setValue(applicantData)
+                                .addOnSuccessListener(a -> onDone.run())
+                                .addOnFailureListener(e -> onDone.run()); // tetap lanjut meski gagal
+                    }
+                    @Override public void onCancelled(@NonNull DatabaseError e) { onDone.run(); }
+                });
     }
 
     private void startTimer() {

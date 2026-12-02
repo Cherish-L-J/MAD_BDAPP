@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/card_applicant"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="1dp"
-    app:cardBackgroundColor="#FFFFFF">
+    app:cardCornerRadius="12dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/line"
+    app:cardBackgroundColor="@color/panel">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="13dp">
 
-        <!-- Bagian Selalu Tampil -->
+        <!-- Baris utama: nama + waktu daftar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -27,44 +30,105 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical">
-                <TextView android:id="@+id/tv_app_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pendonor" android:textStyle="bold" android:textColor="#000000"/>
-                <TextView android:id="@+id/tv_app_details" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="O- • Terverifikasi • 6x donor" android:textSize="12sp" android:textColor="#666666"/>
+
+                <TextView
+                    android:id="@+id/tv_app_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pendonor"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/ink"/>
+
+                <TextView
+                    android:id="@+id/tv_app_details"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="O− · Terverifikasi · 6× donor"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/ink_soft"
+                    android:layout_marginTop="2dp"/>
             </LinearLayout>
 
+            <!-- Waktu mendaftar / status -->
             <TextView
                 android:id="@+id/tv_app_distance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="2.4 km"
-                android:textColor="#1976D2"
-                android:textStyle="bold"/>
+                android:text="10:30 · 12 Jan"
+                android:textSize="11sp"
+                android:fontFamily="monospace"
+                android:textColor="@color/chain"/>
         </LinearLayout>
 
-        <!-- Bagian Tersembunyi (Expand) -->
+        <!-- Panel expand (tersembunyi saat awal) -->
         <LinearLayout
             android:id="@+id/layout_expand"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone"
-            android:layout_marginTop="12dp"
-            android:paddingTop="12dp">
+            android:layout_marginTop="10dp"
+            android:paddingTop="10dp">
 
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E0E0E0" android:layout_marginBottom="8dp"/>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:background="@color/line" android:layout_marginBottom="8dp"/>
 
-            <TextView android:id="@+id/tv_exp_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Diajukan: 09:41 • 12 Sep 2026" android:textSize="12sp"/>
-            <TextView android:id="@+id/tv_exp_last_donation" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Donor terakhir: 6 bulan lalu (12/03/26)" android:textSize="12sp" android:layout_marginTop="4dp"/>
-            <TextView android:id="@+id/tv_exp_body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tinggi/Berat: 170 cm / 65 kg" android:textSize="12sp" android:layout_marginTop="4dp"/>
+            <TextView
+                android:id="@+id/tv_exp_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mendaftar: 10:30 · 12 Jan 2027"
+                android:textSize="12sp"
+                android:textColor="@color/ink_soft"/>
 
-            <Button
-                android:id="@+id/btn_select_applicant"
+            <TextView
+                android:id="@+id/tv_exp_last_donation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Total donor sebelumnya: 6×"
+                android:textSize="12sp"
+                android:textColor="@color/ink_soft"
+                android:layout_marginTop="4dp"/>
+
+            <TextView
+                android:id="@+id/tv_exp_body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Tinggi: 170 cm · Berat: 65 kg"
+                android:textSize="12sp"
+                android:textColor="@color/ink_soft"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"/>
+
+            <!-- Dua tombol: Setujui + Chat -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Pilih Pendonor Ini"
-                android:backgroundTint="#388E3C"
-                android:textColor="#FFFFFF"
-                android:layout_marginTop="12dp"/>
-        </LinearLayout>
+                android:orientation="horizontal">
 
+                <Button
+                    android:id="@+id/btn_select_applicant"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:text="✓ Setujui"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:layout_marginEnd="6dp"
+                    style="@style/Widget.App.Button.Ok"/>
+
+                <Button
+                    android:id="@+id/btn_chat_applicant"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:text="💬 Chat"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:layout_marginStart="6dp"
+                    style="@style/Widget.App.Button.Secondary"/>
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
