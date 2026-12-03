@@ -45,13 +45,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
+            android:baselineAligned="false"
             android:layout_marginBottom="20dp">
 
             <!-- Sangat Urgent -->
             <LinearLayout
                 android:id="@+id/btn_urgency_high"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
@@ -67,14 +68,17 @@
                     android:text="🔴"
                     android:textSize="18sp"/>
                 <TextView
+                    android:id="@+id/tv_urgency_high_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Sangat Urgent"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:textColor="@color/white"
-                    android:gravity="center"/>
+                    android:gravity="center"
+                    android:layout_marginTop="2dp"/>
                 <TextView
+                    android:id="@+id/tv_urgency_high_sub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Darurat kritis"
@@ -87,7 +91,7 @@
             <LinearLayout
                 android:id="@+id/btn_urgency_mid"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
@@ -104,14 +108,17 @@
                     android:text="🟡"
                     android:textSize="18sp"/>
                 <TextView
+                    android:id="@+id/tv_urgency_mid_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Urgent Biasa"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:textColor="@color/ink"
-                    android:gravity="center"/>
+                    android:gravity="center"
+                    android:layout_marginTop="2dp"/>
                 <TextView
+                    android:id="@+id/tv_urgency_mid_sub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Perlu segera"
@@ -120,11 +127,11 @@
                     android:gravity="center"/>
             </LinearLayout>
 
-            <!-- Kebutuhan Biasa -->
+            <!-- Kebutuhan Darah Biasa -->
             <LinearLayout
                 android:id="@+id/btn_urgency_low"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
@@ -140,14 +147,17 @@
                     android:text="🟢"
                     android:textSize="18sp"/>
                 <TextView
+                    android:id="@+id/tv_urgency_low_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Kebutuhan Biasa"
+                    android:text="Kebutuhan Darah Biasa"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:textColor="@color/ink"
-                    android:gravity="center"/>
+                    android:gravity="center"
+                    android:layout_marginTop="2dp"/>
                 <TextView
+                    android:id="@+id/tv_urgency_low_sub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Stok rutin"

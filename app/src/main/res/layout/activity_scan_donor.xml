@@ -196,6 +196,7 @@
                             android:textStyle="bold"
                             android:textColor="@color/ink"/>
                         <TextView
+                            android:id="@+id/tv_result_stage"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Terverifikasi"
@@ -258,13 +259,23 @@
                             android:textColor="@color/ink"/>
                     </LinearLayout>
 
-                    <!-- Tombol Konfirmasi -->
+                    <!-- Tombol Konfirmasi / Verifikasi -->
                     <Button
                         android:id="@+id/btn_confirm_arrival"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:text="✓ Konfirmasi Kedatangan"
                         style="@style/Widget.App.Button.Ok"/>
+
+                    <!-- Tombol Tidak Layak (tampil saat tahap checkup) -->
+                    <Button
+                        android:id="@+id/btn_reject_checkup"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:text="✕ Checkup Tidak Layak"
+                        android:visibility="gone"
+                        style="@style/Widget.App.Button.Secondary"/>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

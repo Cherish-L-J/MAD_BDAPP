@@ -50,6 +50,7 @@
         <activity android:name=".HistoryActivity" />
         <activity android:name=".HospitalHomeActivity" />
         <activity android:name=".DonorApplicantsActivity" />
+        <activity android:name=".CheckupInputActivity" />
         <activity android:name=".WaitingApprovalActivity" />
         <activity android:name=".CheckupActivity" />
         <activity android:name=".ScanDonorActivity" />

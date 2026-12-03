@@ -64,15 +64,35 @@
             android:textColor="#FFFFFF"
             android:layout_marginBottom="8dp"/>
 
-        <!-- Tombol Scan Tiket Pendonor -->
-        <Button
-            android:id="@+id/btn_scan_donor"
+        <!-- Tombol Scan Tiket Pendonor & QR Selesai RS -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="📷 Scan Tiket Pendonor"
-            android:backgroundTint="@android:color/transparent"
-            android:textColor="#D32F2F"
-            android:layout_marginBottom="12dp"/>
+            android:orientation="horizontal"
+            android:layout_marginBottom="12dp">
+
+            <Button
+                android:id="@+id/btn_scan_donor"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="📷 Scan Tiket"
+                android:textSize="12sp"
+                android:backgroundTint="@android:color/transparent"
+                android:textColor="#D32F2F"
+                android:layout_marginEnd="4dp"/>
+
+            <Button
+                android:id="@+id/btn_show_hospital_qr"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="📱 QR Selesai Donor"
+                android:textSize="12sp"
+                android:backgroundTint="@android:color/transparent"
+                android:textColor="#1E7A52"
+                android:layout_marginStart="4dp"/>
+        </LinearLayout>
 
         <ScrollView
             android:layout_width="match_parent"

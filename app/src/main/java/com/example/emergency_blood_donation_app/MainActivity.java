@@ -210,16 +210,24 @@ public class MainActivity extends AppCompatActivity {
                                 String status   = donorSnap.child("status").getValue(String.class);
 
                                 if (!uid.equals(donorUid)) continue;
-                                if (!"APPROVED".equals(status)) continue;
+                                boolean isOngoingStatus =
+                                        DonationFlowHelper.STATUS_APPROVED.equals(status)
+                                        || DonationFlowHelper.STATUS_ARRIVED.equals(status)
+                                        || DonationFlowHelper.STATUS_DONATING.equals(status)
+                                        || DonationFlowHelper.STATUS_NOT_ELIGIBLE.equals(status);
+                                if (!isOngoingStatus) continue;
 
-                                String hn = donorSnap.child("hospitalName").getValue(String.class);
-                                String bt = donorSnap.child("bloodType").getValue(String.class);
-                                Long   at = donorSnap.child("applyTime").getValue(Long.class);
+                                String hn         = donorSnap.child("hospitalName").getValue(String.class);
+                                String bt         = donorSnap.child("bloodType").getValue(String.class);
+                                Long   at         = donorSnap.child("applyTime").getValue(Long.class);
+                                String arriveTime = donorSnap.child("arriveTime").getValue(String.class);
 
-                                final String finalReqId = requestId;
-                                final String finalHn    = hn != null ? hn : "Rumah Sakit";
-                                final String finalBt    = bt != null ? bt : "?";
-                                final long   finalAt    = at != null ? at : 0;
+                                final String finalReqId      = requestId;
+                                final String finalHn         = hn != null ? hn : "Rumah Sakit";
+                                final String finalBt         = bt != null ? bt : "?";
+                                final long   finalAt         = at != null ? at : 0;
+                                final String finalAppStatus  = status;
+                                final String finalArriveTime = arriveTime;
 
                                 // Cek status request di emergency_requests
                                 dbRef.child("emergency_requests").child(finalReqId)
@@ -227,19 +235,20 @@ public class MainActivity extends AppCompatActivity {
                                                 new com.google.firebase.database.ValueEventListener() {
                                             @Override
                                             public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot reqData) {
-                                                String reqStatus = reqData.child("status").getValue(String.class);
-                                                Long   bags      = reqData.child("bagsNeeded").getValue(Long.class);
-                                                String msg       = reqData.child("message").getValue(String.class);
+                                                String reqStatus  = reqData.child("status").getValue(String.class);
+                                                Long   bags       = reqData.child("bagsNeeded").getValue(Long.class);
+                                                String msg        = reqData.child("message").getValue(String.class);
+                                                String hospitalId = reqData.child("hospitalId").getValue(String.class);
 
                                                 // Hanya tampilkan selama request belum selesai
                                                 if ("FULFILLED".equals(reqStatus) || "DONE".equals(reqStatus)) return;
 
                                                 count[0]++;
                                                 ongoingSection.setVisibility(android.view.View.VISIBLE);
-                                                addOngoingCard(finalReqId, finalHn, finalBt,
+                                                addOngoingCard(finalReqId, hospitalId, finalHn, finalBt,
                                                         bags != null ? bags : 1,
                                                         msg  != null ? msg  : "",
-                                                        finalAt, uid);
+                                                        finalAt, uid, finalAppStatus, finalArriveTime);
                                             }
                                             @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError e) {}
                                         });
@@ -255,11 +264,15 @@ public class MainActivity extends AppCompatActivity {
                 });
     }
 
-    private void addOngoingCard(String requestId, String hospitalName, String bloodType,
-                                long bags, String message, long approvedTime, String donorUid) {
+    private void addOngoingCard(String requestId, String hospitalId, String hospitalName,
+                                String bloodType, long bags, String message, long approvedTime,
+                                String donorUid, String applicantStatus, String arriveTime) {
         android.view.View view = LayoutInflater.from(this)
                 .inflate(R.layout.item_ongoing_request, ongoingContainer, false);
 
+        com.google.android.material.card.MaterialCardView card =
+                view.findViewById(R.id.card_ongoing_request);
+        TextView tvBadge    = view.findViewById(R.id.tv_ongoing_badge);
         TextView tvBlood    = view.findViewById(R.id.tv_ongoing_blood);
         TextView tvHospital = view.findViewById(R.id.tv_ongoing_hospital);
         TextView tvBags     = view.findViewById(R.id.tv_ongoing_bags);
@@ -269,10 +282,82 @@ public class MainActivity extends AppCompatActivity {
         android.widget.Button btnTicket = view.findViewById(R.id.btn_ongoing_ticket);
         android.widget.Button btnCancel = view.findViewById(R.id.btn_ongoing_cancel);
 
+        int colorVerified     = getResources().getColor(R.color.verified, getTheme());
+        int colorVerifiedSoft = getResources().getColor(R.color.verified_soft, getTheme());
+        int colorAmber        = getResources().getColor(R.color.amber, getTheme());
+        int colorAmberSoft    = getResources().getColor(R.color.amber_soft, getTheme());
+        int colorUrgent       = getResources().getColor(R.color.urgent, getTheme());
+        int colorUrgentSoft   = getResources().getColor(R.color.urgent_soft, getTheme());
+
         tvBlood.setText(bloodType);
         tvHospital.setText(hospitalName);
         tvBags.setText(bags + " kantong dibutuhkan");
-        tvMessage.setText(message.isEmpty() ? "Segera menuju RS" : message);
+
+        if (DonationFlowHelper.STATUS_ARRIVED.equals(applicantStatus)) {
+            card.setStrokeColor(colorAmber);
+            card.setCardBackgroundColor(colorAmberSoft);
+            tvBadge.setText("● SUDAH TIBA · CHECKUP");
+            tvBadge.setTextColor(colorAmber);
+            tvBadge.setBackgroundResource(R.drawable.bg_badge_amber);
+            tvBlood.setTextColor(colorAmber);
+            tvTimer.setTextColor(colorAmber);
+            tvMessage.setText("Kedatangan terverifikasi. Ikuti checkup kesehatan di RS.");
+            btnTicket.setText("🩺 Status Checkup");
+            btnTicket.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, CheckupActivity.class);
+                intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_NAME, hospitalName);
+                intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_ID,   hospitalId);
+                intent.putExtra(CheckupActivity.EXTRA_BLOOD_TYPE,    bloodType);
+                intent.putExtra(CheckupActivity.EXTRA_ARRIVE_TIME,   arriveTime);
+                intent.putExtra(CheckupActivity.EXTRA_REQUEST_ID,    requestId);
+                startActivity(intent);
+            });
+        } else if (DonationFlowHelper.STATUS_DONATING.equals(applicantStatus)) {
+            card.setStrokeColor(colorVerified);
+            card.setCardBackgroundColor(colorVerifiedSoft);
+            tvBadge.setText("● SEDANG MENDONORKAN DARAH");
+            tvBadge.setTextColor(colorVerified);
+            tvBadge.setBackgroundResource(R.drawable.bg_badge_ok);
+            tvBlood.setTextColor(colorVerified);
+            tvTimer.setTextColor(colorVerified);
+            tvMessage.setText("Checkup layak! Jika sudah selesai donor, scan QR dari RS.");
+            btnTicket.setText("📷 Scan QR RS");
+            btnTicket.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, CheckupActivity.class);
+                intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_NAME, hospitalName);
+                intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_ID,   hospitalId);
+                intent.putExtra(CheckupActivity.EXTRA_BLOOD_TYPE,    bloodType);
+                intent.putExtra(CheckupActivity.EXTRA_ARRIVE_TIME,   arriveTime);
+                intent.putExtra(CheckupActivity.EXTRA_REQUEST_ID,    requestId);
+                intent.putExtra(CheckupActivity.EXTRA_AUTO_SCAN,     true);
+                startActivity(intent);
+            });
+            btnCancel.setVisibility(android.view.View.GONE);
+        } else if (DonationFlowHelper.STATUS_NOT_ELIGIBLE.equals(applicantStatus)) {
+            card.setStrokeColor(colorUrgent);
+            card.setCardBackgroundColor(colorUrgentSoft);
+            tvBadge.setText("● CHECKUP TIDAK LAYAK");
+            tvBadge.setTextColor(colorUrgent);
+            tvBadge.setBackgroundResource(R.drawable.bg_badge_urgent);
+            tvBlood.setTextColor(colorUrgent);
+            tvTimer.setTextColor(colorUrgent);
+            tvMessage.setText("Hasil checkup belum memenuhi syarat donor kali ini.");
+            btnTicket.setText("Tutup");
+            btnTicket.setOnClickListener(v -> cancelOngoingDonation(requestId, donorUid, view));
+            btnCancel.setVisibility(android.view.View.GONE);
+        } else {
+            // APPROVED
+            tvBadge.setText("● DONOR DISETUJUI");
+            tvMessage.setText(message.isEmpty() ? "Segera menuju RS dan tunjukkan Tiket QR" : message);
+            btnTicket.setText("🎫 Tiket QR");
+            btnTicket.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, TicketActivity.class);
+                intent.putExtra("HOSPITAL_NAME", hospitalName);
+                intent.putExtra("BLOOD_TYPE",    bloodType);
+                intent.putExtra("REQUEST_ID",    requestId);
+                startActivity(intent);
+            });
+        }
 
         // Timer sejak disetujui
         if (approvedTime > 0) {
@@ -289,10 +374,8 @@ public class MainActivity extends AppCompatActivity {
             h.post(timerRun[0]);
         }
 
-        // Buka chat dengan RS
+        // Buka chat dengan RS (percakapan tetap aktif di semua tahap)
         btnChat.setOnClickListener(v -> {
-            String hospitalUid = ""; // akan dicari dari chat
-            // Cari chatId berdasarkan requestId dan donorUid
             dbRef.child("chats").addListenerForSingleValueEvent(
                     new com.google.firebase.database.ValueEventListener() {
                 @Override
@@ -303,9 +386,10 @@ public class MainActivity extends AppCompatActivity {
                         String chatHospName = chat.child("hospitalName").getValue(String.class);
                         String chatHospId   = chat.child("hospitalId").getValue(String.class);
 
-                        // Match: donorId == uid && requestId == requestId
-                        if (donorUid.equals(chatDonorId)
-                                && requestId.equals(chatReqId)) {
+                        boolean matchByReq = donorUid.equals(chatDonorId) && requestId.equals(chatReqId);
+                        boolean matchByHosp = donorUid.equals(chatDonorId)
+                                && hospitalId != null && hospitalId.equals(chatHospId);
+                        if (matchByReq || matchByHosp) {
                             Intent intent = new Intent(MainActivity.this, ChatRoomActivity.class);
                             intent.putExtra("CHAT_ID",     chat.getKey());
                             intent.putExtra("OTHER_NAME",  chatHospName != null ? chatHospName : hospitalName);
@@ -315,20 +399,22 @@ public class MainActivity extends AppCompatActivity {
                             return;
                         }
                     }
-                    // Kalau tidak ketemu, buka tab chat
-                    startActivity(new Intent(MainActivity.this, ChatListActivity.class));
+                    if (hospitalId != null && !hospitalId.isEmpty()) {
+                        String chatId = hospitalId.compareTo(donorUid) < 0
+                                ? hospitalId + "_" + donorUid
+                                : donorUid + "_" + hospitalId;
+                        Intent intent = new Intent(MainActivity.this, ChatRoomActivity.class);
+                        intent.putExtra("CHAT_ID",     chatId);
+                        intent.putExtra("OTHER_NAME",  hospitalName);
+                        intent.putExtra("SENDER_ROLE", "DONOR");
+                        intent.putExtra("SENDER_ID",   donorUid);
+                        startActivity(intent);
+                    } else {
+                        startActivity(new Intent(MainActivity.this, ChatListActivity.class));
+                    }
                 }
                 @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError e) {}
             });
-        });
-
-        // Tombol Tiket QR — buka TicketActivity dengan data yang sudah ada
-        btnTicket.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, TicketActivity.class);
-            intent.putExtra("HOSPITAL_NAME", hospitalName);
-            intent.putExtra("BLOOD_TYPE",    bloodType);
-            intent.putExtra("REQUEST_ID",    requestId);
-            startActivity(intent);
         });
 
         // Tombol Batalkan — tampilkan dialog konfirmasi
@@ -483,13 +569,22 @@ public class MainActivity extends AppCompatActivity {
                     Long ts = child.child("timestamp").getValue(Long.class);
                     req.timestamp = (ts != null) ? ts : 0;
 
-                    // Urgency ditentukan dari data nyata, bukan hardcode
-                    if (req.bagsNeeded >= 3) {
-                        req.urgencyLevel = 1; // Tinggi
-                        req.isEmergency  = true;
+                    // Urgency: gunakan field urgencyLevel dari Firebase jika ada,
+                    // fallback ke bagsNeeded >= 3 untuk request lama
+                    req.urgencyLabel = child.child("urgencyLabel").getValue(String.class);
+                    Long urgLvl = child.child("urgencyLevel").getValue(Long.class);
+                    if (urgLvl != null) {
+                        req.urgencyLevel = urgLvl.intValue();
+                        req.isEmergency  = (urgLvl <= 2); // HIGH=1, MID=2 → darurat; LOW=3 → biasa
                     } else {
-                        req.urgencyLevel = 2; // Biasa
-                        req.isEmergency  = false;
+                        // request lama tanpa field urgencyLevel
+                        if (req.bagsNeeded >= 3) {
+                            req.urgencyLevel = 1;
+                            req.isEmergency  = true;
+                        } else {
+                            req.urgencyLevel = 3;
+                            req.isEmergency  = false;
+                        }
                     }
 
                     requestList.add(req);
@@ -560,29 +655,42 @@ public class MainActivity extends AppCompatActivity {
         com.google.android.material.card.MaterialCardView card =
                 view.findViewById(R.id.card_request);
 
-        // Bug 2 fix: gunakan resource color agar dark mode berfungsi
-        int colorUrgent  = getResources().getColor(R.color.urgent, getTheme());
-        int colorUrgentSoft = getResources().getColor(R.color.urgent_soft, getTheme());
-        int colorChain   = getResources().getColor(R.color.chain, getTheme());
-        int colorChainSoft  = getResources().getColor(R.color.chain_soft, getTheme());
-        int colorWhite   = getResources().getColor(android.R.color.white, getTheme());
+        // Gunakan resource color agar dark mode berfungsi sesuai tingkat urgensi
+        int colorUrgent       = getResources().getColor(R.color.urgent,        getTheme());
+        int colorUrgentSoft   = getResources().getColor(R.color.urgent_soft,   getTheme());
+        int colorAmber        = getResources().getColor(R.color.amber,         getTheme());
+        int colorAmberSoft    = getResources().getColor(R.color.amber_soft,    getTheme());
+        int colorVerified     = getResources().getColor(R.color.verified,      getTheme());
+        int colorVerifiedSoft = getResources().getColor(R.color.verified_soft, getTheme());
+        int colorWhite        = getResources().getColor(android.R.color.white, getTheme());
 
-        if (req.bagsNeeded >= 3) {
-            tvPriority.setText("SANGAT MENDESAK");
-            tvPriority.setBackgroundColor(colorUrgentSoft);
-            tvPriority.setTextColor(colorUrgent);
-            card.setCardBackgroundColor(colorUrgentSoft);
-            btnAccept.setBackgroundColor(colorUrgent);
-            btnAccept.setTextColor(colorWhite);
+        final String badgeText;
+        final int accentColor;
+        final int softColor;
+        if (req.urgencyLevel == 1) {
+            badgeText   = (req.urgencyLabel != null && !req.urgencyLabel.isEmpty())
+                    ? "● " + req.urgencyLabel : "● SANGAT URGENT";
+            accentColor = colorUrgent;
+            softColor   = colorUrgentSoft;
+        } else if (req.urgencyLevel == 2) {
+            badgeText   = (req.urgencyLabel != null && !req.urgencyLabel.isEmpty())
+                    ? "● " + req.urgencyLabel : "● URGENT BIASA";
+            accentColor = colorAmber;
+            softColor   = colorAmberSoft;
         } else {
-            tvPriority.setText("PERMINTAAN BIASA");
-            tvPriority.setBackgroundColor(colorChainSoft);
-            tvPriority.setTextColor(colorChain);
-            card.setCardBackgroundColor(colorChainSoft);
-            btnAccept.setBackgroundColor(colorChain);
-            btnAccept.setTextColor(colorWhite);
+            badgeText   = (req.urgencyLabel != null && !req.urgencyLabel.isEmpty())
+                    ? "● " + req.urgencyLabel : "● KEBUTUHAN DARAH BIASA";
+            accentColor = colorVerified;
+            softColor   = colorVerifiedSoft;
         }
 
+        tvPriority.setText(badgeText);
+        tvPriority.setBackgroundColor(softColor);
+        tvPriority.setTextColor(accentColor);
+        if (tvTimer != null) tvTimer.setTextColor(accentColor);
+        card.setCardBackgroundColor(softColor);
+        btnAccept.setBackgroundColor(accentColor);
+        btnAccept.setTextColor(colorWhite);
         tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");
         tvHospital.setText(req.hospitalName);
 
@@ -608,6 +716,8 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra(RequestDetailActivity.EXTRA_MESSAGE,       req.message);
             intent.putExtra(RequestDetailActivity.EXTRA_TIMESTAMP,     req.timestamp);
             intent.putExtra(RequestDetailActivity.EXTRA_BAGS_URGENT,   req.isEmergency);
+            intent.putExtra(RequestDetailActivity.EXTRA_URGENCY_LEVEL, req.urgencyLevel);
+            intent.putExtra(RequestDetailActivity.EXTRA_URGENCY_LABEL, req.urgencyLabel);
             intent.putExtra(RequestDetailActivity.EXTRA_REQUEST_ID,    req.id);
             startActivity(intent);
         });
@@ -616,7 +726,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static class RequestData {
-        String id, bloodType, message, status, hospitalName;
+        String id, bloodType, message, status, hospitalName, urgencyLabel;
         long bagsNeeded;
         long timestamp;
         boolean isEmergency;

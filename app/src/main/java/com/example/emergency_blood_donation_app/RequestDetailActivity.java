@@ -30,6 +30,8 @@ public class RequestDetailActivity extends AppCompatActivity {
     public static final String EXTRA_MESSAGE       = "MESSAGE";
     public static final String EXTRA_TIMESTAMP     = "TIMESTAMP";
     public static final String EXTRA_BAGS_URGENT   = "IS_URGENT";
+    public static final String EXTRA_URGENCY_LEVEL = "URGENCY_LEVEL";
+    public static final String EXTRA_URGENCY_LABEL = "URGENCY_LABEL";
     public static final String EXTRA_REQUEST_ID    = "REQUEST_ID";
 
     private long timestamp;
@@ -48,8 +50,12 @@ public class RequestDetailActivity extends AppCompatActivity {
         String message      = getIntent().getStringExtra(EXTRA_MESSAGE);
         timestamp           = getIntent().getLongExtra(EXTRA_TIMESTAMP, 0);
         boolean isUrgent    = getIntent().getBooleanExtra(EXTRA_BAGS_URGENT, false);
+        int urgencyLevel    = getIntent().getIntExtra(EXTRA_URGENCY_LEVEL, isUrgent ? 1 : 3);
+        String urgencyLabel = getIntent().getStringExtra(EXTRA_URGENCY_LABEL);
         String requestId    = getIntent().getStringExtra(EXTRA_REQUEST_ID);
 
+        com.google.android.material.card.MaterialCardView cardUrgency =
+                findViewById(R.id.card_detail_urgency);
         TextView tvSub          = findViewById(R.id.tv_detail_sub);
         TextView tvBadge        = findViewById(R.id.tv_detail_badge);
         tvTimer                 = findViewById(R.id.tv_detail_timer);
@@ -62,25 +68,41 @@ public class RequestDetailActivity extends AppCompatActivity {
 
         tvSub.setText("Dekat kamu · —");
 
-        int colorUrgent     = getResources().getColor(R.color.urgent,      getTheme());
-        int colorUrgentSoft = getResources().getColor(R.color.urgent_soft, getTheme());
-        int colorAmber      = getResources().getColor(R.color.amber,       getTheme());
-        int colorAmberSoft  = getResources().getColor(R.color.amber_soft,  getTheme());
+        int colorUrgent       = getResources().getColor(R.color.urgent,        getTheme());
+        int colorUrgentSoft   = getResources().getColor(R.color.urgent_soft,   getTheme());
+        int colorAmber        = getResources().getColor(R.color.amber,         getTheme());
+        int colorAmberSoft    = getResources().getColor(R.color.amber_soft,    getTheme());
+        int colorVerified     = getResources().getColor(R.color.verified,      getTheme());
+        int colorVerifiedSoft = getResources().getColor(R.color.verified_soft, getTheme());
 
-        if (isUrgent) {
-            tvBadge.setText("● SANGAT MENDESAK");
-            tvBadge.setTextColor(colorUrgent);
-            tvBadge.setBackgroundColor(colorUrgentSoft);
-            tvTimer.setTextColor(colorUrgent);
+        final String badgeText;
+        final int accentColor;
+        final int softColor;
+        if (urgencyLevel == 1) {
+            badgeText   = (urgencyLabel != null && !urgencyLabel.isEmpty())
+                    ? "● " + urgencyLabel : "● SANGAT URGENT";
+            accentColor = colorUrgent;
+            softColor   = colorUrgentSoft;
+        } else if (urgencyLevel == 2) {
+            badgeText   = (urgencyLabel != null && !urgencyLabel.isEmpty())
+                    ? "● " + urgencyLabel : "● URGENT BIASA";
+            accentColor = colorAmber;
+            softColor   = colorAmberSoft;
         } else {
-            tvBadge.setText("● PERMINTAAN BIASA");
-            tvBadge.setTextColor(colorAmber);
-            tvBadge.setBackgroundColor(colorAmberSoft);
-            tvTimer.setTextColor(colorAmber);
+            badgeText   = (urgencyLabel != null && !urgencyLabel.isEmpty())
+                    ? "● " + urgencyLabel : "● KEBUTUHAN DARAH BIASA";
+            accentColor = colorVerified;
+            softColor   = colorVerifiedSoft;
         }
 
+        if (cardUrgency != null) cardUrgency.setCardBackgroundColor(softColor);
+        tvBadge.setText(badgeText);
+        tvBadge.setTextColor(accentColor);
+        tvBadge.setBackgroundColor(softColor);
+        tvTimer.setTextColor(accentColor);
+
         tvBloodBig.setText(bloodType != null ? bloodType : "?");
-        tvBloodBig.setTextColor(isUrgent ? colorUrgent : colorAmber);
+        tvBloodBig.setTextColor(accentColor);
         tvBagsLabel.setText(bags + " kantong dibutuhkan");
         tvMsg.setText((message != null && !message.isEmpty())
                 ? message : "Tidak ada catatan tambahan.");

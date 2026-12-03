@@ -40,6 +40,9 @@ public class DonorApplicantsActivity extends AppCompatActivity {
     private String hospitalName = "Rumah Sakit";
     private String broadcastId  = "";
     private int approvedCount   = 0;
+    private int arrivedCount    = 0;
+    private int donatingCount   = 0;
+    private int completedCount  = 0;
 
     private FirebaseAuth mAuth;
     private DatabaseReference dbRef;
@@ -126,7 +129,10 @@ public class DonorApplicantsActivity extends AppCompatActivity {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         applicantsContainer.removeAllViews();
-                        approvedCount = 0;
+                        approvedCount  = 0;
+                        arrivedCount   = 0;
+                        donatingCount  = 0;
+                        completedCount = 0;
 
                         if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
                             showEmpty("Belum ada pendonor yang mengajukan diri.");
@@ -143,7 +149,15 @@ public class DonorApplicantsActivity extends AppCompatActivity {
                             Long   applyTime  = child.child("applyTime").getValue(Long.class);
                             String status     = child.child("status").getValue(String.class);
 
-                            if ("APPROVED".equals(status)) approvedCount++;
+                            if (DonationFlowHelper.STATUS_APPROVED.equals(status)) {
+                                approvedCount++;
+                            } else if (DonationFlowHelper.STATUS_ARRIVED.equals(status)) {
+                                arrivedCount++;
+                            } else if (DonationFlowHelper.STATUS_DONATING.equals(status)) {
+                                donatingCount++;
+                            } else if (DonationFlowHelper.STATUS_COMPLETED.equals(status)) {
+                                completedCount++;
+                            }
 
                             DonorApplicant d = new DonorApplicant();
                             d.donorId       = donorUid  != null ? donorUid  : "";
@@ -191,6 +205,7 @@ public class DonorApplicantsActivity extends AppCompatActivity {
         LinearLayout layoutExpand = view.findViewById(R.id.layout_expand);
         Button btnSelect    = view.findViewById(R.id.btn_select_applicant);
         Button btnChat      = view.findViewById(R.id.btn_chat_applicant);
+        Button btnReject    = view.findViewById(R.id.btn_reject_applicant);
         MaterialCardView card = view.findViewById(R.id.card_applicant);
 
         tvName.setText(applicant.name);
@@ -206,19 +221,102 @@ public class DonorApplicantsActivity extends AppCompatActivity {
             tvDistance.setText("Baru saja");
         }
 
-        // Warna kartu: hijau jika sudah APPROVED
-        boolean isApproved = "APPROVED".equals(applicant.status);
-        if (isApproved) {
-            card.setStrokeColor(getResources().getColor(R.color.verified, getTheme()));
-            card.setCardBackgroundColor(
-                    getResources().getColor(R.color.verified_soft, getTheme()));
-            tvDistance.setTextColor(
-                    getResources().getColor(R.color.verified, getTheme()));
+        String hospitalUid = mAuth.getCurrentUser() != null
+                ? mAuth.getCurrentUser().getUid() : "demo-hospital";
+        String donorId = applicant.donorId.isEmpty()
+                ? "dummy_" + applicant.name.replace(" ", "_").replace("#", "")
+                : applicant.donorId;
+
+        int colorVerified     = getResources().getColor(R.color.verified, getTheme());
+        int colorVerifiedSoft = getResources().getColor(R.color.verified_soft, getTheme());
+        int colorAmber        = getResources().getColor(R.color.amber, getTheme());
+        int colorAmberSoft    = getResources().getColor(R.color.amber_soft, getTheme());
+        int colorUrgent       = getResources().getColor(R.color.urgent, getTheme());
+        int colorUrgentSoft   = getResources().getColor(R.color.urgent_soft, getTheme());
+        int colorChain        = getResources().getColor(R.color.chain, getTheme());
+        int colorChainSoft    = getResources().getColor(R.color.chain_soft, getTheme());
+
+        if (btnReject != null) btnReject.setVisibility(View.GONE);
+
+        String st = applicant.status;
+        if (DonationFlowHelper.STATUS_APPROVED.equals(st)) {
+            card.setStrokeColor(colorChain);
+            card.setCardBackgroundColor(colorChainSoft);
+            tvDistance.setText("Disetujui · Menuju RS");
+            tvDistance.setTextColor(colorChain);
             btnSelect.setText("✓ Disetujui");
             btnSelect.setEnabled(false);
             btnSelect.setBackgroundTintList(
-                    android.content.res.ColorStateList.valueOf(
-                            getResources().getColor(R.color.verified, getTheme())));
+                    android.content.res.ColorStateList.valueOf(colorChain));
+        } else if (DonationFlowHelper.STATUS_ARRIVED.equals(st)) {
+            card.setStrokeColor(colorAmber);
+            card.setCardBackgroundColor(colorAmberSoft);
+            tvDistance.setText("Sudah Tiba · Checkup");
+            tvDistance.setTextColor(colorAmber);
+            layoutExpand.setVisibility(View.VISIBLE);
+
+            btnSelect.setText("✓ Checkup Layak");
+            btnSelect.setEnabled(true);
+            btnSelect.setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(colorVerified));
+            btnSelect.setOnClickListener(v -> {
+                DonationFlowHelper.updateDonorStage(
+                        dbRef, broadcastId, donorId, hospitalUid, hospitalName, applicant.name,
+                        DonationFlowHelper.STATUS_DONATING,
+                        "Hasil checkup Anda bagus/layak! Silakan lanjut mendonorkan darah. "
+                                + "Setelah selesai, scan QR Rumah Sakit ya 🙏");
+                Toast.makeText(this,
+                        applicant.name + " layak donor — status: Sedang Mendonorkan Darah.",
+                        Toast.LENGTH_SHORT).show();
+            });
+
+            if (btnReject != null) {
+                btnReject.setVisibility(View.VISIBLE);
+                btnReject.setTextColor(colorUrgent);
+                btnReject.setOnClickListener(v -> {
+                    DonationFlowHelper.updateDonorStage(
+                            dbRef, broadcastId, donorId, hospitalUid, hospitalName, applicant.name,
+                            DonationFlowHelper.STATUS_NOT_ELIGIBLE,
+                            "Mohon maaf, hasil checkup menyatakan Anda belum layak mendonor kali ini. Terima kasih 🙏");
+                    Toast.makeText(this,
+                            applicant.name + " ditandai tidak layak checkup.",
+                            Toast.LENGTH_SHORT).show();
+                });
+            }
+        } else if (DonationFlowHelper.STATUS_DONATING.equals(st)) {
+            card.setStrokeColor(colorVerified);
+            card.setCardBackgroundColor(colorVerifiedSoft);
+            tvDistance.setText("Sedang Donor Darah");
+            tvDistance.setTextColor(colorVerified);
+            layoutExpand.setVisibility(View.VISIBLE);
+
+            btnSelect.setText("📱 Tampilkan QR RS");
+            btnSelect.setEnabled(true);
+            btnSelect.setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(colorVerified));
+            btnSelect.setOnClickListener(v ->
+                    DonationFlowHelper.showHospitalQrDialog(this, hospitalUid, hospitalName));
+        } else if (DonationFlowHelper.STATUS_COMPLETED.equals(st)) {
+            card.setStrokeColor(colorVerified);
+            card.setCardBackgroundColor(colorVerifiedSoft);
+            tvDistance.setText("✓ Selesai Donor");
+            tvDistance.setTextColor(colorVerified);
+            btnSelect.setText("✓ Selesai");
+            btnSelect.setEnabled(false);
+            btnSelect.setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(colorVerified));
+        } else if (DonationFlowHelper.STATUS_NOT_ELIGIBLE.equals(st)) {
+            card.setStrokeColor(colorUrgent);
+            card.setCardBackgroundColor(colorUrgentSoft);
+            tvDistance.setText("Tidak Layak Checkup");
+            tvDistance.setTextColor(colorUrgent);
+            btnSelect.setText("✕ Tidak Layak");
+            btnSelect.setEnabled(false);
+            btnSelect.setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(colorUrgent));
+        } else {
+            // PENDING
+            btnSelect.setOnClickListener(v -> approveApplicant(applicant, btnSelect, card));
         }
 
         // Isi detail expand
@@ -238,20 +336,8 @@ public class DonorApplicantsActivity extends AppCompatActivity {
         card.setOnClickListener(v -> layoutExpand.setVisibility(
                 layoutExpand.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
 
-        // Tombol Setujui → ubah status di Firebase + buat chat
-        if (!isApproved) {
-            btnSelect.setOnClickListener(v -> approveApplicant(applicant, btnSelect, card));
-        }
-
         // Tombol Chat → buka chat tanpa approve (RS bisa tanya dulu)
-        btnChat.setOnClickListener(v -> {
-            String hospitalUid = mAuth.getCurrentUser() != null
-                    ? mAuth.getCurrentUser().getUid() : "demo-hospital";
-            String donorId     = applicant.donorId.isEmpty()
-                    ? "dummy_" + applicant.name.replace(" ", "_").replace("#", "")
-                    : applicant.donorId;
-            openOrCreateChat(hospitalUid, donorId, applicant.name);
-        });
+        btnChat.setOnClickListener(v -> openOrCreateChat(hospitalUid, donorId, applicant.name));
 
         applicantsContainer.addView(view);
     }
@@ -301,17 +387,17 @@ public class DonorApplicantsActivity extends AppCompatActivity {
         chatRef.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Map<String, Object> meta = new HashMap<>();
+                meta.put("hospitalId",   hospitalUid);
+                meta.put("hospitalName", hospitalName);
+                meta.put("donorId",      donorId);
+                meta.put("donorName",    donorName);
+                meta.put("requestId",    broadcastId);
                 if (!snapshot.exists()) {
-                    Map<String, Object> meta = new HashMap<>();
-                    meta.put("hospitalId",   hospitalUid);
-                    meta.put("hospitalName", hospitalName);
-                    meta.put("donorId",      donorId);
-                    meta.put("donorName",    donorName);
-                    meta.put("requestId",    broadcastId);
                     meta.put("lastMessage",  "RS menyetujui pengajuan Anda");
                     meta.put("lastTime",     System.currentTimeMillis());
-                    chatRef.setValue(meta);
                 }
+                chatRef.updateChildren(meta);
 
                 // Kirim pesan otomatis dari RS
                 Map<String, Object> autoMsg = new HashMap<>();
@@ -343,17 +429,33 @@ public class DonorApplicantsActivity extends AppCompatActivity {
     }
 
     private void updateStepUI() {
-        if (approvedCount > 0) {
+        int activeTotal = approvedCount + arrivedCount + donatingCount + completedCount;
+        if (activeTotal > 0) {
             ivStep1.setImageResource(android.R.drawable.checkbox_on_background);
-            tvStep1.setText("Pendonor Dipilih (" + approvedCount + ")");
+            tvStep1.setText("Pendonor Dipilih (" + activeTotal + ")");
             tvStep1.setTextColor(getResources().getColor(R.color.verified, getTheme()));
 
-            ivStep2.setImageResource(android.R.drawable.checkbox_on_background);
-            tvStep2.setText("Menunggu Kehadiran");
-            tvStep2.setTextColor(getResources().getColor(R.color.chain, getTheme()));
+            if (arrivedCount > 0 || donatingCount > 0 || completedCount > 0) {
+                ivStep2.setImageResource(android.R.drawable.checkbox_on_background);
+                tvStep2.setText("Checkup (" + arrivedCount + " antri · " + donatingCount + " donor)");
+                tvStep2.setTextColor(getResources().getColor(R.color.verified, getTheme()));
+            } else {
+                ivStep2.setImageResource(android.R.drawable.checkbox_on_background);
+                tvStep2.setText("Menunggu Kehadiran (" + approvedCount + ")");
+                tvStep2.setTextColor(getResources().getColor(R.color.chain, getTheme()));
+            }
+
+            if (donatingCount > 0 || completedCount > 0) {
+                ivStep3.setImageResource(android.R.drawable.checkbox_on_background);
+                tvStep3.setText("Donor & Selesai (" + completedCount + " selesai)");
+                tvStep3.setTextColor(getResources().getColor(R.color.verified, getTheme()));
+            } else {
+                tvStep3.setText("Checkup & Verifikasi");
+                tvStep3.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
+            }
 
             btnFinishProcess.setEnabled(true);
-            btnFinishProcess.setText("Selesai (" + approvedCount + " disetujui)");
+            btnFinishProcess.setText("Kembali ke Beranda (" + completedCount + " selesai)");
             btnFinishProcess.setBackgroundTintList(
                     android.content.res.ColorStateList.valueOf(
                             getResources().getColor(R.color.verified, getTheme())));
@@ -363,9 +465,12 @@ public class DonorApplicantsActivity extends AppCompatActivity {
             if (layoutSelectedInfo != null) {
                 layoutSelectedInfo.setVisibility(View.VISIBLE);
                 TextView tvSel = layoutSelectedInfo.findViewById(R.id.tv_sel_name);
-                if (tvSel != null) tvSel.setText(approvedCount + " pendonor disetujui");
+                if (tvSel != null) {
+                    tvSel.setText(activeTotal + " pendonor aktif · "
+                            + arrivedCount + " checkup · " + donatingCount + " sedang donor");
+                }
                 TextView tvEta = layoutSelectedInfo.findViewById(R.id.tv_sel_eta);
-                if (tvEta != null) tvEta.setText("Chat sudah dibuka untuk masing-masing");
+                if (tvEta != null) tvEta.setText("Chat tetap aktif selama proses berlangsung");
             }
         }
     }

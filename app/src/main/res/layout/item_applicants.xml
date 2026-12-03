@@ -129,6 +129,16 @@
                     android:layout_marginStart="6dp"
                     style="@style/Widget.App.Button.Secondary"/>
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_reject_applicant"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:text="✕ Checkup Tidak Layak"
+                android:textSize="12sp"
+                android:visibility="gone"
+                style="@style/Widget.App.Button.Ghost"/>
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
