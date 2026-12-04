@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="20dp"
+    android:background="@color/panel">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="QR Selesai Donor (RS)"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:textColor="@color/ink"
+        android:layout_marginBottom="4dp"/>
+
+    <TextView
+        android:id="@+id/tv_hosp_qr_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Rumah Sakit"
+        android:textSize="13sp"
+        android:textColor="@color/ink_soft"
+        android:layout_marginBottom="16dp"/>
+
+    <ImageView
+        android:id="@+id/iv_hosp_qr_code"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:background="@color/white"
+        android:padding="8dp"
+        android:contentDescription="QR Code Selesai Donor Rumah Sakit"
+        android:layout_marginBottom="14dp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Minta pendonor yang sudah selesai mendonorkan darah untuk memindai QR Code ini agar permintaan tercatat selesai."
+        android:textSize="12sp"
+        android:textColor="@color/ink_soft"
+        android:gravity="center"
+        android:lineSpacingMultiplier="1.35"/>
+
+</LinearLayout>

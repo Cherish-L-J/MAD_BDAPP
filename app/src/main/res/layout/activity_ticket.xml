@@ -50,14 +50,14 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Kartu QR — latar gelap -->
+            <!-- Kartu QR — latar gelap selalu (tidak ikut dark mode) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp"
-                app:cardBackgroundColor="#1a1a1a"
+                app:cardBackgroundColor="@color/qr_card_bg"
                 android:layout_marginBottom="16dp">
 
                 <LinearLayout
@@ -86,7 +86,7 @@
                         android:text="ID sesi: DNR-482-0921"
                         android:textSize="12sp"
                         android:fontFamily="monospace"
-                        android:textColor="#a0a0a0"
+                        android:textColor="@color/qr_text_muted"
                         android:layout_marginBottom="8dp"/>
 
                     <!-- Badge Dikonfirmasi + waktu -->

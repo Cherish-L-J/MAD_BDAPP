@@ -74,6 +74,7 @@
 
             <!-- Kartu Urgency Utama -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_detail_urgency"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="14dp"

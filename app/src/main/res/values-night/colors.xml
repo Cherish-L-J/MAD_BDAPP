@@ -31,4 +31,8 @@
     <!-- Legacy compat -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- QR card: selalu gelap di kedua tema -->
+    <color name="qr_card_bg">#1a1a1a</color>
+    <color name="qr_text_muted">#a0a0a0</color>
 </resources>

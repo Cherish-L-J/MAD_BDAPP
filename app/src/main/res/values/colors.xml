@@ -21,6 +21,10 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
+    <!-- QR card: selalu gelap di kedua tema -->
+    <color name="qr_card_bg">#1a1a1a</color>
+    <color name="qr_text_muted">#a0a0a0</color>
+
     <!-- Material theme helpers -->
     <color name="md_primary">#c81e3a</color>
     <color name="md_on_primary">#ffffff</color>

@@ -43,6 +43,8 @@ public class HospitalHomeActivity extends AppCompatActivity {
 
     private int avgUsage = 5;
     private int maxStock = avgUsage * 6;
+    private String currentHospitalName = "Rumah Sakit";
+    private String currentHospitalUid  = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,32 +62,59 @@ public class HospitalHomeActivity extends AppCompatActivity {
 
         initStockComponents();
 
-        String userId = mAuth.getCurrentUser().getUid();
-        dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (snapshot.exists()) {
-                    String name = snapshot.child("name").getValue(String.class);
-                    String city = snapshot.child("addressCity").getValue(String.class);
-                    String isVerified = snapshot.child("isVerified").getValue(String.class);
+        if (DemoSessionManager.isDemoMode()) {
+            currentHospitalUid  = DemoSessionManager.DEMO_HOSPITAL_UID;
+            currentHospitalName = DemoSessionManager.DEMO_HOSPITAL_NAME;
+            tvHospitalName.setText("Halo, " + currentHospitalName + " (Demo)");
+            tvHospitalStatus.setText("Mode Demo • Terverifikasi");
+        } else if (mAuth.getCurrentUser() != null) {
+            currentHospitalUid = mAuth.getCurrentUser().getUid();
+            dbRef.child("Users").child(currentHospitalUid).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    if (snapshot.exists()) {
+                        String name = snapshot.child("name").getValue(String.class);
+                        String city = snapshot.child("addressCity").getValue(String.class);
+                        String isVerified = snapshot.child("isVerified").getValue(String.class);
 
-                    tvHospitalName.setText("Halo, " + (name != null ? name : "Rumah Sakit"));
-                    String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
-                    tvHospitalStatus.setText((city != null ? city : "Lokasi belum diatur") + " • " + statusVerif);
+                        if (name != null && !name.isEmpty()) currentHospitalName = name;
+                        tvHospitalName.setText("Halo, " + currentHospitalName);
+                        String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
+                        tvHospitalStatus.setText((city != null ? city : "Lokasi belum diatur") + " • " + statusVerif);
 
-                    loadStockAndSetupListeners(snapshot);
-                    loadActiveRequests();
+                        loadStockAndSetupListeners(snapshot);
+                        loadActiveRequests();
+                    }
                 }
-            }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
-        });
+                @Override public void onCancelled(@NonNull DatabaseError error) {}
+            });
+        }
 
         btnCreateEmergency.setOnClickListener(v -> {
             startActivity(new Intent(HospitalHomeActivity.this, CreateRequestActivity.class));
         });
 
+        // Tombol Scan Tiket Pendonor
+        Button btnScan = findViewById(R.id.btn_scan_donor);
+        if (btnScan != null) {
+            btnScan.setOnClickListener(v ->
+                    startActivity(new Intent(HospitalHomeActivity.this, ScanDonorActivity.class)));
+        }
+
+        // Tombol Tampilkan QR Selesai Donor (RS)
+        Button btnShowQr = findViewById(R.id.btn_show_hospital_qr);
+        if (btnShowQr != null) {
+            btnShowQr.setOnClickListener(v ->
+                    DonationFlowHelper.showHospitalQrDialog(
+                            HospitalHomeActivity.this, currentHospitalUid, currentHospitalName));
+        }
+
         btnUpdateStock.setOnClickListener(v -> {
-            saveStock(userId);
+            if (!currentHospitalUid.isEmpty() && !DemoSessionManager.isDemoMode()) {
+                saveStock(currentHospitalUid);
+            } else {
+                Toast.makeText(this, "Stok diperbarui (Demo)", Toast.LENGTH_SHORT).show();
+            }
         });
 
         BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation_hospital);
@@ -258,45 +287,87 @@ public class HospitalHomeActivity extends AppCompatActivity {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         activeRequestsContainer.removeAllViews();
-                        int activeCount = 0;
+                        java.util.List<DataSnapshot> activeSnapshots = new java.util.ArrayList<>();
 
                         for (DataSnapshot child : snapshot.getChildren()) {
                             String status = child.child("status").getValue(String.class);
-                            if ("ACTIVE".equals(status)) {
-                                activeCount++;
-                                String reqId = child.getKey();
-                                String bloodType = child.child("bloodType").getValue(String.class);
-                                Long bags = child.child("bagsNeeded").getValue(Long.class);
-
-                                if (reqId == null) continue;
-
-                                View view = LayoutInflater.from(HospitalHomeActivity.this).inflate(R.layout.item_hospital_request, activeRequestsContainer, false);
-
-                                TextView tvId = view.findViewById(R.id.tv_req_id);
-                                TextView tvBlood = view.findViewById(R.id.tv_req_blood);
-                                Button btnDetail = view.findViewById(R.id.btn_req_action);
-
-                                tvId.setText("ID: " + reqId);
-                                tvBlood.setText("Butuh Darah " + bloodType + " (" + (bags != null ? bags : 1) + " Kantong)");
-
-                                btnDetail.setOnClickListener(v -> {
-                                    Intent intent = new Intent(HospitalHomeActivity.this, DonorApplicantsActivity.class);
-                                    intent.putExtra("BROADCAST_ID", reqId);
-                                    startActivity(intent);
-                                });
-
-                                activeRequestsContainer.addView(view);
+                            if ("ACTIVE".equals(status) && child.getKey() != null) {
+                                activeSnapshots.add(child);
                             }
                         }
 
-                        if (activeCount == 0) {
+                        // Urutkan berdasarkan tingkat urgensi (1 paling atas), lalu terbaru
+                        java.util.Collections.sort(activeSnapshots, (a, b) -> {
+                            int lvlA = getUrgencyLevelFromSnapshot(a);
+                            int lvlB = getUrgencyLevelFromSnapshot(b);
+                            if (lvlA != lvlB) return Integer.compare(lvlA, lvlB);
+                            Long tsA = a.child("timestamp").getValue(Long.class);
+                            Long tsB = b.child("timestamp").getValue(Long.class);
+                            return Long.compare(tsB != null ? tsB : 0L, tsA != null ? tsA : 0L);
+                        });
+
+                        for (DataSnapshot child : activeSnapshots) {
+                            String reqId     = child.getKey();
+                            String bloodType = child.child("bloodType").getValue(String.class);
+                            Long   bags      = child.child("bagsNeeded").getValue(Long.class);
+                            int    urgLevel  = getUrgencyLevelFromSnapshot(child);
+
+                            View view = LayoutInflater.from(HospitalHomeActivity.this)
+                                    .inflate(R.layout.item_hospital_request, activeRequestsContainer, false);
+
+                            com.google.android.material.card.MaterialCardView card =
+                                    view.findViewById(R.id.card_hospital_request);
+                            TextView tvTitle  = view.findViewById(R.id.tv_req_urgency_title);
+                            TextView tvStatus = view.findViewById(R.id.tv_req_status);
+                            TextView tvId     = view.findViewById(R.id.tv_req_id);
+                            TextView tvBlood  = view.findViewById(R.id.tv_req_blood);
+                            Button   btnDetail = view.findViewById(R.id.btn_req_action);
+
+                            int cardColor;
+                            String headerText;
+                            if (urgLevel == 1) {
+                                cardColor  = getResources().getColor(R.color.urgent, getTheme());
+                                headerText = "🔴 SANGAT URGENT";
+                            } else if (urgLevel == 2) {
+                                cardColor  = getResources().getColor(R.color.amber, getTheme());
+                                headerText = "🟡 URGENT BIASA";
+                            } else {
+                                cardColor  = getResources().getColor(R.color.verified, getTheme());
+                                headerText = "🟢 KEBUTUHAN DARAH BIASA";
+                            }
+
+                            card.setCardBackgroundColor(cardColor);
+                            tvTitle.setText(headerText);
+                            tvStatus.setTextColor(cardColor);
+                            btnDetail.setTextColor(cardColor);
+
+                            tvId.setText("ID: " + reqId);
+                            tvBlood.setText("Butuh Darah " + bloodType + " (" + (bags != null ? bags : 1) + " Kantong)");
+
+                            btnDetail.setOnClickListener(v -> {
+                                Intent intent = new Intent(HospitalHomeActivity.this, DonorApplicantsActivity.class);
+                                intent.putExtra("BROADCAST_ID", reqId);
+                                startActivity(intent);
+                            });
+
+                            activeRequestsContainer.addView(view);
+                        }
+
+                        if (activeSnapshots.isEmpty()) {
                             TextView empty = new TextView(HospitalHomeActivity.this);
-                            empty.setText("Tidak ada permintaan darurat aktif.");
+                            empty.setText("Tidak ada permintaan aktif.");
                             empty.setPadding(0, 16, 0, 16);
                             activeRequestsContainer.addView(empty);
                         }
                     }
                     @Override public void onCancelled(@NonNull DatabaseError error) {}
                 });
+    }
+
+    private int getUrgencyLevelFromSnapshot(DataSnapshot child) {
+        Long urgLvl = child.child("urgencyLevel").getValue(Long.class);
+        if (urgLvl != null) return urgLvl.intValue();
+        Boolean isEmerg = child.child("isEmergency").getValue(Boolean.class);
+        return (isEmerg == null || isEmerg) ? 1 : 3;
     }
 }
