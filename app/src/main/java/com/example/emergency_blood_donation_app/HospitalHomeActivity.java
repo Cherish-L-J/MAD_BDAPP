@@ -94,21 +94,6 @@ public class HospitalHomeActivity extends AppCompatActivity {
             startActivity(new Intent(HospitalHomeActivity.this, CreateRequestActivity.class));
         });
 
-        // Tombol Scan Tiket Pendonor
-        Button btnScan = findViewById(R.id.btn_scan_donor);
-        if (btnScan != null) {
-            btnScan.setOnClickListener(v ->
-                    startActivity(new Intent(HospitalHomeActivity.this, ScanDonorActivity.class)));
-        }
-
-        // Tombol Tampilkan QR Selesai Donor (RS)
-        Button btnShowQr = findViewById(R.id.btn_show_hospital_qr);
-        if (btnShowQr != null) {
-            btnShowQr.setOnClickListener(v ->
-                    DonationFlowHelper.showHospitalQrDialog(
-                            HospitalHomeActivity.this, currentHospitalUid, currentHospitalName));
-        }
-
         btnUpdateStock.setOnClickListener(v -> {
             if (!currentHospitalUid.isEmpty() && !DemoSessionManager.isDemoMode()) {
                 saveStock(currentHospitalUid);

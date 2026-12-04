@@ -112,6 +112,14 @@
             android:visibility="gone"/>
     </LinearLayout>
 
+    <View
+        android:id="@+id/touch_outside_area"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/header_chat"
+        app:layout_constraintBottom_toTopOf="@id/layout_attachment_panel" />
+
     <!-- PANEL LAMPIRAN -->
     <LinearLayout
         android:id="@+id/layout_attachment_panel"
