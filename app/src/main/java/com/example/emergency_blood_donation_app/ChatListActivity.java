@@ -7,9 +7,16 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 public class ChatListActivity extends AppCompatActivity {
 
@@ -27,6 +34,47 @@ public class ChatListActivity extends AppCompatActivity {
         // Setup Bottom Navigation
         BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation_chat);
         bottomNav.setSelectedItemId(R.id.nav_chat); // Set indikator ke menu Pesan
+        // Deteksi Role untuk navigasi
+        String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+        DatabaseReference dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
+
+        dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                String role = snapshot.child("role").getValue(String.class);
+
+                BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation_chat);
+                bottomNav.setSelectedItemId(R.id.nav_chat);
+                bottomNav.setOnItemSelectedListener(item -> {
+                    int itemId = item.getItemId();
+                    if (itemId == R.id.nav_home) {
+                        if ("HOSPITAL".equals(role)) {
+                            startActivity(new Intent(ChatListActivity.this, HospitalHomeActivity.class));
+                        } else {
+                            startActivity(new Intent(ChatListActivity.this, MainActivity.class));
+                        }
+                        finish();
+                        return true;
+                    } else if (itemId == R.id.nav_map) {
+                        if ("HOSPITAL".equals(role)) {
+                            startActivity(new Intent(ChatListActivity.this, HospitalActivity.class));
+                        } else {
+                            startActivity(new Intent(ChatListActivity.this, DonorMapActivity.class));
+                        }
+                        finish();
+                        return true;
+                    } else if (itemId == R.id.nav_chat) {
+                        return true;
+                    } else if (itemId == R.id.nav_profile) {
+                        startActivity(new Intent(ChatListActivity.this, ProfileActivity.class));
+                        finish();
+                        return true;
+                    }
+                    return false;
+                });
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
         bottomNav.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.nav_home) {

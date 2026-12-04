@@ -1,11 +1,14 @@
 package com.example.emergency_blood_donation_app;
 
+import android.content.Context;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -23,6 +26,13 @@ public class ChatRoomActivity extends AppCompatActivity {
     private ScrollView scrollMessages;
     private Button btnSend;
     private ImageButton btnMic;
+    private LinearLayout layoutRecordingOverlay, layoutAttachmentPanel;
+    private TextView tvRecordingTimer;
+
+    private Handler handler = new Handler(Looper.getMainLooper());
+    private boolean isRecording = false;
+    private int seconds = 0;
+    private Runnable timerRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,10 +44,13 @@ public class ChatRoomActivity extends AppCompatActivity {
         scrollMessages = findViewById(R.id.scroll_messages);
         btnSend = findViewById(R.id.btn_send_chat);
         btnMic = findViewById(R.id.btn_mic);
-        ImageButton btnAttach = findViewById(R.id.btn_attach);
+        layoutRecordingOverlay = findViewById(R.id.layout_recording_overlay);
+        tvRecordingTimer = findViewById(R.id.tv_recording_timer);
+        layoutAttachmentPanel = findViewById(R.id.layout_attachment_panel);
 
         TextView tvTitle = findViewById(R.id.tv_chat_room_title);
         View btnBack = findViewById(R.id.btn_back_chat);
+        ImageButton btnAttach = findViewById(R.id.btn_attach);
 
         // Ambil nama RS dari Intent
         String hospitalName = getIntent().getStringExtra("HOSPITAL_NAME");
@@ -45,15 +58,24 @@ public class ChatRoomActivity extends AppCompatActivity {
             tvTitle.setText(hospitalName);
         }
 
-        // Pesan pembuka dari RS
-        addMessage("Halo, ada yang bisa kami bantu terkait donor darah?", false);
+        // Pesan pembuka
+        addMessage("Halo, ada yang bisa kami bantu?", false);
 
-        // Logika TextWatcher (Kirim vs Mic)
-        etInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
+        // 1. FITUR KLIK DI LUAR PANEL UNTUK MENUTUP
+        scrollMessages.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                if (layoutAttachmentPanel.getVisibility() == View.VISIBLE) {
+                    layoutAttachmentPanel.setVisibility(View.GONE);
+                    return true; // Konsumsi event agar tidak menggulir
+                }
+            }
+            return false;
+        });
+
+        // Logika TextWatcher
+        etInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 if (s.toString().trim().length() > 0) {
                     btnSend.setVisibility(View.VISIBLE);
                     btnMic.setVisibility(View.GONE);
@@ -62,82 +84,109 @@ public class ChatRoomActivity extends AppCompatActivity {
                     btnMic.setVisibility(View.VISIBLE);
                 }
             }
-            @Override
-            public void afterTextChanged(Editable s) {}
+            @Override public void afterTextChanged(android.text.Editable s) {}
         });
 
-        // Aksi Tombol Kirim
+        // Aksi Kirim
         btnSend.setOnClickListener(v -> {
             String text = etInput.getText().toString().trim();
             if (!text.isEmpty()) {
                 addMessage(text, true);
                 etInput.setText("");
-
-                // Sembunyikan keyboard setelah kirim
-                android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.hideSoftInputFromWindow(etInput.getWindowToken(), 0);
-                }
-
-                // Simulasi balasan otomatis
+                hideKeyboard();
                 scrollMessages.postDelayed(() -> {
-                    addMessage("Baik, pesan Anda sudah kami terima. Terima kasih!", false);
+                    addMessage("Pesan Anda sudah kami terima.", false);
                 }, 1000);
             }
         });
 
-        // Aksi Tombol Lampiran (Simulasi)
+        // Aksi Tombol Attach (+)
         btnAttach.setOnClickListener(v -> {
-            Toast.makeText(this, "Membuka Galeri / File... (Simulasi)", Toast.LENGTH_SHORT).show();
-        });
-
-        // Aksi Tombol Mic (Simulasi)
-        btnMic.setOnClickListener(v -> {
-            Toast.makeText(this, "Merekam pesan suara... (Simulasi)", Toast.LENGTH_SHORT).show();
-        });
-
-        // 1. Logika Tombol Kamera (Membuka Kamera HP)
-        ImageButton btnCamera = findViewById(R.id.btn_camera);
-        btnCamera.setOnClickListener(v -> {
-            // Minta izin kamera jika belum
-            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                androidx.core.app.ActivityCompat.requestPermissions(this, new String[]{android.Manifest.permission.CAMERA}, 200);
+            if (layoutAttachmentPanel.getVisibility() == View.VISIBLE) {
+                layoutAttachmentPanel.setVisibility(View.GONE);
+                etInput.requestFocus();
+                showKeyboard();
             } else {
-                // Buka aplikasi kamera bawaan
-                android.content.Intent takePicture = new android.content.Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
-                startActivityForResult(takePicture, 100);
+                hideKeyboard();
+                layoutAttachmentPanel.setVisibility(View.VISIBLE);
+                scrollMessages.postDelayed(() -> scrollMessages.fullScroll(View.FOCUS_DOWN), 100);
             }
         });
 
-        // 2. Logika Tombol Mic (Simulasi Rekam Suara)
-        btnMic.setOnClickListener(v -> {
-            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                androidx.core.app.ActivityCompat.requestPermissions(this, new String[]{android.Manifest.permission.RECORD_AUDIO}, 300);
-            } else {
-                Toast.makeText(this, "Mulai merekam... (Gesture slide belum aktif)", Toast.LENGTH_SHORT).show();
-                // Nanti kita tambahkan MediaRecorder di sini
-            }
+        // Aksi Tombol Mic (Long Press)
+        btnMic.setOnLongClickListener(v -> {
+            startRecordingSimulation();
+            return true;
         });
 
-        // Aksi Tombol Back
+        btnMic.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                if (isRecording) {
+                    stopRecordingSimulation();
+                }
+            }
+            return false;
+        });
+
         btnBack.setOnClickListener(v -> {
             finish();
             overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
         });
     }
 
+    // 2. OVERRIDE TOMBOL BACK ANDROID
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == 100 && resultCode == RESULT_OK && data != null) {
-            // Ambil gambar (sebagai Bitmap)
-            android.graphics.Bitmap photo = (android.graphics.Bitmap) data.getExtras().get("data");
-            if (photo != null) {
-                // Tampilkan gambar ke dalam chat
-                addImageMessage(photo, true);
-            }
+    public void onBackPressed() {
+        if (layoutAttachmentPanel != null && layoutAttachmentPanel.getVisibility() == View.VISIBLE) {
+            // Jika panel terbuka, tutup panelnya saja
+            layoutAttachmentPanel.setVisibility(View.GONE);
+        } else {
+            // Jika panel tertutup, baru keluar dari room chat
+            super.onBackPressed();
+            overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
         }
+    }
+
+    private void showKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.showSoftInput(etInput, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(etInput.getWindowToken(), 0);
+        }
+    }
+
+    private void startRecordingSimulation() {
+        isRecording = true;
+        seconds = 0;
+        layoutRecordingOverlay.setVisibility(View.VISIBLE);
+        tvRecordingTimer.setText("00:00");
+
+        timerRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (isRecording) {
+                    seconds++;
+                    int minutes = seconds / 60;
+                    int secs = seconds % 60;
+                    tvRecordingTimer.setText(String.format("%02d:%02d", minutes, secs));
+                    handler.postDelayed(this, 1000);
+                }
+            }
+        };
+        handler.post(timerRunnable);
+    }
+
+    private void stopRecordingSimulation() {
+        isRecording = false;
+        layoutRecordingOverlay.setVisibility(View.GONE);
+        handler.removeCallbacks(timerRunnable);
+        Toast.makeText(this, "Rekaman Suara Terkirim (" + seconds + " detik)", Toast.LENGTH_SHORT).show();
     }
 
     private void addMessage(String text, boolean isMine) {
@@ -160,27 +209,11 @@ public class ChatRoomActivity extends AppCompatActivity {
         scrollMessages.post(() -> scrollMessages.fullScroll(View.FOCUS_DOWN));
     }
 
-    private void addImageMessage(android.graphics.Bitmap bitmap, boolean isMine) {
-        View view = LayoutInflater.from(this).inflate(R.layout.item_message, messageContainer, false);
-        TextView tvMessage = view.findViewById(R.id.tv_message_text);
-        android.widget.ImageView ivImage = view.findViewById(R.id.iv_message_image);
-        LinearLayout root = view.findViewById(R.id.message_root);
-        LinearLayout bubble = view.findViewById(R.id.message_bubble);
-
-        // Sembunyikan teks, tampilkan gambar
-        tvMessage.setVisibility(View.GONE);
-        ivImage.setVisibility(View.VISIBLE);
-        ivImage.setImageBitmap(bitmap);
-
-        if (isMine) {
-            root.setGravity(Gravity.END);
-            bubble.setBackgroundResource(R.drawable.bubble_me);
-        } else {
-            root.setGravity(Gravity.START);
-            bubble.setBackgroundResource(R.drawable.bubble_other);
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (handler != null && timerRunnable != null) {
+            handler.removeCallbacks(timerRunnable);
         }
-
-        messageContainer.addView(view);
-        scrollMessages.post(() -> scrollMessages.fullScroll(View.FOCUS_DOWN));
     }
 }
