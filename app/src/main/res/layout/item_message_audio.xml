@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="8dp">
+
+    <!-- Tombol Play -->
+    <ImageView
+        android:id="@+id/iv_play_audio"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:src="@android:drawable/ic_media_play"
+        app:tint="#FFFFFF"/>
+
+    <!-- Waveform Dummy -->
+    <View
+        android:id="@+id/view_waveform_audio"
+        android:layout_width="0dp"
+        android:layout_height="2dp"
+        android:layout_weight="1"
+        android:background="#88FFFFFF"
+        android:layout_marginHorizontal="8dp"/>
+
+    <!-- Durasi -->
+    <TextView
+        android:id="@+id/tv_audio_duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="0:04"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"/>
+</LinearLayout>

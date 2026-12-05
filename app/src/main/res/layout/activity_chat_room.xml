@@ -3,7 +3,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"> <!-- Background mengikuti tema -->
+    android:background="?attr/colorSurface"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <!-- Header Chat -->
     <LinearLayout
@@ -43,7 +45,7 @@
         android:layout_height="0dp"
         android:padding="16dp"
         app:layout_constraintTop_toBottomOf="@id/header_chat"
-        app:layout_constraintBottom_toTopOf="@id/input_layout">
+        app:layout_constraintBottom_toTopOf="@id/input_container">
 
         <LinearLayout
             android:id="@+id/message_container"
@@ -52,188 +54,229 @@
             android:orientation="vertical" />
     </ScrollView>
 
-    <!-- Input Chat -->
-    <LinearLayout
-        android:id="@+id/input_layout"
+    <!-- CONTAINER INPUT BAWAH (3 LAPISAN) -->
+    <FrameLayout
+        android:id="@+id/input_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="8dp"
         android:background="?attr/colorSurfaceVariant"
-        android:gravity="center_vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <ImageButton
-            android:id="@+id/btn_attach"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_menu_add"
-            app:tint="?attr/colorOnSurface"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:layout_marginEnd="8dp"/>
-
-        <EditText
-            android:id="@+id/et_chat_input"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="Ketik pesan..."
-            android:textColorHint="?attr/colorOnSurfaceVariant"
-            android:textColor="?attr/colorOnSurface"
-            android:background="?attr/colorSurface"
-            android:padding="10dp"
-            android:minHeight="40dp"
-            android:maxLines="4"/>
-
-        <ImageButton
-            android:id="@+id/btn_camera"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_menu_camera"
-            app:tint="?attr/colorOnSurface"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:layout_marginStart="8dp"/>
-
-        <ImageButton
-            android:id="@+id/btn_mic"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_btn_speak_now"
-            app:tint="?attr/colorOnSurface"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:layout_marginStart="8dp"/>
-
-        <Button
-            android:id="@+id/btn_send_chat"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Kirim"
-            android:layout_marginStart="8dp"
-            android:visibility="gone"/>
-    </LinearLayout>
-
-    <View
-        android:id="@+id/touch_outside_area"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/header_chat"
-        app:layout_constraintBottom_toTopOf="@id/layout_attachment_panel" />
-
-    <!-- PANEL LAMPIRAN -->
-    <LinearLayout
-        android:id="@+id/layout_attachment_panel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="?attr/colorSurface"
-        android:padding="16dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent">
-
-        <!-- Baris 1 -->
+        <!-- LAYER 1: NORMAL INPUT -->
         <LinearLayout
+            android:id="@+id/layout_input_normal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginBottom="16dp">
+            android:padding="8dp"
+            android:gravity="center_vertical">
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="8dp">
-                <androidx.cardview.widget.CardView android:layout_width="56dp" android:layout_height="56dp" app:cardCornerRadius="28dp" app:cardBackgroundColor="#E3F2FD">
-                    <ImageView android:id="@+id/iv_attach_camera" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@android:drawable/ic_menu_camera" app:tint="#1976D2"/>
-                </androidx.cardview.widget.CardView>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kamera" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp"/>
-            </LinearLayout>
+            <ImageButton
+                android:id="@+id/btn_attach"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@android:drawable/ic_menu_add"
+                app:tint="?attr/colorOnSurface"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_marginEnd="8dp"/>
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="8dp">
-                <androidx.cardview.widget.CardView android:layout_width="56dp" android:layout_height="56dp" app:cardCornerRadius="28dp" app:cardBackgroundColor="#E8F5E9">
-                    <ImageView android:id="@+id/iv_attach_gallery" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@android:drawable/ic_menu_gallery" app:tint="#388E3C"/>
-                </androidx.cardview.widget.CardView>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Galeri" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp"/>
-            </LinearLayout>
+            <EditText
+                android:id="@+id/et_chat_input"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Ketik pesan..."
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:textColor="?attr/colorOnSurface"
+                android:background="?attr/colorSurface"
+                android:padding="10dp"
+                android:minHeight="40dp"
+                android:maxLines="4"/>
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="8dp">
-                <androidx.cardview.widget.CardView android:layout_width="56dp" android:layout_height="56dp" app:cardCornerRadius="28dp" app:cardBackgroundColor="#FFF3E0">
-                    <ImageView android:id="@+id/iv_attach_document" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@android:drawable/ic_menu_save" app:tint="#F57C00"/>
-                </androidx.cardview.widget.CardView>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dokumen" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp"/>
-            </LinearLayout>
+            <ImageButton
+                android:id="@+id/btn_camera"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@android:drawable/ic_menu_camera"
+                app:tint="?attr/colorOnSurface"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_marginStart="8dp"/>
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="8dp">
-                <androidx.cardview.widget.CardView android:layout_width="56dp" android:layout_height="56dp" app:cardCornerRadius="28dp" app:cardBackgroundColor="#FFEBEE">
-                    <ImageView android:id="@+id/iv_attach_audio" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@android:drawable/ic_btn_speak_now" app:tint="#D32F2F"/>
-                </androidx.cardview.widget.CardView>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Audio" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp"/>
-            </LinearLayout>
+            <ImageButton
+                android:id="@+id/btn_mic"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@android:drawable/ic_btn_speak_now"
+                app:tint="#FFFFFF"
+                android:background="@drawable/bg_circle_green"
+                android:layout_marginStart="8dp"/>
         </LinearLayout>
 
-        <!-- Baris 2 -->
+        <!-- LAYER 2: SLIDING (Muncul saat Hold) -->
         <LinearLayout
+            android:id="@+id/layout_input_sliding"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="16dp"
+            android:visibility="gone"
+            android:background="?attr/colorSurfaceVariant">
+
+            <View
+                android:id="@+id/dot_recording"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:background="@drawable/bg_circle_red"
+                android:layout_marginEnd="8dp"/>
+
+            <TextView
+                android:id="@+id/tv_timer_sliding"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0:00"
+                android:textColor="?attr/colorOnSurface"
+                android:textStyle="bold"
+                android:layout_marginEnd="16dp"/>
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="&lt; Geser ke kiri untuk batal"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:gravity="center"/>
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@android:drawable/ic_btn_speak_now"
+                app:tint="#D32F2F"/>
+        </LinearLayout>
+
+        <!-- LAYER 3: LOCKED (Panel Rekaman Penuh) -->
+        <LinearLayout
+            android:id="@+id/layout_input_locked"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:background="?attr/colorSurface"
+            android:padding="8dp"
+            android:clipChildren="false">
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="8dp">
-                <androidx.cardview.widget.CardView android:layout_width="56dp" android:layout_height="56dp" app:cardCornerRadius="28dp" app:cardBackgroundColor="#F3E5F5">
-                    <ImageView android:id="@+id/iv_attach_location" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@android:drawable/ic_menu_mylocation" app:tint="#8E24AA"/>
-                </androidx.cardview.widget.CardView>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lokasi" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp"/>
+            <!-- Baris Atas: Timer, Waveform, Play Preview, View Once -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="8dp">
+
+                <View
+                    android:id="@+id/dot_recording_locked"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:background="@drawable/bg_circle_red"
+                    android:layout_marginEnd="8dp"/>
+
+                <TextView
+                    android:id="@+id/tv_timer_locked"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0:00"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold"
+                    android:layout_marginEnd="12dp"/>
+
+                <ImageView
+                    android:id="@+id/btn_preview_play"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_media_play"
+                    app:tint="#388E3C"
+                    android:visibility="gone"
+                    android:layout_marginEnd="8dp"/>
+
+                <!-- Dotted Waveform View -->
+                <com.example.emergency_blood_donation_app.DottedWaveformView
+                    android:id="@+id/dotted_waveform"
+                    android:layout_width="0dp"
+                    android:layout_height="28dp"
+                    android:layout_weight="1"/>
+
+                <!-- Tombol View Once -->
+                <TextView
+                    android:id="@+id/btn_view_once"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:text="1"
+                    android:gravity="center"
+                    android:textColor="#888888"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_circle_dashed_grey"
+                    android:layout_marginStart="8dp"/>
             </LinearLayout>
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="8dp">
-                <androidx.cardview.widget.CardView android:layout_width="56dp" android:layout_height="56dp" app:cardCornerRadius="28dp" app:cardBackgroundColor="#E0F7FA">
-                    <ImageView android:id="@+id/iv_attach_contact" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@android:drawable/ic_menu_myplaces" app:tint="#0097A7"/>
-                </androidx.cardview.widget.CardView>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kontak" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp"/>
-            </LinearLayout>
+            <!-- Baris Bawah: Delete, Pause Capsule, Send -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="8dp">
-                <androidx.cardview.widget.CardView android:layout_width="56dp" android:layout_height="56dp" app:cardCornerRadius="28dp" app:cardBackgroundColor="#FFFDE7">
-                    <ImageView android:id="@+id/iv_attach_poll" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@android:drawable/ic_menu_sort_by_size" app:tint="#FBC02D"/>
-                </androidx.cardview.widget.CardView>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Polling" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp"/>
-            </LinearLayout>
+                <ImageView
+                    android:id="@+id/btn_delete_locked"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@android:drawable/ic_menu_delete"
+                    app:tint="#D32F2F"
+                    android:background="?attr/selectableItemBackgroundBorderless"/>
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="8dp">
-                <androidx.cardview.widget.CardView android:layout_width="56dp" android:layout_height="56dp" app:cardCornerRadius="28dp" app:cardBackgroundColor="#ECEFF1">
-                    <ImageView android:id="@+id/iv_attach_event" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:src="@android:drawable/ic_menu_my_calendar" app:tint="#546E7A"/>
-                </androidx.cardview.widget.CardView>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Acara" android:textColor="?attr/colorOnSurface" android:layout_marginTop="8dp"/>
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+
+                <!-- Kapsul Pause/Resume -->
+                <LinearLayout
+                    android:id="@+id/btn_pause_resume_capsule"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_capsule_grey"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_pause_resume_icon"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@android:drawable/ic_media_pause"
+                        app:tint="#D32F2F"/>
+
+                    <TextView
+                        android:id="@+id/tv_pause_resume_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Pause"
+                        android:textColor="#D32F2F"
+                        android:textSize="12sp"
+                        android:layout_marginStart="8dp"/>
+                </LinearLayout>
+
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+
+                <ImageView
+                    android:id="@+id/btn_send_locked"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@android:drawable/ic_menu_send"
+                    app:tint="#388E3C"
+                    android:background="?attr/selectableItemBackgroundBorderless"/>
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
 
-    <!-- OVERLAY REKAMAN -->
-    <LinearLayout
-        android:id="@+id/layout_recording_overlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#CC000000"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:visibility="gone"
-        android:clickable="true"
-        android:focusable="true"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Merekam..."
-            android:textColor="#FFFFFF"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="24dp"/>
-
-        <TextView
-            android:id="@+id/tv_recording_timer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="00:00"
-            android:textColor="#FF5252"
-            android:textSize="32sp"
-            android:textStyle="bold"/>
-    </LinearLayout>
-
+    </FrameLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
