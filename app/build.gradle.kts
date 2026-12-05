@@ -47,5 +47,4 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.hbb20:ccp:2.7.0")
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }
