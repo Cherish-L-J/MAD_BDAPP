@@ -93,19 +93,16 @@ public class TicketActivity extends AppCompatActivity {
 
         // ── Tombol Batalkan ──
         if (btnCancel != null) {
-            btnCancel.setOnClickListener(v -> {
-                // Hapus node checkin jika ada (agar tidak salah trigger)
-                if (!DemoSessionManager.isDemoMode()
-                        && FirebaseAuth.getInstance().getCurrentUser() != null) {
-                    FirebaseDatabase.getInstance(
-                            "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
-                            .getReference("checkins")
-                            .child(FirebaseAuth.getInstance().getCurrentUser().getUid())
-                            .removeValue();
-                }
-                Toast.makeText(this, "Kehadiran dibatalkan.", Toast.LENGTH_SHORT).show();
-                finish();
-            });
+            btnCancel.setOnClickListener(v ->
+                    new androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("Batalkan Kehadiran?")
+                            .setMessage("Apakah Anda yakin ingin membatalkan kehadiran?\n\n" +
+                                        "RS akan diberi tahu bahwa Anda tidak bisa hadir.")
+                            .setPositiveButton("Ya, Batalkan", (dialog, which) ->
+                                    cancelAndGoBack(uid))
+                            .setNegativeButton("Tidak", null)
+                            .show()
+            );
         }
 
         // ── Pasang listener realtime — tunggu RS konfirmasi ──
@@ -114,50 +111,148 @@ public class TicketActivity extends AppCompatActivity {
 
     /**
      * Listen ke Firebase node checkins/{uid}.
-     * Ketika RS menekan "Konfirmasi Kedatangan" di ScanDonorActivity,
-     * node ini akan berisi status = "CONFIRMED" → auto-redirect ke CheckupActivity.
+     * Ketika RS memindai QR pendonor di ScanDonorActivity,
+     * status berubah menjadi "ARRIVED" (tahap checkup) → auto-redirect ke CheckupActivity.
      */
     private void listenForCheckinConfirmation(String uid) {
         if (DemoSessionManager.isDemoMode()) return;
 
-        DatabaseReference db = FirebaseDatabase.getInstance(
+        DatabaseReference db = FirebaseDatabase.getInstance(DonationFlowHelper.DB_URL).getReference();
+        checkinRef = db.child("checkins").child(uid);
+
+        if (requestId != null && !requestId.isEmpty()) {
+            db.child("applicants").child(requestId).child(uid).child("status")
+                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot statusSnap) {
+                            String appStatus = statusSnap.getValue(String.class);
+                            if (DonationFlowHelper.STATUS_ARRIVED.equals(appStatus)
+                                    || "CONFIRMED".equals(appStatus)
+                                    || DonationFlowHelper.STATUS_DONATING.equals(appStatus)) {
+                                openCheckupScreen(null, donorBloodType, null);
+                                return;
+                            }
+                            cleanOldCheckinAndAttachListener(uid);
+                        }
+
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {
+                            cleanOldCheckinAndAttachListener(uid);
+                        }
+                    });
+        } else {
+            cleanOldCheckinAndAttachListener(uid);
+        }
+    }
+
+    private void cleanOldCheckinAndAttachListener(String uid) {
+        checkinRef.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot existing) {
+                boolean shouldClear = false;
+                if (existing.exists()) {
+                    String st = existing.child("status").getValue(String.class);
+                    String req = existing.child("requestId").getValue(String.class);
+                    if (DonationFlowHelper.STATUS_COMPLETED.equals(st)
+                            || DonationFlowHelper.STATUS_NOT_ELIGIBLE.equals(st)
+                            || (requestId != null && req != null && !requestId.equals(req))) {
+                        shouldClear = true;
+                    }
+                }
+                if (shouldClear) {
+                    checkinRef.removeValue().addOnCompleteListener(t -> attachCheckinListener());
+                } else {
+                    attachCheckinListener();
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                attachCheckinListener();
+            }
+        });
+    }
+
+    private void attachCheckinListener() {
+        checkinListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists()) return;
+
+                String status = snapshot.child("status").getValue(String.class);
+                if (!DonationFlowHelper.STATUS_ARRIVED.equals(status)
+                        && !"CONFIRMED".equals(status)
+                        && !DonationFlowHelper.STATUS_DONATING.equals(status)) {
+                    return;
+                }
+
+                String arriveTime = snapshot.child("arriveTime").getValue(String.class);
+                String blood      = snapshot.child("bloodType").getValue(String.class);
+                String hospId     = snapshot.child("hospitalId").getValue(String.class);
+                if (blood == null) blood = donorBloodType;
+
+                openCheckupScreen(arriveTime, blood, hospId);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        };
+        checkinRef.addValueEventListener(checkinListener);
+    }
+
+    private void openCheckupScreen(String arriveTime, String blood, String hospId) {
+        Intent intent = new Intent(TicketActivity.this, CheckupActivity.class);
+        intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_NAME, hospitalName);
+        intent.putExtra(CheckupActivity.EXTRA_BLOOD_TYPE,    blood != null ? blood : donorBloodType);
+        intent.putExtra(CheckupActivity.EXTRA_ARRIVE_TIME,   arriveTime);
+        intent.putExtra(CheckupActivity.EXTRA_REQUEST_ID,    requestId);
+        if (hospId != null) intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_ID, hospId);
+        startActivity(intent);
+        finish();
+    }
+
+    private void cancelAndGoBack(String uid) {
+        if (DemoSessionManager.isDemoMode() || uid.equals("UNKNOWN-UID")) {
+            Toast.makeText(this, "Kehadiran dibatalkan.", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, MainActivity.class));
+            finish();
+            return;
+        }
+
+        DatabaseReference dbRef = FirebaseDatabase.getInstance(
                 "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference();
 
-        checkinRef = db.child("checkins").child(uid);
+        // 1. Hapus node checkin
+        dbRef.child("checkins").child(uid).removeValue();
 
-        // Hapus node lama dulu — mencegah trigger dari sesi sebelumnya
-        // Listener baru dipasang hanya SETELAH node bersih
-        checkinRef.removeValue().addOnCompleteListener(task -> {
+        // 2. Hapus applicant dan kurangi donorOnWayCount jika requestId tersedia
+        if (requestId != null && !requestId.isEmpty()) {
+            dbRef.child("applicants").child(requestId).child(uid).removeValue();
 
-            checkinListener = new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                    if (!snapshot.exists()) return; // node kosong — belum scan
+            dbRef.child("emergency_requests").child(requestId)
+                    .child("donorOnWayCount")
+                    .addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
+                        @Override
+                        public void onDataChange(
+                                @androidx.annotation.NonNull com.google.firebase.database.DataSnapshot s) {
+                            Long cur = s.getValue(Long.class);
+                            long updated = (cur != null && cur > 0) ? cur - 1 : 0;
+                            dbRef.child("emergency_requests").child(requestId)
+                                    .child("donorOnWayCount").setValue(updated);
+                        }
+                        @Override
+                        public void onCancelled(
+                                @androidx.annotation.NonNull com.google.firebase.database.DatabaseError e) {}
+                    });
+        }
 
-                    String status = snapshot.child("status").getValue(String.class);
-                    if (!"CONFIRMED".equals(status)) return; // bukan konfirmasi RS
+        Toast.makeText(this, "Kehadiran dibatalkan. RS telah diberi tahu.",
+                Toast.LENGTH_SHORT).show();
 
-                    // RS sudah konfirmasi kedatangan lewat scan
-                    String arriveTime = snapshot.child("arriveTime").getValue(String.class);
-                    String blood      = snapshot.child("bloodType").getValue(String.class);
-                    if (blood == null) blood = donorBloodType;
-
-                    Intent intent = new Intent(TicketActivity.this, CheckupActivity.class);
-                    intent.putExtra(CheckupActivity.EXTRA_HOSPITAL_NAME, hospitalName);
-                    intent.putExtra(CheckupActivity.EXTRA_BLOOD_TYPE,    blood);
-                    intent.putExtra(CheckupActivity.EXTRA_ARRIVE_TIME,   arriveTime);
-                    intent.putExtra(CheckupActivity.EXTRA_REQUEST_ID,    requestId);
-                    startActivity(intent);
-                    finish();
-                }
-
-                @Override
-                public void onCancelled(@NonNull DatabaseError error) {}
-            };
-
-            checkinRef.addValueEventListener(checkinListener);
-        });
+        // Kembali ke beranda
+        startActivity(new Intent(this, MainActivity.class));
+        finish();
     }
 
     @Override

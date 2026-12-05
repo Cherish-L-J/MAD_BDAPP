@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/paper">
+    android:background="?attr/colorSurface"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
-    <!-- Header AppBar -->
+    <!-- Header Chat -->
     <LinearLayout
         android:id="@+id/header_chat"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
+        android:padding="16dp"
+        android:paddingTop="48dp"
+        android:background="?attr/colorSurface"
+        android:elevation="4dp"
         android:gravity="center_vertical"
-        android:background="@drawable/bg_appbar"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
@@ -25,110 +25,258 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@android:drawable/ic_menu_revert"
-            android:layout_marginEnd="12dp"
-            android:contentDescription="@string/btn_back"
-            android:minWidth="48dp"
-            android:minHeight="48dp"/>
+            app:tint="?attr/colorOnSurface"
+            android:layout_marginEnd="16dp"/>
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-            <TextView
-                android:id="@+id/tv_chat_room_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="RS Siloam Cikarang"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="@color/ink"
-                android:fontFamily="sans-serif-medium"/>
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Input bar bawah -->
-    <LinearLayout
-        android:id="@+id/input_layout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="@color/panel"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        app:layout_constraintBottom_toBottomOf="parent">
-
-        <ImageButton
-            android:id="@+id/btn_attach"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_menu_add"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/chat_attach_desc"
-            android:layout_marginEnd="4dp"/>
-
-        <EditText
-            android:id="@+id/et_chat_input"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/chat_input_hint"
-            android:background="@drawable/bg_field"
-            android:paddingStart="11dp"
-            android:paddingEnd="11dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:textSize="13sp"
-            android:textColor="@color/ink"
-            android:minHeight="40dp"
-            android:maxLines="4"
-            android:inputType="textMultiLine|textCapSentences"/>
-
-        <ImageButton
-            android:id="@+id/btn_camera"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_menu_camera"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/chat_camera_desc"
-            android:layout_marginStart="4dp"/>
-
-        <ImageButton
-            android:id="@+id/btn_mic"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_btn_speak_now"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/chat_mic_desc"
-            android:layout_marginStart="4dp"/>
-
-        <Button
-            android:id="@+id/btn_send_chat"
+        <TextView
+            android:id="@+id/tv_chat_room_title"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:text="@string/chat_send"
-            android:layout_marginStart="4dp"
-            android:visibility="gone"
-            style="@style/Widget.App.Button.Ok"/>
+            android:layout_height="wrap_content"
+            android:text="RS Siloam Cikarang"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="?attr/colorOnSurface"/>
     </LinearLayout>
 
-    <!-- Area pesan -->
+    <!-- Area Pesan -->
     <ScrollView
         android:id="@+id/scroll_messages"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:padding="16dp"
-        android:background="@color/paper"
         app:layout_constraintTop_toBottomOf="@id/header_chat"
-        app:layout_constraintBottom_toTopOf="@id/input_layout">
+        app:layout_constraintBottom_toTopOf="@id/input_container">
+
         <LinearLayout
             android:id="@+id/message_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"/>
+            android:orientation="vertical" />
     </ScrollView>
 
+    <!-- CONTAINER INPUT BAWAH (3 LAPISAN) -->
+    <FrameLayout
+        android:id="@+id/input_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceVariant"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <!-- LAYER 1: NORMAL INPUT -->
+        <LinearLayout
+            android:id="@+id/layout_input_normal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="8dp"
+            android:gravity="center_vertical">
+
+            <ImageButton
+                android:id="@+id/btn_attach"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@android:drawable/ic_menu_add"
+                app:tint="?attr/colorOnSurface"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_marginEnd="8dp"/>
+
+            <EditText
+                android:id="@+id/et_chat_input"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Ketik pesan..."
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:textColor="?attr/colorOnSurface"
+                android:background="?attr/colorSurface"
+                android:padding="10dp"
+                android:minHeight="40dp"
+                android:maxLines="4"/>
+
+            <ImageButton
+                android:id="@+id/btn_camera"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@android:drawable/ic_menu_camera"
+                app:tint="?attr/colorOnSurface"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_marginStart="8dp"/>
+
+            <ImageButton
+                android:id="@+id/btn_mic"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@android:drawable/ic_btn_speak_now"
+                app:tint="#FFFFFF"
+                android:background="@drawable/bg_circle_green"
+                android:layout_marginStart="8dp"/>
+        </LinearLayout>
+
+        <!-- LAYER 2: SLIDING (Muncul saat Hold) -->
+        <LinearLayout
+            android:id="@+id/layout_input_sliding"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="16dp"
+            android:visibility="gone"
+            android:background="?attr/colorSurfaceVariant">
+
+            <View
+                android:id="@+id/dot_recording"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:background="@drawable/bg_circle_red"
+                android:layout_marginEnd="8dp"/>
+
+            <TextView
+                android:id="@+id/tv_timer_sliding"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0:00"
+                android:textColor="?attr/colorOnSurface"
+                android:textStyle="bold"
+                android:layout_marginEnd="16dp"/>
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="&lt; Geser ke kiri untuk batal"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:gravity="center"/>
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@android:drawable/ic_btn_speak_now"
+                app:tint="#D32F2F"/>
+        </LinearLayout>
+
+        <!-- LAYER 3: LOCKED (Panel Rekaman Penuh) -->
+        <LinearLayout
+            android:id="@+id/layout_input_locked"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:background="?attr/colorSurface"
+            android:padding="8dp"
+            android:clipChildren="false">
+
+            <!-- Baris Atas: Timer, Waveform, Play Preview, View Once -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="8dp">
+
+                <View
+                    android:id="@+id/dot_recording_locked"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:background="@drawable/bg_circle_red"
+                    android:layout_marginEnd="8dp"/>
+
+                <TextView
+                    android:id="@+id/tv_timer_locked"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0:00"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textStyle="bold"
+                    android:layout_marginEnd="12dp"/>
+
+                <ImageView
+                    android:id="@+id/btn_preview_play"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@android:drawable/ic_media_play"
+                    app:tint="#388E3C"
+                    android:visibility="gone"
+                    android:layout_marginEnd="8dp"/>
+
+                <!-- Dotted Waveform View -->
+                <com.example.emergency_blood_donation_app.DottedWaveformView
+                    android:id="@+id/dotted_waveform"
+                    android:layout_width="0dp"
+                    android:layout_height="28dp"
+                    android:layout_weight="1"/>
+
+                <!-- Tombol View Once -->
+                <TextView
+                    android:id="@+id/btn_view_once"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:text="1"
+                    android:gravity="center"
+                    android:textColor="#888888"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_circle_dashed_grey"
+                    android:layout_marginStart="8dp"/>
+            </LinearLayout>
+
+            <!-- Baris Bawah: Delete, Pause Capsule, Send -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:id="@+id/btn_delete_locked"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@android:drawable/ic_menu_delete"
+                    app:tint="#D32F2F"
+                    android:background="?attr/selectableItemBackgroundBorderless"/>
+
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+
+                <!-- Kapsul Pause/Resume -->
+                <LinearLayout
+                    android:id="@+id/btn_pause_resume_capsule"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_capsule_grey"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_pause_resume_icon"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@android:drawable/ic_media_pause"
+                        app:tint="#D32F2F"/>
+
+                    <TextView
+                        android:id="@+id/tv_pause_resume_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Pause"
+                        android:textColor="#D32F2F"
+                        android:textSize="12sp"
+                        android:layout_marginStart="8dp"/>
+                </LinearLayout>
+
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+
+                <ImageView
+                    android:id="@+id/btn_send_locked"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@android:drawable/ic_menu_send"
+                    app:tint="#388E3C"
+                    android:background="?attr/selectableItemBackgroundBorderless"/>
+            </LinearLayout>
+        </LinearLayout>
+
+    </FrameLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

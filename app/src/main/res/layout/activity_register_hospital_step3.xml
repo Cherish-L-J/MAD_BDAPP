@@ -1,97 +1,170 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="24dp">
+    android:background="@color/paper">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Daftar Rumah Sakit (Tahap 3)"
-            android:textSize="24sp"
+            android:text="Legalitas &amp; Data Darah"
+            android:textSize="22sp"
             android:textStyle="bold"
-            android:layout_marginBottom="24dp"/>
+            android:textColor="@color/ink"
+            android:fontFamily="sans-serif-medium"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="20dp"/>
 
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Nomor Izin Operasional (SIO / NIB)" android:textColor="#000000" android:textStyle="bold"/>
-        <EditText android:id="@+id/et_hospital_license_number" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Masukkan Nomor Izin" android:layout_marginBottom="16dp"/>
-
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Foto Surat Izin / NIB" android:textColor="#000000" android:textStyle="bold"/>
-        <Button android:id="@+id/btn_take_license_photo" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ambil Foto Surat Izin" android:layout_marginBottom="16dp"/>
-
-        <ImageView android:id="@+id/iv_license_preview" android:layout_width="match_parent" android:layout_height="200dp" android:background="#E0E0E0" android:scaleType="centerCrop" android:layout_marginBottom="24dp"/>
-
-        <!-- Rata-rata Penggunaan Harian -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Rata-rata Penggunaan Darah Harian (Kantong)"
-            android:textColor="#000000"
-            android:textStyle="bold"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="8dp"/>
-
-        <!-- Input per Golongan Darah (Grid) -->
-        <GridLayout
+        <!-- Kartu legalitas -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:columnCount="2"
-            android:layout_marginBottom="24dp">
+            app:cardCornerRadius="14dp" app:cardElevation="0dp"
+            app:strokeWidth="1dp" app:strokeColor="@color/line"
+            app:cardBackgroundColor="@color/panel" android:layout_marginBottom="12dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="16dp">
 
-            <!-- A+ -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="A+" android:textStyle="bold"/>
-                <EditText android:id="@+id/et_avg_a_plus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Nomor Izin Operasional (SIO / NIB)" android:textSize="11sp"
+                    android:textColor="@color/ink_soft" android:layout_marginBottom="4dp"/>
+                <EditText android:id="@+id/et_hospital_license_number"
+                    android:layout_width="match_parent" android:layout_height="48dp"
+                    android:hint="Masukkan Nomor Izin" android:background="@drawable/bg_field"
+                    android:paddingStart="11dp" android:paddingEnd="11dp"
+                    android:textSize="13sp" android:textColor="@color/ink" android:layout_marginBottom="12dp"/>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Foto Surat Izin / NIB" android:textSize="11sp"
+                    android:textColor="@color/ink_soft" android:layout_marginBottom="8dp"/>
+                <Button android:id="@+id/btn_take_license_photo"
+                    android:layout_width="match_parent" android:layout_height="48dp"
+                    android:text="Ambil Foto Surat Izin"
+                    android:layout_marginBottom="10dp"
+                    style="@style/Widget.App.Button.Secondary"/>
+                <ImageView android:id="@+id/iv_license_preview"
+                    android:layout_width="match_parent" android:layout_height="160dp"
+                    android:background="@drawable/bg_field"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="Preview surat izin"/>
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-            <!-- A- -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="A-" android:textStyle="bold"/>
-                <EditText android:id="@+id/et_avg_a_minus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
+        <!-- Kartu rata-rata penggunaan darah -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="14dp" app:cardElevation="0dp"
+            app:strokeWidth="1dp" app:strokeColor="@color/line"
+            app:cardBackgroundColor="@color/panel" android:layout_marginBottom="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="16dp">
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="RATA-RATA PENGGUNAAN DARAH HARIAN (KANTONG)"
+                    android:textSize="11sp" android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/ink_soft" android:letterSpacing="0.02"
+                    android:layout_marginBottom="12dp"/>
+
+                <GridLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:columnCount="2">
+
+                    <LinearLayout android:layout_width="0dp" android:layout_height="48dp"
+                        android:layout_columnWeight="1" android:orientation="horizontal"
+                        android:gravity="center_vertical" android:padding="4dp">
+                        <TextView android:layout_width="40dp" android:layout_height="wrap_content"
+                            android:text="A+" android:textStyle="bold" android:textColor="@color/urgent"/>
+                        <EditText android:id="@+id/et_avg_a_plus" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:inputType="number" android:hint="0"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="8dp" android:textSize="13sp" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="48dp"
+                        android:layout_columnWeight="1" android:orientation="horizontal"
+                        android:gravity="center_vertical" android:padding="4dp">
+                        <TextView android:layout_width="40dp" android:layout_height="wrap_content"
+                            android:text="A−" android:textStyle="bold" android:textColor="@color/urgent"/>
+                        <EditText android:id="@+id/et_avg_a_minus" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:inputType="number" android:hint="0"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="8dp" android:textSize="13sp" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="48dp"
+                        android:layout_columnWeight="1" android:orientation="horizontal"
+                        android:gravity="center_vertical" android:padding="4dp">
+                        <TextView android:layout_width="40dp" android:layout_height="wrap_content"
+                            android:text="B+" android:textStyle="bold" android:textColor="@color/urgent"/>
+                        <EditText android:id="@+id/et_avg_b_plus" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:inputType="number" android:hint="0"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="8dp" android:textSize="13sp" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="48dp"
+                        android:layout_columnWeight="1" android:orientation="horizontal"
+                        android:gravity="center_vertical" android:padding="4dp">
+                        <TextView android:layout_width="40dp" android:layout_height="wrap_content"
+                            android:text="B−" android:textStyle="bold" android:textColor="@color/urgent"/>
+                        <EditText android:id="@+id/et_avg_b_minus" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:inputType="number" android:hint="0"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="8dp" android:textSize="13sp" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="48dp"
+                        android:layout_columnWeight="1" android:orientation="horizontal"
+                        android:gravity="center_vertical" android:padding="4dp">
+                        <TextView android:layout_width="40dp" android:layout_height="wrap_content"
+                            android:text="AB+" android:textStyle="bold" android:textColor="@color/urgent"/>
+                        <EditText android:id="@+id/et_avg_ab_plus" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:inputType="number" android:hint="0"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="8dp" android:textSize="13sp" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="48dp"
+                        android:layout_columnWeight="1" android:orientation="horizontal"
+                        android:gravity="center_vertical" android:padding="4dp">
+                        <TextView android:layout_width="40dp" android:layout_height="wrap_content"
+                            android:text="AB−" android:textStyle="bold" android:textColor="@color/urgent"/>
+                        <EditText android:id="@+id/et_avg_ab_minus" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:inputType="number" android:hint="0"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="8dp" android:textSize="13sp" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="48dp"
+                        android:layout_columnWeight="1" android:orientation="horizontal"
+                        android:gravity="center_vertical" android:padding="4dp">
+                        <TextView android:layout_width="40dp" android:layout_height="wrap_content"
+                            android:text="O+" android:textStyle="bold" android:textColor="@color/urgent"/>
+                        <EditText android:id="@+id/et_avg_o_plus" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:inputType="number" android:hint="0"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="8dp" android:textSize="13sp" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="48dp"
+                        android:layout_columnWeight="1" android:orientation="horizontal"
+                        android:gravity="center_vertical" android:padding="4dp">
+                        <TextView android:layout_width="40dp" android:layout_height="wrap_content"
+                            android:text="O−" android:textStyle="bold" android:textColor="@color/urgent"/>
+                        <EditText android:id="@+id/et_avg_o_minus" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:inputType="number" android:hint="0"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="8dp" android:textSize="13sp" android:textColor="@color/ink"/>
+                    </LinearLayout>
+                </GridLayout>
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-            <!-- B+ -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="B+" android:textStyle="bold"/>
-                <EditText android:id="@+id/et_avg_b_plus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
-            </LinearLayout>
-
-            <!-- B- -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="B-" android:textStyle="bold"/>
-                <EditText android:id="@+id/et_avg_b_minus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
-            </LinearLayout>
-
-            <!-- AB+ -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="AB+" android:textStyle="bold"/>
-                <EditText android:id="@+id/et_avg_ab_plus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
-            </LinearLayout>
-
-            <!-- AB- -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="AB-" android:textStyle="bold"/>
-                <EditText android:id="@+id/et_avg_ab_minus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
-            </LinearLayout>
-
-            <!-- O+ -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="O+" android:textStyle="bold"/>
-                <EditText android:id="@+id/et_avg_o_plus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
-            </LinearLayout>
-
-            <!-- O- -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <TextView android:layout_width="40dp" android:layout_height="wrap_content" android:text="O-" android:textStyle="bold"/>
-                <EditText android:id="@+id/et_avg_o_minus" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:hint="0"/>
-            </LinearLayout>
-        </GridLayout>
-
-        <Button android:id="@+id/btn_finish_hospital_registration" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Selesaikan Pendaftaran" android:backgroundTint="#388E3C" android:textColor="#FFFFFF"/>
+        <Button android:id="@+id/btn_finish_hospital_registration"
+            android:layout_width="match_parent" android:layout_height="48dp"
+            android:text="Selesaikan Pendaftaran"
+            android:layout_marginBottom="24dp"
+            style="@style/Widget.App.Button.Ok"/>
 
     </LinearLayout>
 </ScrollView>

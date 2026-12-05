@@ -28,6 +28,10 @@ public class HistoryActivity extends AppCompatActivity {
 
         historyContainer = findViewById(R.id.history_container);
 
+        // Tombol kembali
+        android.widget.ImageView btnBack = findViewById(R.id.btn_history_back);
+        if (btnBack != null) btnBack.setOnClickListener(v -> finish());
+
         dbRef = FirebaseDatabase.getInstance(
                 "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference();

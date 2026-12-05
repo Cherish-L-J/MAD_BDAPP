@@ -38,6 +38,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvWelcome, tvSubInfo, tvTotalDonation, tvLastDonation, tvEligibilityStatus;
     private LinearLayout requestListContainer;
     private LinearLayout normalRequestContainer;
+    private LinearLayout ongoingContainer;
+    private LinearLayout ongoingSection;
 
     // ===== GPS =====
     private String currentName = null;
@@ -88,8 +90,10 @@ public class MainActivity extends AppCompatActivity {
         tvTotalDonation = findViewById(R.id.tv_total_donation);
         tvLastDonation = findViewById(R.id.tv_last_donation);
         tvEligibilityStatus = findViewById(R.id.tv_eligibility_status);
-        requestListContainer = findViewById(R.id.emergency_request_container);
+        requestListContainer   = findViewById(R.id.emergency_request_container);
         normalRequestContainer = findViewById(R.id.non_emergency_request_container);
+        ongoingContainer       = findViewById(R.id.ongoing_container);
+        ongoingSection         = findViewById(R.id.ongoing_section);
 
         // ===== DEMO MODE =====
         if (DemoSessionManager.isDemoMode()) {
@@ -152,6 +156,7 @@ public class MainActivity extends AppCompatActivity {
                         tvLastDonation.setText(lastDonation != null && !lastDonation.isEmpty() ? lastDonation : "-");
                         tvEligibilityStatus.setText("Layak donor");
 
+                        loadOngoingDonations(userId);
                         loadEmergencyRequests();
                     } else {
                         startActivity(new Intent(MainActivity.this, HospitalHomeActivity.class));
@@ -297,7 +302,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshLocation() {
-        if (currentBloodType == null) return;                 // profil belum selesai dimuat
+        if (currentBloodType == null) return;
         if (isFinishing() || isDestroyed()) return;
 
         if (!LocationHelper.hasPermission(this)) {
@@ -305,7 +310,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // GPS dimatikan: beri jalan pintas ke pengaturan
         if (!LocationHelper.isLocationEnabled(this)) {
             setSubInfo("GPS nonaktif — ketuk untuk aktifkan", false);
             tvSubInfo.setOnClickListener(v -> openLocationSettings());
@@ -317,7 +321,6 @@ public class MainActivity extends AppCompatActivity {
         locationRequestInFlight = true;
         setSubInfo("Mencari lokasi...", false);
 
-        // Pelacakan REAL-TIME: teks lokasi ikut berubah saat pengguna bergerak
         homeLocationTracker = LocationHelper.watch(this, new LocationHelper.LiveListener() {
             @Override
             public void onLocation(double lat, double lng, String label, long timeMs, float accuracyM) {
@@ -331,7 +334,6 @@ public class MainActivity extends AppCompatActivity {
                         : LocationHelper.formatCoordinates(lat, lng);
                 setSubInfo(shown, false);
 
-                // Simpan posisi pendonor supaya peta rumah sakit bisa menampilkannya
                 publishDonorLocation(lat, lng);
             }
 
@@ -376,6 +378,7 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             // Gagal menyimpan posisi tidak boleh mengganggu tampilan utama
         }
+
     }
 
     private void loadDemoEmergencyRequests() {
@@ -446,13 +449,22 @@ public class MainActivity extends AppCompatActivity {
                     Long ts = child.child("timestamp").getValue(Long.class);
                     req.timestamp = (ts != null) ? ts : 0;
 
-                    // Urgency ditentukan dari data nyata, bukan hardcode
-                    if (req.bagsNeeded >= 3) {
-                        req.urgencyLevel = 1; // Tinggi
-                        req.isEmergency  = true;
+                    // Urgency: gunakan field urgencyLevel dari Firebase jika ada,
+                    // fallback ke bagsNeeded >= 3 untuk request lama
+                    req.urgencyLabel = child.child("urgencyLabel").getValue(String.class);
+                    Long urgLvl = child.child("urgencyLevel").getValue(Long.class);
+                    if (urgLvl != null) {
+                        req.urgencyLevel = urgLvl.intValue();
+                        req.isEmergency  = (urgLvl <= 2); // HIGH=1, MID=2 → darurat; LOW=3 → biasa
                     } else {
-                        req.urgencyLevel = 2; // Biasa
-                        req.isEmergency  = false;
+                        // request lama tanpa field urgencyLevel
+                        if (req.bagsNeeded >= 3) {
+                            req.urgencyLevel = 1;
+                            req.isEmergency  = true;
+                        } else {
+                            req.urgencyLevel = 3;
+                            req.isEmergency  = false;
+                        }
                     }
 
                     requestList.add(req);
@@ -523,29 +535,42 @@ public class MainActivity extends AppCompatActivity {
         com.google.android.material.card.MaterialCardView card =
                 view.findViewById(R.id.card_request);
 
-        // Bug 2 fix: gunakan resource color agar dark mode berfungsi
-        int colorUrgent  = getResources().getColor(R.color.urgent, getTheme());
-        int colorUrgentSoft = getResources().getColor(R.color.urgent_soft, getTheme());
-        int colorChain   = getResources().getColor(R.color.chain, getTheme());
-        int colorChainSoft  = getResources().getColor(R.color.chain_soft, getTheme());
-        int colorWhite   = getResources().getColor(android.R.color.white, getTheme());
+        // Gunakan resource color agar dark mode berfungsi sesuai tingkat urgensi
+        int colorUrgent       = getResources().getColor(R.color.urgent,        getTheme());
+        int colorUrgentSoft   = getResources().getColor(R.color.urgent_soft,   getTheme());
+        int colorAmber        = getResources().getColor(R.color.amber,         getTheme());
+        int colorAmberSoft    = getResources().getColor(R.color.amber_soft,    getTheme());
+        int colorVerified     = getResources().getColor(R.color.verified,      getTheme());
+        int colorVerifiedSoft = getResources().getColor(R.color.verified_soft, getTheme());
+        int colorWhite        = getResources().getColor(android.R.color.white, getTheme());
 
-        if (req.bagsNeeded >= 3) {
-            tvPriority.setText("SANGAT MENDESAK");
-            tvPriority.setBackgroundColor(colorUrgentSoft);
-            tvPriority.setTextColor(colorUrgent);
-            card.setCardBackgroundColor(colorUrgentSoft);
-            btnAccept.setBackgroundColor(colorUrgent);
-            btnAccept.setTextColor(colorWhite);
+        final String badgeText;
+        final int accentColor;
+        final int softColor;
+        if (req.urgencyLevel == 1) {
+            badgeText   = (req.urgencyLabel != null && !req.urgencyLabel.isEmpty())
+                    ? "● " + req.urgencyLabel : "● SANGAT URGENT";
+            accentColor = colorUrgent;
+            softColor   = colorUrgentSoft;
+        } else if (req.urgencyLevel == 2) {
+            badgeText   = (req.urgencyLabel != null && !req.urgencyLabel.isEmpty())
+                    ? "● " + req.urgencyLabel : "● URGENT BIASA";
+            accentColor = colorAmber;
+            softColor   = colorAmberSoft;
         } else {
-            tvPriority.setText("PERMINTAAN BIASA");
-            tvPriority.setBackgroundColor(colorChainSoft);
-            tvPriority.setTextColor(colorChain);
-            card.setCardBackgroundColor(colorChainSoft);
-            btnAccept.setBackgroundColor(colorChain);
-            btnAccept.setTextColor(colorWhite);
+            badgeText   = (req.urgencyLabel != null && !req.urgencyLabel.isEmpty())
+                    ? "● " + req.urgencyLabel : "● KEBUTUHAN DARAH BIASA";
+            accentColor = colorVerified;
+            softColor   = colorVerifiedSoft;
         }
 
+        tvPriority.setText(badgeText);
+        tvPriority.setBackgroundColor(softColor);
+        tvPriority.setTextColor(accentColor);
+        if (tvTimer != null) tvTimer.setTextColor(accentColor);
+        card.setCardBackgroundColor(softColor);
+        btnAccept.setBackgroundColor(accentColor);
+        btnAccept.setTextColor(colorWhite);
         tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");
         tvHospital.setText(req.hospitalName);
 
@@ -570,6 +595,8 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra(RequestDetailActivity.EXTRA_MESSAGE,       req.message);
             intent.putExtra(RequestDetailActivity.EXTRA_TIMESTAMP,     req.timestamp);
             intent.putExtra(RequestDetailActivity.EXTRA_BAGS_URGENT,   req.isEmergency);
+            intent.putExtra(RequestDetailActivity.EXTRA_URGENCY_LEVEL, req.urgencyLevel);
+            intent.putExtra(RequestDetailActivity.EXTRA_URGENCY_LABEL, req.urgencyLabel);
             intent.putExtra(RequestDetailActivity.EXTRA_REQUEST_ID,    req.id);
             startActivity(intent);
         });
@@ -578,7 +605,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static class RequestData {
-        String id, bloodType, message, status, hospitalName;
+        String id, bloodType, message, status, hospitalName, urgencyLabel;
         long bagsNeeded;
         long timestamp;
         boolean isEmergency;

@@ -47,11 +47,15 @@
         <activity android:name=".ProfileDetailsActivity" />
         <activity android:name=".HistoryActivity" />
         <activity android:name=".HospitalHomeActivity" />
+        <activity android:name=".DonorApplicantsActivity" />
+        <activity android:name=".CheckupInputActivity" />
+        <activity android:name=".WaitingApprovalActivity" />
         <activity android:name=".CheckupActivity" />
         <activity android:name=".ScanDonorActivity" />
         <activity android:name=".RequestDetailActivity" />
         <activity android:name=".RegisterHospitalActivity" />
         <activity android:name=".RegisterHospitalStep2Activity" />
         <activity android:name=".RegisterHospitalStep3Activity" />
+        <activity android:name=".CheckinActivity" />
     </application> <!-- PENUTUP APPLICATION -->
 </manifest>

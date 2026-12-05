@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_hospital_request"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
     app:cardCornerRadius="12dp"
     app:cardElevation="4dp"
-    app:cardBackgroundColor="#B71C1C"> <!-- Latar merah gelap -->
+    app:cardBackgroundColor="#B71C1C">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,7 +15,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Header: Judul Darurat & Status -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -23,11 +23,12 @@
             android:layout_marginBottom="8dp">
 
             <TextView
+                android:id="@+id/tv_req_urgency_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Emergency Broadcast!"
-                android:textSize="18sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="#FFFFFF"/>
 
@@ -39,12 +40,11 @@
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="#B71C1C"
-                android:background="@color/panel"
+                android:background="#FFFFFF"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"/>
         </LinearLayout>
 
-        <!-- ID Broadcast -->
         <TextView
             android:id="@+id/tv_req_id"
             android:layout_width="wrap_content"
@@ -54,7 +54,6 @@
             android:textColor="#FFCDD2"
             android:layout_marginBottom="8dp"/>
 
-        <!-- Kebutuhan Darah -->
         <TextView
             android:id="@+id/tv_req_blood"
             android:layout_width="wrap_content"
@@ -65,7 +64,6 @@
             android:textColor="#FFFFFF"
             android:layout_marginBottom="16dp"/>
 
-        <!-- Tombol Lihat Detail -->
         <Button
             android:id="@+id/btn_req_action"
             android:layout_width="match_parent"

@@ -77,14 +77,15 @@
                     android:paddingBottom="3dp"/>
             </LinearLayout>
 
-            <!-- Kartu selamat datang -->
+            <!-- Kartu status proses donor -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_checkup_banner"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp"
-                app:cardBackgroundColor="@color/verified_soft"
+                app:cardBackgroundColor="@color/amber_soft"
                 android:layout_marginBottom="12dp">
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -94,22 +95,25 @@
                     android:padding="20dp">
 
                     <TextView
+                        android:id="@+id/tv_checkup_icon"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:gravity="center"
-                        android:text="✓"
+                        android:text="🩺"
                         android:textSize="22sp"
                         android:textColor="@color/white"
                         android:background="@drawable/bg_cert_seal"
                         android:layout_marginBottom="10dp"/>
 
                     <TextView
+                        android:id="@+id/tv_checkup_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Kamu Sudah Tiba!"
                         android:textSize="17sp"
                         android:textStyle="bold"
                         android:textColor="@color/ink"
+                        android:gravity="center"
                         android:layout_marginBottom="4dp"/>
 
                     <TextView
@@ -119,7 +123,18 @@
                         android:text="Dikonfirmasi pukul 00:00"
                         android:textSize="12sp"
                         android:fontFamily="monospace"
-                        android:textColor="@color/ink_soft"/>
+                        android:textColor="@color/ink_soft"
+                        android:layout_marginBottom="6dp"/>
+
+                    <TextView
+                        android:id="@+id/tv_checkup_desc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Menunggu verifikasi hasil checkup kesehatan dari pihak rumah sakit."
+                        android:textSize="12sp"
+                        android:textColor="@color/ink_soft"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.35"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -267,13 +282,32 @@
                 android:lineSpacingMultiplier="1.4"
                 android:layout_marginBottom="16dp"/>
 
+            <!-- Tombol Scan QR RS (tampil saat status sedang mendonorkan darah) -->
+            <Button
+                android:id="@+id/btn_checkup_scan_hospital"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="📷 Scan QR Rumah Sakit (Selesai Donor)"
+                android:visibility="gone"
+                android:layout_marginBottom="8dp"
+                style="@style/Widget.App.Button.Ok"/>
+
+            <!-- Tombol Chat RS (percakapan tetap aktif) -->
+            <Button
+                android:id="@+id/btn_checkup_chat"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="💬 Chat Rumah Sakit"
+                android:layout_marginBottom="8dp"
+                style="@style/Widget.App.Button.Secondary"/>
+
             <!-- Tombol kembali ke beranda -->
             <Button
                 android:id="@+id/btn_checkup_home"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="Kembali ke Beranda"
-                style="@style/Widget.App.Button.Secondary"/>
+                style="@style/Widget.App.Button.Ghost"/>
 
         </LinearLayout>
     </ScrollView>
