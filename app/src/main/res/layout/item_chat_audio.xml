@@ -7,12 +7,11 @@
     android:padding="4dp">
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="265dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:background="@drawable/bubble_me"
-        android:padding="8dp"
-        android:minWidth="200dp">
+        android:padding="8dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -20,24 +19,26 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <!-- Tombol Play -->
             <ImageView
                 android:id="@+id/iv_play_audio"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:src="@android:drawable/ic_media_play"
                 app:tint="#FFFFFF"
                 android:layout_marginEnd="8dp"/>
 
-            <!-- Waveform Titik-titik -->
-            <LinearLayout
-                android:id="@+id/layout_waveform_audio"
+            <com.example.emergency_blood_donation_app.DottedWaveformView
+                android:id="@+id/dotted_waveform_bubble"
                 android:layout_width="0dp"
-                android:layout_height="24dp"
-                android:layout_weight="1"
-                android:orientation="horizontal"
-                android:gravity="center_vertical" />
+                android:layout_height="28dp"
+                android:layout_weight="1"/>
 
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@android:drawable/ic_btn_speak_now"
+                app:tint="#FFFFFF"
+                android:layout_marginStart="8dp"/>
         </LinearLayout>
 
         <LinearLayout
@@ -47,7 +48,6 @@
             android:gravity="end"
             android:layout_marginTop="4dp">
 
-            <!-- Durasi -->
             <TextView
                 android:id="@+id/tv_audio_duration"
                 android:layout_width="wrap_content"
@@ -57,14 +57,22 @@
                 android:textSize="10sp"
                 android:layout_marginEnd="8dp"/>
 
-            <!-- Timestamp -->
             <TextView
                 android:id="@+id/tv_audio_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="16:15"
                 android:textColor="#E0E0E0"
-                android:textSize="10sp"/>
+                android:textSize="10sp"
+                android:layout_marginEnd="4dp"/>
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:src="@drawable/ic_check_double"
+                app:tint="#53BDEB"
+                android:background="@null"/>
         </LinearLayout>
+
     </LinearLayout>
 </LinearLayout>

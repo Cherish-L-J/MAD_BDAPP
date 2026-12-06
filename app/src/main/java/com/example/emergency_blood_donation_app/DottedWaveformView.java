@@ -10,13 +10,13 @@ import android.view.View;
 
 public class DottedWaveformView extends View {
 
-    private float[] amplitudes = new float[40]; // Array untuk menyimpan tinggi batang
+    private float[] amplitudes = new float[36];
     private Paint paint;
-    private float progress = 0f; // Progres pemutaran (0.0 - 1.0)
-    private boolean isPlayingPreview = false;
+    private float progress = 0f;
+    private boolean isPlaybackMode = false;
 
-    private int activeColor = Color.parseColor("#388E3C"); // Hijau
-    private int inactiveColor = Color.parseColor("#BDBDBD"); // Abu-abu
+    private int activeColor = Color.parseColor("#388E3C");
+    private int inactiveColor = Color.parseColor("#BDBDBD");
 
     public DottedWaveformView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -24,14 +24,27 @@ public class DottedWaveformView extends View {
     }
 
     private void init() {
-        paint = new Paint();
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeWidth(6f); // Lebar batang (3dp kira-kira)
+        paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        resetWaveform();
+    }
 
-        // Inisialisasi tinggi default
-        for (int i = 0; i < amplitudes.length; i++) {
-            amplitudes[i] = 0.1f;
+    public void setBubbleColors() {
+        this.activeColor = Color.parseColor("#FFFFFF");
+        this.inactiveColor = Color.parseColor("#80FFFFFF");
+        this.isPlaybackMode = true;
+        this.progress = 0f;
+        invalidate();
+    }
+
+    public void setAmplitudes(float[] data) {
+        if (data != null && data.length == amplitudes.length) {
+            System.arraycopy(data, 0, amplitudes, 0, amplitudes.length);
+            invalidate();
         }
+    }
+
+    public float[] getAmplitudes() {
+        return amplitudes.clone();
     }
 
     @Override
@@ -39,59 +52,62 @@ public class DottedWaveformView extends View {
         super.onDraw(canvas);
         int width = getWidth();
         int height = getHeight();
+        if (width == 0 || height == 0) return;
 
         float spacing = (float) width / amplitudes.length;
         float centerY = height / 2f;
+        float barWidth = Math.max(4f, spacing * 0.45f);
 
         for (int i = 0; i < amplitudes.length; i++) {
-            float x = i * spacing + (spacing / 2);
+            float x = i * spacing + (spacing / 2f);
 
-            // Tentukan warna berdasarkan progress pemutaran
-            if (isPlayingPreview) {
-                if ((float) i / amplitudes.length <= progress) {
-                    paint.setColor(activeColor);
-                } else {
-                    paint.setColor(inactiveColor);
-                }
+            if (isPlaybackMode) {
+                float itemPos = (float) i / amplitudes.length;
+                paint.setColor(itemPos <= progress && progress > 0f ? activeColor : inactiveColor);
             } else {
                 paint.setColor(activeColor);
             }
 
-            float amp = amplitudes[i];
-            float barHeight = amp * height;
+            float amp = Math.max(0.16f, Math.min(1.0f, amplitudes[i]));
+            float barHeight = amp * (height * 0.85f);
 
-            // Gambar batang vertikal (membulat di ujung)
             float top = centerY - (barHeight / 2f);
             float bottom = centerY + (barHeight / 2f);
 
-            // Gunakan drawRoundRect agar ujungnya membulat
-            RectF rect = new RectF(x - 3f, top, x + 3f, bottom);
-            canvas.drawRoundRect(rect, 3f, 3f, paint);
+            RectF rect = new RectF(x - (barWidth / 2f), top, x + (barWidth / 2f), bottom);
+            canvas.drawRoundRect(rect, barWidth / 2f, barWidth / 2f, paint);
         }
     }
 
-    // Fungsi untuk menambahkan amplitudo baru (saat merekam)
-    public void addAmplitude(float amp) {
-        // Geser array ke kiri
+    public void addAmplitude(float amplitude) {
         System.arraycopy(amplitudes, 1, amplitudes, 0, amplitudes.length - 1);
-        // Masukkan nilai baru di kanan (batasi minimal 0.1 agar tetap terlihat)
-        amplitudes[amplitudes.length - 1] = Math.max(amp, 0.1f);
+
+        // Sensitivitas tinggi agar suara pelan atau mikrofon emulator tetap terbaca dinamis
+        float base = (float) Math.pow(amplitude / 4500.0, 0.6);
+        float norm = Math.min(1.0f, Math.max(0.18f, base));
+        amplitudes[amplitudes.length - 1] = norm;
+
         invalidate();
     }
 
-    // Fungsi untuk update progress (saat play preview)
     public void setProgress(float progress) {
-        this.progress = progress;
-        this.isPlayingPreview = true;
+        this.progress = Math.max(0f, Math.min(1f, progress));
+        this.isPlaybackMode = true;
+        invalidate();
+    }
+
+    public void resetPlayback() {
+        this.progress = 0f;
+        this.isPlaybackMode = true;
         invalidate();
     }
 
     public void resetWaveform() {
         for (int i = 0; i < amplitudes.length; i++) {
-            amplitudes[i] = 0.1f;
+            amplitudes[i] = 0.16f;
         }
         progress = 0f;
-        isPlayingPreview = false;
+        isPlaybackMode = false;
         invalidate();
     }
 }

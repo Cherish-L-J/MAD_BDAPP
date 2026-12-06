@@ -54,7 +54,240 @@
             android:orientation="vertical" />
     </ScrollView>
 
-    <!-- CONTAINER INPUT BAWAH (3 LAPISAN) -->
+    <!-- PANEL POPUP LAMPIRAN (+) -->
+    <FrameLayout
+        android:id="@+id/attachment_menu_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:elevation="12dp"
+        app:layout_constraintBottom_toTopOf="@id/input_container">
+
+        <include layout="@layout/dialog_attachment_menu" />
+    </FrameLayout>
+    <!-- OVERLAY FULLSCREEN INSTANT VIDEO MESSAGE (ALA WHATSAPP) -->
+    <FrameLayout
+        android:id="@+id/overlay_video_recording"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#CC000000"
+        android:elevation="20dp"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true">
+
+        <!-- Tombol Close X kiri atas (muncul saat Locked) -->
+        <ImageView
+            android:id="@+id/btn_video_close_locked"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="48dp"
+            android:padding="6dp"
+            android:src="@android:drawable/ic_menu_close_clear_cancel"
+            app:tint="#FFFFFF"
+            android:visibility="gone"/>
+
+        <!-- Bagian Tengah: Timer Merah + Lingkaran Kamera Besar -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <!-- Pill Timer Merah -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
+                android:background="@drawable/bg_capsule_white"
+                android:backgroundTint="#E53935"
+                android:layout_marginBottom="16dp">
+
+                <View
+                    android:id="@+id/dot_video_rec"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_circle_green"
+                    android:backgroundTint="#FFFFFF"
+                    android:layout_marginEnd="6dp"/>
+
+                <TextView
+                    android:id="@+id/tv_video_timer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0:00"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    android:textSize="13sp"/>
+            </LinearLayout>
+
+            <!-- Lingkaran Kamera Pratinjau 260dp -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="260dp"
+                android:layout_height="260dp"
+                app:cardCornerRadius="130dp"
+                app:cardElevation="10dp"
+                app:cardBackgroundColor="#111111">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <androidx.camera.view.PreviewView
+                        android:id="@+id/camera_preview_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        app:scaleType="fillCenter" />
+
+                    <com.example.emergency_blood_donation_app.CircularVideoProgressView
+                        android:id="@+id/video_record_progress"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </FrameLayout>
+            </androidx.cardview.widget.CardView>
+        </LinearLayout>
+
+        <!-- Kapsul Gembok Video (Kanan Bawah saat Holding) -->
+        <LinearLayout
+            android:id="@+id/video_lock_capsule"
+            android:layout_width="44dp"
+            android:layout_height="76dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="56dp"
+            android:layout_marginBottom="105dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="@drawable/bg_capsule_white"
+            android:paddingVertical="10dp"
+            android:elevation="8dp">
+
+            <ImageView
+                android:id="@+id/iv_video_lock_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@android:drawable/ic_lock_idle_lock"
+                app:tint="#444444"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="︿"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:textColor="#666666"
+                android:layout_marginTop="4dp"/>
+        </LinearLayout>
+
+        <!-- Bar Bawah Video Mode HOLDING (Flip Camera + Slide to cancel) -->
+        <LinearLayout
+            android:id="@+id/layout_video_bottom_holding"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_gravity="bottom"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:layout_marginBottom="8dp">
+
+            <ImageButton
+                android:id="@+id/btn_video_flip_holding"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:src="@android:drawable/ic_popup_sync"
+                app:tint="#FFFFFF"
+                android:background="#4DFFFFFF"/>
+
+            <TextView
+                android:id="@+id/tv_video_slide_cancel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="&lt; Slide to cancel"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:gravity="center"
+                android:layout_marginEnd="42dp"/>
+        </LinearLayout>
+
+        <!-- Bar Bawah Video Mode LOCKED (Hapus, Pause/Resume, Flip, Kirim) -->
+        <LinearLayout
+            android:id="@+id/layout_video_bottom_locked"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_gravity="bottom"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/btn_video_delete_locked"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:src="@android:drawable/ic_menu_delete"
+                app:tint="#FFFFFF"
+                android:background="?attr/selectableItemBackgroundBorderless"/>
+
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+
+            <LinearLayout
+                android:id="@+id/btn_video_pause_resume"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:paddingHorizontal="18dp"
+                android:background="@drawable/bg_capsule_white"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/iv_video_pause_icon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@android:drawable/ic_media_pause"
+                    app:tint="#D32F2F"/>
+
+                <TextView
+                    android:id="@+id/tv_video_pause_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pause"
+                    android:textColor="#D32F2F"
+                    android:textStyle="bold"
+                    android:textSize="13sp"
+                    android:layout_marginStart="8dp"/>
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btn_video_flip_locked"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="12dp"
+                android:src="@android:drawable/ic_popup_sync"
+                app:tint="#FFFFFF"
+                android:background="?attr/selectableItemBackgroundBorderless"/>
+
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+
+            <ImageButton
+                android:id="@+id/btn_video_send_locked"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@android:drawable/ic_menu_send"
+                app:tint="#FFFFFF"
+                android:background="@drawable/bg_circle_green"/>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- CONTAINER INPUT BAWAH -->
     <FrameLayout
         android:id="@+id/input_container"
         android:layout_width="match_parent"
@@ -97,12 +330,12 @@
 
             <ImageButton
                 android:id="@+id/btn_camera"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:src="@android:drawable/ic_menu_camera"
                 app:tint="?attr/colorOnSurface"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:layout_marginStart="8dp"/>
+                android:layout_marginStart="6dp"/>
 
             <ImageButton
                 android:id="@+id/btn_mic"
@@ -111,19 +344,29 @@
                 android:src="@android:drawable/ic_btn_speak_now"
                 app:tint="#FFFFFF"
                 android:background="@drawable/bg_circle_green"
-                android:layout_marginStart="8dp"/>
+                android:layout_marginStart="6dp"/>
         </LinearLayout>
 
-        <!-- LAYER 2: SLIDING (Muncul saat Hold) -->
+        <!-- LAYER 2: SLIDING AUDIO -->
         <LinearLayout
             android:id="@+id/layout_input_sliding"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="64dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingHorizontal="16dp"
             android:visibility="gone"
+            android:clipChildren="false"
             android:background="?attr/colorSurfaceVariant">
+
+            <ImageView
+                android:id="@+id/iv_sliding_trash"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@android:drawable/ic_menu_delete"
+                app:tint="#D32F2F"
+                android:visibility="gone"
+                android:layout_marginEnd="8dp"/>
 
             <View
                 android:id="@+id/dot_recording"
@@ -139,24 +382,20 @@
                 android:text="0:00"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold"
-                android:layout_marginEnd="16dp"/>
+                android:layout_marginEnd="12dp"/>
 
             <TextView
+                android:id="@+id/tv_slide_cancel_hint"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="&lt; Geser ke kiri untuk batal"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:gravity="center"/>
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@android:drawable/ic_btn_speak_now"
-                app:tint="#D32F2F"/>
+                android:gravity="center"
+                android:layout_marginEnd="64dp"/>
         </LinearLayout>
 
-        <!-- LAYER 3: LOCKED (Panel Rekaman Penuh) -->
+        <!-- LAYER 3: LOCKED AUDIO -->
         <LinearLayout
             android:id="@+id/layout_input_locked"
             android:layout_width="match_parent"
@@ -164,16 +403,15 @@
             android:orientation="vertical"
             android:visibility="gone"
             android:background="?attr/colorSurface"
-            android:padding="8dp"
+            android:padding="10dp"
             android:clipChildren="false">
 
-            <!-- Baris Atas: Timer, Waveform, Play Preview, View Once -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginBottom="8dp">
+                android:layout_marginBottom="10dp">
 
                 <View
                     android:id="@+id/dot_recording_locked"
@@ -191,36 +429,14 @@
                     android:textStyle="bold"
                     android:layout_marginEnd="12dp"/>
 
-                <ImageView
-                    android:id="@+id/btn_preview_play"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@android:drawable/ic_media_play"
-                    app:tint="#388E3C"
-                    android:visibility="gone"
-                    android:layout_marginEnd="8dp"/>
-
-                <!-- Dotted Waveform View -->
                 <com.example.emergency_blood_donation_app.DottedWaveformView
                     android:id="@+id/dotted_waveform"
                     android:layout_width="0dp"
                     android:layout_height="28dp"
-                    android:layout_weight="1"/>
-
-                <!-- Tombol View Once -->
-                <TextView
-                    android:id="@+id/btn_view_once"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:text="1"
-                    android:gravity="center"
-                    android:textColor="#888888"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_circle_dashed_grey"
-                    android:layout_marginStart="8dp"/>
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"/>
             </LinearLayout>
 
-            <!-- Baris Bawah: Delete, Pause Capsule, Send -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -231,20 +447,20 @@
                     android:id="@+id/btn_delete_locked"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
+                    android:padding="6dp"
                     android:src="@android:drawable/ic_menu_delete"
                     app:tint="#D32F2F"
                     android:background="?attr/selectableItemBackgroundBorderless"/>
 
                 <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
 
-                <!-- Kapsul Pause/Resume -->
                 <LinearLayout
                     android:id="@+id/btn_pause_resume_capsule"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:orientation="horizontal"
                     android:gravity="center"
-                    android:paddingHorizontal="16dp"
+                    android:paddingHorizontal="18dp"
                     android:background="@drawable/bg_capsule_grey"
                     android:clickable="true"
                     android:focusable="true">
@@ -262,7 +478,8 @@
                         android:layout_height="wrap_content"
                         android:text="Pause"
                         android:textColor="#D32F2F"
-                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textSize="13sp"
                         android:layout_marginStart="8dp"/>
                 </LinearLayout>
 
@@ -270,12 +487,73 @@
 
                 <ImageView
                     android:id="@+id/btn_send_locked"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:padding="10dp"
                     android:src="@android:drawable/ic_menu_send"
-                    app:tint="#388E3C"
-                    android:background="?attr/selectableItemBackgroundBorderless"/>
+                    app:tint="#FFFFFF"
+                    android:background="@drawable/bg_circle_green"/>
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- OVERLAY MELAYANG AUDIO (LINGKARAN MIC & KAPSUL GEMBOK) -->
+        <LinearLayout
+            android:id="@+id/layout_floating_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="4dp"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:visibility="gone"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:id="@+id/lock_capsule_view"
+                android:layout_width="44dp"
+                android:layout_height="76dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="@drawable/bg_capsule_white"
+                android:paddingVertical="10dp"
+                android:elevation="8dp"
+                android:layout_marginBottom="14dp">
+
+                <ImageView
+                    android:id="@+id/iv_lock_icon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@android:drawable/ic_lock_idle_lock"
+                    app:tint="#666666"/>
+
+                <TextView
+                    android:id="@+id/tv_lock_arrow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="︿"
+                    android:textStyle="bold"
+                    android:textSize="14sp"
+                    android:textColor="#888888"
+                    android:layout_marginTop="6dp"/>
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/floating_mic_circle"
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:elevation="10dp"
+                android:background="@drawable/bg_circle_green">
+
+                <ImageView
+                    android:id="@+id/iv_floating_mic"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:src="@android:drawable/ic_btn_speak_now"
+                    app:tint="#FFFFFF"/>
+            </FrameLayout>
         </LinearLayout>
 
     </FrameLayout>
