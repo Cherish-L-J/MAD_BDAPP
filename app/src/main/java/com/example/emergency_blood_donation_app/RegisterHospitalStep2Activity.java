@@ -114,6 +114,10 @@ public class RegisterHospitalStep2Activity extends AppCompatActivity {
             }
 
             // Simpan Alamat ke Firebase
+            if (mAuth.getCurrentUser() == null) {
+                Toast.makeText(this, "Sesi pengguna tidak ditemukan.", Toast.LENGTH_SHORT).show();
+                return;
+            }
             String userId = mAuth.getCurrentUser().getUid();
             Map<String, Object> addressMap = new HashMap<>();
             addressMap.put("addressProvince", autoProvince.getText().toString());

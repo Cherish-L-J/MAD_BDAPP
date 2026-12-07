@@ -133,15 +133,18 @@ public final class DonationFlowHelper {
     public static void decrementOnWayCount(DatabaseReference dbRef, String requestId) {
         if (requestId == null || requestId.isEmpty()) return;
         dbRef.child("emergency_requests").child(requestId).child("donorOnWayCount")
-                .addListenerForSingleValueEvent(new ValueEventListener() {
+                .runTransaction(new Transaction.Handler() {
+                    @NonNull
                     @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        Long cur = snapshot.getValue(Long.class);
+                    public Transaction.Result doTransaction(@NonNull MutableData mutableData) {
+                        Long cur = mutableData.getValue(Long.class);
                         long updated = (cur != null && cur > 0) ? cur - 1 : 0;
-                        dbRef.child("emergency_requests").child(requestId)
-                                .child("donorOnWayCount").setValue(updated);
+                        mutableData.setValue(updated);
+                        return Transaction.success(mutableData);
                     }
-                    @Override public void onCancelled(@NonNull DatabaseError error) {}
+
+                    @Override
+                    public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {}
                 });
     }
 
@@ -160,23 +163,32 @@ public final class DonationFlowHelper {
         long now = System.currentTimeMillis();
         String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now));
 
+        Map<String, Object> rootInfo = new HashMap<>();
+        rootInfo.put("hospitalId", hospitalUid);
+        if (hospitalName != null && !hospitalName.isEmpty()) rootInfo.put("hospitalName", hospitalName);
+        rootInfo.put("donorId", donorUid);
+        if (donorName != null && !donorName.isEmpty()) rootInfo.put("donorName", donorName);
+        if (requestId != null && !requestId.isEmpty()) rootInfo.put("requestId", requestId);
+        chatRef.updateChildren(rootInfo);
+
         Map<String, Object> meta = new HashMap<>();
-        meta.put("hospitalId", hospitalUid);
-        if (hospitalName != null && !hospitalName.isEmpty()) meta.put("hospitalName", hospitalName);
-        meta.put("donorId", donorUid);
-        if (donorName != null && !donorName.isEmpty()) meta.put("donorName", donorName);
-        if (requestId != null && !requestId.isEmpty()) meta.put("requestId", requestId);
-        meta.put("lastMessage", text);
-        meta.put("lastTime", now);
-        chatRef.updateChildren(meta);
+        meta.put("lastMessage",   ChatCrypto.encrypt(text, chatId));  // ← terenkripsi
+        meta.put("lastTimestamp", now);
+        chatRef.child("meta").updateChildren(meta);
+
+        // Enkripsi teks sebelum disimpan ke Firebase
+        String encryptedText = ChatCrypto.encrypt(text, chatId);
 
         Map<String, Object> msg = new HashMap<>();
-        msg.put("senderId", hospitalUid);
-        msg.put("senderRole", "HOSPITAL");
-        msg.put("text", text);
-        msg.put("timestamp", now);
-        msg.put("timeStr", timeStr);
-        chatRef.child("messages").push().setValue(msg);
+        msg.put("senderId",    hospitalUid);
+        msg.put("senderRole",  "HOSPITAL");
+        msg.put("type",        "text");
+        msg.put("text",        encryptedText);  // ← terenkripsi
+        msg.put("timestamp",   now);
+        msg.put("timeStr",     timeStr);
+        msg.put("read",        false);
+        msg.put("edited",      false);
+        chatRef.child("messages").child(String.valueOf(now)).setValue(msg);
     }
 
     /**
@@ -246,20 +258,28 @@ public final class DonationFlowHelper {
             dbRef.child("donorHistory").child(donorUid).push().setValue(historyItem);
 
             dbRef.child("Users").child(donorUid).child("totalDonation")
-                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                    .runTransaction(new Transaction.Handler() {
+                        @NonNull
                         @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            Long curVal = snapshot.getValue(Long.class);
+                        public Transaction.Result doTransaction(@NonNull MutableData mutableData) {
+                            Long curVal = mutableData.getValue(Long.class);
                             long current = curVal != null ? curVal : 0;
-                            dbRef.child("Users").child(donorUid).child("totalDonation")
-                                    .setValue(current + 1);
-                            dbRef.child("Users").child(donorUid).child("lastDonationDate")
-                                    .setValue(today);
-                            if (onComplete != null) onComplete.run();
+                            mutableData.setValue(current + 1);
+                            return Transaction.success(mutableData);
                         }
 
                         @Override
-                        public void onCancelled(@NonNull DatabaseError error) {
+                        public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {
+                            dbRef.child("Users").child(donorUid).child("lastDonationDate")
+                                    .setValue(today);
+
+                            // Bersihkan node checkins dan applicant setelah semua data tercatat,
+                            // agar donor bisa mendaftar ke permintaan baru tanpa blokir.
+                            dbRef.child("checkins").child(donorUid).removeValue();
+                            if (requestId != null && !requestId.isEmpty()) {
+                                dbRef.child("applicants").child(requestId).child(donorUid).removeValue();
+                            }
+
                             if (onComplete != null) onComplete.run();
                         }
                     });

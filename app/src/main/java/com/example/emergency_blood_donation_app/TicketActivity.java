@@ -62,9 +62,7 @@ public class TicketActivity extends AppCompatActivity {
         }
 
         String uid;
-        if (DemoSessionManager.isDemoMode()) {
-            uid = DemoSessionManager.getCurrentUid();
-        } else if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
         } else {
             uid = "UNKNOWN-UID";
@@ -158,8 +156,6 @@ public class TicketActivity extends AppCompatActivity {
     }
 
     private void listenForCheckinConfirmation(String uid) {
-        if (DemoSessionManager.isDemoMode()) return;
-
         DatabaseReference db = FirebaseDatabase.getInstance(DonationFlowHelper.DB_URL).getReference();
         checkinRef = (requestId != null && !requestId.isEmpty())
                 ? db.child("applicants").child(requestId).child(uid)
@@ -205,7 +201,7 @@ public class TicketActivity extends AppCompatActivity {
     }
 
     private void cancelAndGoBack(String uid) {
-        if (DemoSessionManager.isDemoMode() || uid.equals("UNKNOWN-UID")) {
+        if (uid.equals("UNKNOWN-UID")) {
             Toast.makeText(this, "Kehadiran dibatalkan.", Toast.LENGTH_SHORT).show();
             startActivity(new Intent(this, MainActivity.class));
             finish();

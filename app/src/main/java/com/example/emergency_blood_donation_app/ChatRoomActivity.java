@@ -540,12 +540,11 @@ public class ChatRoomActivity extends AppCompatActivity {
             return;
         }
         try {
-            Intent cameraIntent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
+            Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (cameraIntent.resolveActivity(getPackageManager()) != null) {
-                startActivity(cameraIntent);
+                startActivityForResult(cameraIntent, REQUEST_IMAGE_CAPTURE);
             } else {
-                Intent fallback = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                startActivityForResult(fallback, REQUEST_IMAGE_CAPTURE);
+                Toast.makeText(this, "Aplikasi kamera tidak ditemukan", Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
             Toast.makeText(this, "Gagal membuka kamera", Toast.LENGTH_SHORT).show();
@@ -742,8 +741,19 @@ public class ChatRoomActivity extends AppCompatActivity {
         isVideoPaused = false;
     }
 
+    private boolean isMediaTooLargeForUpload(String filePath) {
+        if (filePath == null || filePath.isEmpty()) return false;
+        File f = new File(filePath);
+        if (f.exists() && f.length() > 3_500_000L) {
+            Toast.makeText(this, "Ukuran file melebihi batas 3,5 MB untuk dikirim via chat", Toast.LENGTH_LONG).show();
+            return true;
+        }
+        return false;
+    }
+
     private void addVideoMessage(String filePath, int duration, long timestamp, boolean isMine, boolean saveToStorage) {
         if (saveToStorage) {
+            if (isMediaTooLargeForUpload(filePath)) return;
             ChatItem item = new ChatItem();
             item.type = "video";
             item.isMine = isMine;
@@ -1354,26 +1364,62 @@ public class ChatRoomActivity extends AppCompatActivity {
 
     private void sendTextMessage(String text, boolean isMine) {
         long now = System.currentTimeMillis();
-        renderTextMessage(text, isMine);
+        String msgKey = String.valueOf(now);
 
-        ChatItem item = new ChatItem();
-        item.type = "text";
-        item.text = text;
-        item.isMine = isMine;
-        item.timestamp = now;
-        chatHistory.add(item);
-        saveChatHistory();
+        // Enkripsi teks sebelum disimpan ke Firebase
+        String encrypted = ChatCrypto.encrypt(text, roomId);
+
+        Map<String, Object> msgMap = new HashMap<>();
+        msgMap.put("senderId",  currentUserId);
+        msgMap.put("type",      "text");
+        msgMap.put("text",      encrypted);    // ← tersimpan terenkripsi
+        msgMap.put("timestamp", now);
+        msgMap.put("read",      false);
+        msgMap.put("edited",    false);
+        getChatDatabaseRef().child("messages").child(msgKey).setValue(msgMap);
+
+        Map<String, Object> metaMap = new HashMap<>();
+        metaMap.put("lastMessage",  ChatCrypto.encrypt(text, roomId));  // ← terenkripsi
+        metaMap.put("lastTimestamp", now);
+        getChatDatabaseRef().child("meta").updateChildren(metaMap);
+
+        // Render lokal langsung tanpa menunggu listener (agar responsif)
+        renderTextMessage(text, true, msgKey, false);
     }
 
-    private void renderTextMessage(String text, boolean isMine) {
+    /**
+     * Render satu bubble teks.
+     *
+     * @param text      teks yang sudah didekripsi (siap tampil)
+     * @param isMine    true jika pengirim adalah user aktif
+     * @param msgKey    Firebase message key (timestamp string), dipakai untuk edit/hapus
+     * @param isEdited  true jika pesan sudah pernah diedit
+     */
+    private void renderTextMessage(String text, boolean isMine, String msgKey, boolean isEdited) {
         View view = LayoutInflater.from(this).inflate(R.layout.item_message, messageContainer, false);
         TextView tvMessage = view.findViewById(R.id.tv_message_text);
-        LinearLayout root = view.findViewById(R.id.message_root);
+        TextView tvTime    = view.findViewById(R.id.tv_message_time);
+        TextView tvEdited  = view.findViewById(R.id.tv_message_edited);
+        LinearLayout root   = view.findViewById(R.id.message_root);
         LinearLayout bubble = view.findViewById(R.id.message_bubble);
 
         tvMessage.setText(text);
         tvMessage.setVisibility(View.VISIBLE);
         view.findViewById(R.id.iv_message_image).setVisibility(View.GONE);
+
+        // Waktu dari key (epoch ms)
+        try {
+            long ts = Long.parseLong(msgKey);
+            tvTime.setText(android.text.format.DateFormat.format("HH:mm", ts));
+        } catch (NumberFormatException ignored) {
+            tvTime.setText("");
+        }
+
+        if (isEdited) {
+            tvEdited.setVisibility(View.VISIBLE);
+        } else {
+            tvEdited.setVisibility(View.GONE);
+        }
 
         if (isMine) {
             root.setGravity(Gravity.END);
@@ -1383,12 +1429,108 @@ public class ChatRoomActivity extends AppCompatActivity {
             bubble.setBackgroundResource(R.drawable.bubble_other);
         }
 
+        // Long-press: tampilkan opsi Edit / Hapus (hanya pesan milik sendiri)
+        if (isMine && msgKey != null && !msgKey.isEmpty()) {
+            bubble.setOnLongClickListener(v -> {
+                showMessageOptions(text, msgKey, bubble, tvMessage, tvEdited);
+                return true;
+            });
+        }
+
         messageContainer.addView(view);
         scrollMessages.post(() -> scrollMessages.fullScroll(View.FOCUS_DOWN));
     }
 
+    /**
+     * Dialog opsi pesan: Edit atau Hapus.
+     */
+    private void showMessageOptions(String currentText, String msgKey,
+                                    LinearLayout bubble, TextView tvMessage, TextView tvEdited) {
+        // Animasi kecil: sedikit scale up bubble sebagai feedback
+        bubble.animate().scaleX(1.04f).scaleY(1.04f).setDuration(80).withEndAction(() ->
+                bubble.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
+        ).start();
+
+        String[] options = {"✏️  Edit pesan", "🗑️  Hapus pesan"};
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setItems(options, (dialog, which) -> {
+                    if (which == 0) {
+                        showEditDialog(currentText, msgKey, bubble, tvMessage, tvEdited);
+                    } else {
+                        confirmDeleteMessage(msgKey, bubble);
+                    }
+                })
+                .show();
+    }
+
+    /**
+     * Dialog edit teks — update enkripsi di Firebase dan perbarui bubble.
+     */
+    private void showEditDialog(String currentText, String msgKey,
+                                LinearLayout bubble, TextView tvMessage, TextView tvEdited) {
+        android.widget.EditText etEdit = new android.widget.EditText(this);
+        etEdit.setText(currentText);
+        etEdit.setSelection(currentText.length());
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        etEdit.setPadding(pad, pad / 2, pad, pad / 2);
+
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Edit pesan")
+                .setView(etEdit)
+                .setPositiveButton("Simpan", (d, w) -> {
+                    String newText = etEdit.getText().toString().trim();
+                    if (newText.isEmpty()) {
+                        Toast.makeText(this, "Pesan tidak boleh kosong", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (newText.equals(currentText)) return; // tidak ada perubahan
+
+                    // Enkripsi teks baru lalu update di Firebase
+                    String encrypted = ChatCrypto.encrypt(newText, roomId);
+                    Map<String, Object> updates = new HashMap<>();
+                    updates.put("text",   encrypted);
+                    updates.put("edited", true);
+                    getChatDatabaseRef().child("messages").child(msgKey).updateChildren(updates)
+                            .addOnSuccessListener(a -> {
+                                // Perbarui bubble di UI langsung
+                                tvMessage.setText(newText);
+                                tvEdited.setVisibility(View.VISIBLE);
+                                // Update listener juga akan refresh, tapi ini biar cepat
+                            })
+                            .addOnFailureListener(e ->
+                                    Toast.makeText(this, "Gagal mengedit: " + e.getMessage(),
+                                            Toast.LENGTH_SHORT).show());
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    /**
+     * Konfirmasi hapus pesan — hapus dari Firebase dan hilangkan bubble dari UI.
+     */
+    private void confirmDeleteMessage(String msgKey, LinearLayout bubble) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Hapus pesan?")
+                .setMessage("Pesan akan dihapus untuk semua pihak.")
+                .setPositiveButton("Hapus", (d, w) ->
+                        getChatDatabaseRef().child("messages").child(msgKey).removeValue()
+                                .addOnSuccessListener(a -> {
+                                    // Hapus parent view (LinearLayout root) dari container
+                                    View parent = (View) bubble.getParent();
+                                    if (parent != null && parent.getParent() == messageContainer) {
+                                        messageContainer.removeView(parent);
+                                    }
+                                })
+                                .addOnFailureListener(e ->
+                                        Toast.makeText(this, "Gagal menghapus: " + e.getMessage(),
+                                                Toast.LENGTH_SHORT).show()))
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
     private void addGalleryImageMessage(String imagePath, long timestamp, boolean isMine, boolean saveToStorage) {
         if (saveToStorage) {
+            if (isMediaTooLargeForUpload(imagePath)) return;
             ChatItem item = new ChatItem();
             item.type = "image";
             item.isMine = isMine;
@@ -1422,6 +1564,7 @@ public class ChatRoomActivity extends AppCompatActivity {
 
     private void addDocumentMessage(String filePath, String docName, String docInfo, long timestamp, boolean isMine, boolean saveToStorage) {
         if (saveToStorage) {
+            if (isMediaTooLargeForUpload(filePath)) return;
             ChatItem item = new ChatItem();
             item.type = "document";
             item.isMine = isMine;
@@ -1462,6 +1605,7 @@ public class ChatRoomActivity extends AppCompatActivity {
 
     private void addAudioMessage(String filePath, int duration, long timestamp, float[] waveData, boolean isMine, boolean saveToStorage) {
         if (saveToStorage) {
+            if (isMediaTooLargeForUpload(filePath)) return;
             ChatItem item = new ChatItem();
             item.type = "audio";
             item.isMine = isMine;
@@ -1589,12 +1733,14 @@ public class ChatRoomActivity extends AppCompatActivity {
         if (!file.exists() || file.length() == 0 || file.length() > 3_500_000) {
             return "";
         }
-        try (FileInputStream fis = new FileInputStream(file)) {
-            byte[] bytes = new byte[(int) file.length()];
-            int read = fis.read(bytes);
-            if (read > 0) {
-                return Base64.encodeToString(bytes, Base64.NO_WRAP);
+        try (FileInputStream fis = new FileInputStream(file);
+             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fis.read(buf)) != -1) {
+                baos.write(buf, 0, n);
             }
+            return Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
         } catch (Exception ignored) {}
         return "";
     }
@@ -1625,7 +1771,14 @@ public class ChatRoomActivity extends AppCompatActivity {
         Map<String, Object> msgMap = new HashMap<>();
         msgMap.put("senderId", currentUserId);
         msgMap.put("type", lastItem.type);
-        msgMap.put("text", lastItem.text != null ? lastItem.text : "");
+        msgMap.put("edited", false);
+
+        // Enkripsi teks untuk semua jenis pesan (teks biasa maupun metadata dokumen)
+        String rawText = lastItem.text != null ? lastItem.text : "";
+        msgMap.put("text", "text".equals(lastItem.type)
+                ? ChatCrypto.encrypt(rawText, roomId)
+                : rawText); // metadata dokumen (nama||info) tidak dienkripsi — bukan konten sensitif
+
         msgMap.put("durationSec", lastItem.durationSec);
         msgMap.put("timestamp", lastItem.timestamp);
         msgMap.put("read", false);
@@ -1646,14 +1799,14 @@ public class ChatRoomActivity extends AppCompatActivity {
 
         String previewText;
         switch (lastItem.type) {
-            case "audio": previewText = "🎤 Pesan suara (" + lastItem.durationSec + " dtk)"; break;
-            case "video": previewText = "🎥 Pesan video (" + lastItem.durationSec + " dtk)"; break;
-            case "image": previewText = "📷 Foto"; break;
+            case "audio":    previewText = "🎤 Pesan suara (" + lastItem.durationSec + " dtk)"; break;
+            case "video":    previewText = "🎥 Pesan video (" + lastItem.durationSec + " dtk)"; break;
+            case "image":    previewText = "📷 Foto"; break;
             case "document": previewText = "📄 Dokumen"; break;
-            default: previewText = lastItem.text != null ? lastItem.text : ""; break;
+            default:         previewText = rawText; break; // preview plain text
         }
         Map<String, Object> metaMap = new HashMap<>();
-        metaMap.put("lastMessage", previewText);
+        metaMap.put("lastMessage", ChatCrypto.encrypt(previewText, roomId));
         metaMap.put("lastTimestamp", lastItem.timestamp);
         getChatDatabaseRef().child("meta").updateChildren(metaMap);
     }
@@ -1662,24 +1815,29 @@ public class ChatRoomActivity extends AppCompatActivity {
         chatRealtimeListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (isFinishing() || isDestroyed()) return;
                 chatHistory.clear();
                 messageContainer.removeAllViews();
 
                 if (!snapshot.exists()) {
-                    renderTextMessage("Mulai percakapan dengan " + hospitalName, false);
+                    renderTextMessage("Mulai percakapan dengan " + hospitalName, false, "", false);
                     return;
                 }
 
+                Map<String, Object> readUpdates = new HashMap<>();
+
                 for (DataSnapshot child : snapshot.getChildren()) {
+                    String msgKey  = child.getKey();
                     String senderId = child.child("senderId").getValue(String.class);
                     boolean isMine = currentUserId.equals(senderId);
-                    if (!isMine && !Boolean.TRUE.equals(child.child("read").getValue(Boolean.class))) {
-                        child.getRef().child("read").setValue(true);
+                    if (!isMine && !Boolean.TRUE.equals(child.child("read").getValue(Boolean.class))
+                            && msgKey != null) {
+                        readUpdates.put(msgKey + "/read", true);
                     }
 
                     String type = child.child("type").getValue(String.class);
                     if (type == null) type = "text";
-                    String text = child.child("text").getValue(String.class);
+                    String rawText = child.child("text").getValue(String.class);
                     Integer dur = child.child("durationSec").getValue(Integer.class);
                     int durationSec = (dur != null) ? dur : 1;
                     Long ts = child.child("timestamp").getValue(Long.class);
@@ -1687,10 +1845,17 @@ public class ChatRoomActivity extends AppCompatActivity {
                     String mediaBase64 = child.child("mediaBase64").getValue(String.class);
                     String fileExt = child.child("fileExt").getValue(String.class);
                     if (fileExt == null) fileExt = ".dat";
+                    Boolean editedFlag = child.child("edited").getValue(Boolean.class);
+                    boolean isEdited = Boolean.TRUE.equals(editedFlag);
+
+                    // Dekripsi teks pesan (fallback graceful jika gagal/belum terenkripsi)
+                    String displayText = "text".equals(type)
+                            ? ChatCrypto.decrypt(rawText != null ? rawText : "", roomId)
+                            : (rawText != null ? rawText : "");
 
                     ChatItem item = new ChatItem();
                     item.type = type;
-                    item.text = text;
+                    item.text = displayText;
                     item.isMine = isMine;
                     item.durationSec = durationSec;
                     item.timestamp = timestamp;
@@ -1701,6 +1866,8 @@ public class ChatRoomActivity extends AppCompatActivity {
 
                     chatHistory.add(item);
 
+                    final String finalMsgKey = msgKey != null ? msgKey : String.valueOf(timestamp);
+
                     if ("audio".equals(type) && item.filePath != null && !item.filePath.isEmpty()) {
                         addAudioMessage(item.filePath, durationSec, timestamp, null, isMine, false);
                     } else if ("video".equals(type) && item.filePath != null && !item.filePath.isEmpty()) {
@@ -1708,11 +1875,17 @@ public class ChatRoomActivity extends AppCompatActivity {
                     } else if ("image".equals(type) && item.filePath != null && !item.filePath.isEmpty()) {
                         addGalleryImageMessage(item.filePath, timestamp, isMine, false);
                     } else if ("document".equals(type) && item.filePath != null && !item.filePath.isEmpty()) {
-                        String[] parts = (text != null ? text : "Dokumen||FILE").split("\\|\\|", 2);
+                        String[] parts = (displayText).split("\\|\\|", 2);
                         addDocumentMessage(item.filePath, parts[0], parts.length > 1 ? parts[1] : "FILE", timestamp, isMine, false);
+                    } else if ("text".equals(type)) {
+                        renderTextMessage(displayText, isMine, finalMsgKey, isEdited);
                     } else {
-                        renderTextMessage(text != null ? text : "", isMine);
+                        renderTextMessage("[Lampiran tidak tersedia]", isMine, finalMsgKey, false);
                     }
+                }
+
+                if (!readUpdates.isEmpty()) {
+                    getChatDatabaseRef().child("messages").updateChildren(readUpdates);
                 }
             }
 

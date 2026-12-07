@@ -36,6 +36,8 @@ public class ChatListActivity extends AppCompatActivity {
     private String currentUserId;
     private String currentUserRole = "DONOR";
     private String currentUserName = "Pengguna";
+    private DatabaseReference chatsRef;
+    private ValueEventListener chatsListener;
 
     private static class ActiveChatRoom {
         String roomId;
@@ -111,12 +113,18 @@ public class ChatListActivity extends AppCompatActivity {
     }
 
     private void loadOnlyStartedChats() {
-        dbRef.child("chats").addValueEventListener(new ValueEventListener() {
+        if (chatsRef != null && chatsListener != null) {
+            chatsRef.removeEventListener(chatsListener);
+        }
+        chatsRef = dbRef.child("chats");
+        chatsListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot chatsSnapshot) {
+                if (isFinishing() || isDestroyed()) return;
                 dbRef.child("Users").addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot usersSnapshot) {
+                        if (isFinishing() || isDestroyed()) return;
                         Map<String, String> userDisplayNames = new HashMap<>();
                         for (DataSnapshot uSnap : usersSnapshot.getChildren()) {
                             String uid = uSnap.getKey();
@@ -164,6 +172,9 @@ public class ChatListActivity extends AppCompatActivity {
                             Long lastTs = metaSnap.child("lastTimestamp").getValue(Long.class);
                             if (lastMsg == null || lastMsg.trim().isEmpty()) {
                                 lastMsg = "Pesan baru";
+                            } else {
+                                // Dekripsi preview — roomId = key room di Firebase
+                                lastMsg = ChatCrypto.decrypt(lastMsg, roomId);
                             }
 
                             ActiveChatRoom room = new ActiveChatRoom();
@@ -204,7 +215,16 @@ public class ChatListActivity extends AppCompatActivity {
             public void onCancelled(@NonNull DatabaseError error) {
                 Toast.makeText(ChatListActivity.this, "Gagal memuat obrolan", Toast.LENGTH_SHORT).show();
             }
-        });
+        };
+        chatsRef.addValueEventListener(chatsListener);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (chatsRef != null && chatsListener != null) {
+            chatsRef.removeEventListener(chatsListener);
+        }
     }
 
     private void addChatItemView(ActiveChatRoom room) {
@@ -248,11 +268,10 @@ public class ChatListActivity extends AppCompatActivity {
         bottomNav.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.nav_home) {
-                if ("HOSPITAL".equals(role)) {
-                    startActivity(new Intent(ChatListActivity.this, HospitalHomeActivity.class));
-                } else {
-                    startActivity(new Intent(ChatListActivity.this, MainActivity.class));
-                }
+                Class<?> homeCls = "HOSPITAL".equals(role) ? HospitalHomeActivity.class : MainActivity.class;
+                Intent intent = new Intent(ChatListActivity.this, homeCls);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
                 finish();
                 overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
                 return true;

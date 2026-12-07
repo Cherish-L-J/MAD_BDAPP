@@ -3,10 +3,20 @@
     "Users": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth != null && auth.uid == $uid"
+        ".write": "auth != null && auth.uid == $uid",
+        "totalDonation": {
+          ".write": "auth != null"
+        },
+        "lastDonationDate": {
+          ".write": "auth != null"
+        }
       }
     },
     "emergency_requests": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "applicants": {
       ".read": "auth != null",
       ".write": "auth != null"
     },
@@ -16,10 +26,16 @@
         ".write": "auth != null"
       }
     },
+    "checkupResults": {
+      "$donorUid": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
     "donorHistory": {
       "$uid": {
         ".read": "auth != null && auth.uid == $uid",
-        ".write": "auth != null && auth.uid == $uid"
+        ".write": "auth != null"
       }
     },
     "chats": {

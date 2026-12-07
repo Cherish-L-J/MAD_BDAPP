@@ -92,13 +92,19 @@ public class CreateRequestActivity extends AppCompatActivity {
         updateBloodButtonsUI();
 
         btnMinus.setOnClickListener(v -> {
-            String cur = etBags.getText().toString();
-            int val = cur.isEmpty() ? 1 : Integer.parseInt(cur);
+            String cur = etBags.getText().toString().trim();
+            int val = 1;
+            if (!cur.isEmpty()) {
+                try { val = Integer.parseInt(cur); } catch (NumberFormatException ignored) { val = 1; }
+            }
             if (val > 1) etBags.setText(String.valueOf(val - 1));
         });
         btnPlus.setOnClickListener(v -> {
-            String cur = etBags.getText().toString();
-            int val = cur.isEmpty() ? 0 : Integer.parseInt(cur);
+            String cur = etBags.getText().toString().trim();
+            int val = 0;
+            if (!cur.isEmpty()) {
+                try { val = Integer.parseInt(cur); } catch (NumberFormatException ignored) { val = 0; }
+            }
             etBags.setText(String.valueOf(val + 1));
         });
 

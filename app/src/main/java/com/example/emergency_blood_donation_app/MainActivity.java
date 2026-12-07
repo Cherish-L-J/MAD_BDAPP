@@ -51,6 +51,11 @@ public class MainActivity extends AppCompatActivity {
     private double currentLng = Double.NaN;
     private boolean locationRequestInFlight = false;
     private LocationHelper.LiveTracker homeLocationTracker;
+    private DatabaseReference applicantsRef;
+    private ValueEventListener applicantsListener;
+    private DatabaseReference emergencyRequestsRef;
+    private ValueEventListener emergencyRequestsListener;
+    private long ongoingLoadGeneration = 0L;
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -329,7 +334,6 @@ public class MainActivity extends AppCompatActivity {
 
     private void publishDonorLocation(double lat, double lng) {
         if (mAuth == null || mAuth.getCurrentUser() == null) return;
-        if (DemoSessionManager.isDemoMode()) return;
         try {
             String uid = mAuth.getCurrentUser().getUid();
             Map<String, Object> data = new HashMap<>();
@@ -368,17 +372,16 @@ public class MainActivity extends AppCompatActivity {
                                                 || DonationFlowHelper.STATUS_DONATING.equals(status);
                                 if (!isOngoingStatus) continue;
 
-                                String hn         = donorSnap.child("hospitalName").getValue(String.class);
-                                String bt         = donorSnap.child("bloodType").getValue(String.class);
-                                Long   at         = donorSnap.child("applyTime").getValue(Long.class);
-                                String arriveTime = donorSnap.child("arriveTime").getValue(String.class);
+                    String donorUid = donorSnap.child("donorUid").getValue(String.class);
+                    String status   = donorSnap.child("status").getValue(String.class);
 
-                                final String finalReqId      = requestId;
-                                final String finalHn         = hn != null ? hn : "Rumah Sakit";
-                                final String finalBt         = bt != null ? bt : "?";
-                                final long   finalAt         = at != null ? at : 0;
-                                final String finalAppStatus  = status;
-                                final String finalArriveTime = arriveTime;
+                    if (!uid.equals(donorUid)) continue;
+                    boolean isOngoingStatus =
+                            DonationFlowHelper.STATUS_APPROVED.equals(status)
+                            || DonationFlowHelper.STATUS_ARRIVED.equals(status)
+                            || DonationFlowHelper.STATUS_DONATING.equals(status)
+                            || DonationFlowHelper.STATUS_NOT_ELIGIBLE.equals(status);
+                    if (!isOngoingStatus) continue;
 
                                 dbRef.child("emergency_requests").child(finalReqId)
                                         .addListenerForSingleValueEvent(new ValueEventListener() {
@@ -516,10 +519,9 @@ public class MainActivity extends AppCompatActivity {
                                 && hospitalId != null && hospitalId.equals(chatHospId);
                         if (matchByReq || matchByHosp) {
                             Intent intent = new Intent(MainActivity.this, ChatRoomActivity.class);
-                            intent.putExtra("CHAT_ID",     chat.getKey());
-                            intent.putExtra("OTHER_NAME",  chatHospName != null ? chatHospName : hospitalName);
-                            intent.putExtra("SENDER_ROLE", "DONOR");
-                            intent.putExtra("SENDER_ID",   donorUid);
+                            intent.putExtra("ROOM_ID",         chat.getKey());
+                            intent.putExtra("HOSPITAL_NAME",   chatHospName != null ? chatHospName : hospitalName);
+                            intent.putExtra("CURRENT_USER_ID", donorUid);
                             startActivity(intent);
                             return;
                         }
@@ -529,10 +531,9 @@ public class MainActivity extends AppCompatActivity {
                                 ? hospitalId + "_" + donorUid
                                 : donorUid + "_" + hospitalId;
                         Intent intent = new Intent(MainActivity.this, ChatRoomActivity.class);
-                        intent.putExtra("CHAT_ID",     chatId);
-                        intent.putExtra("OTHER_NAME",  hospitalName);
-                        intent.putExtra("SENDER_ROLE", "DONOR");
-                        intent.putExtra("SENDER_ID",   donorUid);
+                        intent.putExtra("ROOM_ID",         chatId);
+                        intent.putExtra("HOSPITAL_NAME",   hospitalName);
+                        intent.putExtra("CURRENT_USER_ID", donorUid);
                         startActivity(intent);
                     } else {
                         startActivity(new Intent(MainActivity.this, ChatListActivity.class));
@@ -548,7 +549,7 @@ public class MainActivity extends AppCompatActivity {
                     .setMessage("Apakah Anda yakin ingin membatalkan kehadiran untuk permintaan ini?\n\n" +
                             "RS akan diberi tahu bahwa Anda tidak bisa hadir.")
                     .setPositiveButton("Ya, Batalkan", (dialog, which) -> {
-                        cancelOngoingDonation(requestId, donorUid, view);
+                        cancelOngoingDonation(requestId, donorUid, view, true);
                     })
                     .setNegativeButton("Tidak", null)
                     .show();
@@ -640,7 +641,11 @@ public class MainActivity extends AppCompatActivity {
         tvLoading.setPadding(0, 8, 0, 8);
         requestListContainer.addView(tvLoading);
 
-        dbRef.child("emergency_requests").addValueEventListener(new ValueEventListener() {
+        if (emergencyRequestsRef != null && emergencyRequestsListener != null) {
+            emergencyRequestsRef.removeEventListener(emergencyRequestsListener);
+        }
+        emergencyRequestsRef = dbRef.child("emergency_requests");
+        emergencyRequestsListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 List<RequestData> requestList = new ArrayList<>();
@@ -711,7 +716,19 @@ public class MainActivity extends AppCompatActivity {
                 tvError.setTextColor(getResources().getColor(R.color.urgent, getTheme()));
                 requestListContainer.addView(tvError);
             }
-        });
+        };
+        emergencyRequestsRef.addValueEventListener(emergencyRequestsListener);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (applicantsRef != null && applicantsListener != null) {
+            applicantsRef.removeEventListener(applicantsListener);
+        }
+        if (emergencyRequestsRef != null && emergencyRequestsListener != null) {
+            emergencyRequestsRef.removeEventListener(emergencyRequestsListener);
+        }
     }
 
     private void addRequestToView(RequestData req, boolean toEmergencyContainer) {
