@@ -1,115 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F5F5"> <!-- Latar belakang abu-abu terang -->
+    android:background="#FFFFFF">
 
-    <!-- AppBar -->
-    <LinearLayout
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="#FFFFFF"
-        android:elevation="4dp"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="24dp"
-        android:paddingBottom="16dp">
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Profil"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:textColor="#000000"/>
-    </LinearLayout>
-
-    <!-- Konten scroll -->
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginTop="60dp"
-        android:layout_marginBottom="56dp"
-        android:fillViewport="false">
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/bottom_navigation_profile"
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="24dp">
 
-            <!-- HEADER PROFIL (Foto, Nama, Email) -->
-            <LinearLayout
-                android:layout_width="match_parent"
+            <!-- Judul Halaman -->
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:padding="16dp"
-                android:layout_marginBottom="16dp">
+                android:text="Profil"
+                android:textColor="#1C1B1F"
+                android:textSize="22sp"
+                android:textStyle="bold" />
 
-                <FrameLayout
-                    android:layout_width="120dp"
-                    android:layout_height="120dp"
-                    android:layout_marginBottom="12dp">
+            <!-- Foto Profil + Tombol Pensil Edit Foto -->
+            <FrameLayout
+                android:layout_width="112dp"
+                android:layout_height="112dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp">
 
-                    <androidx.cardview.widget.CardView
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="104dp"
+                    android:layout_height="104dp"
+                    android:layout_gravity="center"
+                    app:cardBackgroundColor="#E0E0E0"
+                    app:cardCornerRadius="52dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <ImageView
+                        android:id="@+id/iv_profile_picture"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        app:cardCornerRadius="60dp"
-                        app:cardElevation="4dp"
-                        app:cardBackgroundColor="#E0E0E0">
+                        android:padding="22dp"
+                        android:scaleType="centerCrop"
+                        android:src="@android:drawable/ic_menu_myplaces" />
+                </com.google.android.material.card.MaterialCardView>
 
-                        <ImageView
-                            android:id="@+id/iv_profile_picture"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:src="@android:drawable/ic_menu_myplaces"
-                            android:scaleType="centerCrop"
-                            android:padding="20dp"
-                            app:tint="#888888"/>
-                    </androidx.cardview.widget.CardView>
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="4dp"
+                    app:cardBackgroundColor="#F2F2F2"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="#E0E0E0"
+                    app:strokeWidth="1dp">
 
                     <ImageView
                         android:id="@+id/btn_edit_photo"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_gravity="top|end"
-                        android:background="@drawable/circle_bg"
-                        android:padding="8dp"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:padding="7dp"
                         android:src="@android:drawable/ic_menu_edit"
-                        android:elevation="10dp"
-                        app:tint="#000000"/>
-                </FrameLayout>
+                        app:tint="#424242" />
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
 
-                <TextView
-                    android:id="@+id/tv_profile_name"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Nama Pengguna"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:textColor="#000000"
-                    android:layout_marginBottom="4dp"/>
+            <!-- Nama & Email -->
+            <TextView
+                android:id="@+id/tv_profile_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:text="Nama Pengguna"
+                android:textColor="#1C1B1F"
+                android:textSize="19sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tv_profile_email"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="email@example.com"
-                    android:textSize="14sp"
-                    android:textColor="#666666"/>
-            </LinearLayout>
+            <TextView
+                android:id="@+id/tv_profile_email"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="2dp"
+                android:text="email@domain.com"
+                android:textColor="#667781"
+                android:textSize="13sp" />
 
-            <!-- KARTU INFORMASI -->
+            <!-- Kartu Detail Informasi (No HP, Alamat/Kota, Golongan Darah / Jam Operasional) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="#FFFFFF"
-                android:layout_marginBottom="16dp">
+                android:layout_marginTop="20dp"
+                app:cardBackgroundColor="#FDF6F6"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#EFE2E2"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -122,43 +120,72 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Nomor HP"
-                        android:textSize="12sp"
-                        android:textColor="#888888"
-                        android:layout_marginBottom="4dp"/>
+                        android:textColor="#667781"
+                        android:textSize="12sp" />
+
                     <TextView
                         android:id="@+id/tv_profile_phone"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="08123456789"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="#000000"
-                        android:layout_marginBottom="16dp"/>
+                        android:layout_marginTop="2dp"
+                        android:text="-"
+                        android:textColor="#1C1B1F"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
-                    <!-- Baris Tengah: Alamat / Gol Darah -->
+                    <!-- Alamat / Kota khusus Pendonor (di antara No HP & Golongan Darah) -->
+                    <LinearLayout
+                        android:id="@+id/layout_donor_city"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Alamat / Kota"
+                            android:textColor="#667781"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tv_donor_city"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Belum diatur"
+                            android:textColor="#1976D2"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Label & Nilai (RS: Alamat / Kota; Pendonor: Golongan Darah) -->
                     <TextView
                         android:id="@+id/tv_blood_label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Golongan Darah"
-                        android:textSize="12sp"
-                        android:textColor="#888888"
-                        android:layout_marginBottom="4dp"/>
+                        android:layout_marginTop="12dp"
+                        android:text="@string/profile_blood_label"
+                        android:textColor="#667781"
+                        android:textSize="12sp" />
+
                     <TextView
                         android:id="@+id/tv_profile_blood"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="O+"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="#D32F2F"
-                        android:layout_marginBottom="16dp"/>
+                        android:layout_marginTop="2dp"
+                        android:text="-"
+                        android:textColor="@color/urgent"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
-                    <!-- Baris Bawah: Jam Operasional (Khusus RS) -->
+                    <!-- Jam Operasional (Khusus Rumah Sakit) -->
                     <LinearLayout
                         android:id="@+id/layout_operational_hours"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
                         android:orientation="vertical"
                         android:visibility="gone">
 
@@ -166,91 +193,116 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Jam Operasional"
-                            android:textSize="12sp"
-                            android:textColor="#888888"
-                            android:layout_marginBottom="4dp"/>
+                            android:textColor="#667781"
+                            android:textSize="12sp" />
+
                         <TextView
                             android:id="@+id/tv_profile_hours"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="08:00 - 17:00"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:textColor="#000000"/>
+                            android:layout_marginTop="2dp"
+                            android:text="08:00 - 22:00"
+                            android:textColor="#1C1B1F"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- KARTU DARK MODE -->
+            <!-- Kartu Mode Gelap -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="#FFFFFF"
-                android:layout_marginBottom="16dp">
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="#FDF6F6"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#EFE2E2"
+                app:strokeWidth="1dp">
+
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:orientation="horizontal"
+                    android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp">
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="12dp">
+
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Mode Gelap"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="#000000"/>
+                        android:textColor="#1C1B1F"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/switch_dark_mode"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- TOMBOL AKSI -->
+            <!-- Tombol Edit Profil -->
             <Button
                 android:id="@+id/btn_edit_profile"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="46dp"
+                android:layout_marginTop="14dp"
+                android:backgroundTint="#E6E4E7"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:text="Edit Profil"
-                android:backgroundTint="#E0E0E0"
-                android:textColor="#000000"
-                android:layout_marginBottom="8dp"/>
+                android:textAllCaps="false"
+                android:textColor="#1C1B1F"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
+            <!-- Tombol Riwayat Donor / Broadcast -->
             <Button
                 android:id="@+id/btn_history_profile"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#E6E4E7"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:text="Riwayat Donor"
-                android:backgroundTint="#E0E0E0"
-                android:textColor="#000000"
-                android:layout_marginBottom="8dp"/>
+                android:textAllCaps="false"
+                android:textColor="#1C1B1F"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
+            <!-- Tombol Keluar (Logout) -->
             <Button
                 android:id="@+id/btn_logout_profile"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:text="Logout"
-                android:backgroundTint="#D32F2F"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#C62828"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Keluar"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:layout_marginBottom="24dp"/>
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- Bottom Navigation -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation_profile"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="#FFFFFF"
+        android:background="#F5EEEE"
         app:itemIconTint="@color/nav_item_color_donor"
         app:itemTextColor="@color/nav_item_color_donor"
-        app:menu="@menu/bottom_nav_menu"/>
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+        app:labelVisibilityMode="labeled"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:menu="@menu/bottom_nav_menu" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

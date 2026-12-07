@@ -1,5 +1,8 @@
 package com.example.emergency_blood_donation_app;
 
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -9,7 +12,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
@@ -18,7 +23,9 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class CreateRequestActivity extends AppCompatActivity {
@@ -26,16 +33,14 @@ public class CreateRequestActivity extends AppCompatActivity {
     private DatabaseReference dbRef;
     private FirebaseAuth mAuth;
 
-    // Golongan darah
     private String selectedBloodType = "";
     private Button[] bloodButtons;
-    private final String[] bloodTypes  = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"};
-    private final int[]    buttonIds   = {
+    private final String[] bloodTypes = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"};
+    private final int[] buttonIds = {
             R.id.btn_a_plus, R.id.btn_a_minus, R.id.btn_b_plus, R.id.btn_b_minus,
             R.id.btn_ab_plus, R.id.btn_ab_minus, R.id.btn_o_plus, R.id.btn_o_minus
     };
 
-    // Urgensi: "HIGH" | "MID" | "LOW"
     private String selectedUrgency = "HIGH";
 
     private LinearLayout btnUrgencyHigh, btnUrgencyMid, btnUrgencyLow;
@@ -46,37 +51,34 @@ public class CreateRequestActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_create_request);
 
-        mAuth  = FirebaseAuth.getInstance();
-        dbRef  = FirebaseDatabase.getInstance(
-                "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
+        mAuth = FirebaseAuth.getInstance();
+        dbRef = FirebaseDatabase.getInstance(
+                        "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference();
 
-        EditText    etBags      = findViewById(R.id.et_bags_needed);
-        EditText    etMessage   = findViewById(R.id.et_message);
-        Button      btnBroadcast = findViewById(R.id.btn_broadcast);
-        ImageButton btnMinus    = findViewById(R.id.btn_minus_bag);
-        ImageButton btnPlus     = findViewById(R.id.btn_plus_bag);
+        EditText etBags = findViewById(R.id.et_bags_needed);
+        EditText etMessage = findViewById(R.id.et_message);
+        Button btnBroadcast = findViewById(R.id.btn_broadcast);
+        ImageButton btnMinus = findViewById(R.id.btn_minus_bag);
+        ImageButton btnPlus = findViewById(R.id.btn_plus_bag);
 
-        // ── Tombol urgensi ──
         btnUrgencyHigh = findViewById(R.id.btn_urgency_high);
-        btnUrgencyMid  = findViewById(R.id.btn_urgency_mid);
-        btnUrgencyLow  = findViewById(R.id.btn_urgency_low);
+        btnUrgencyMid = findViewById(R.id.btn_urgency_mid);
+        btnUrgencyLow = findViewById(R.id.btn_urgency_low);
 
         tvHighTitle = findViewById(R.id.tv_urgency_high_title);
-        tvHighSub   = findViewById(R.id.tv_urgency_high_sub);
-        tvMidTitle  = findViewById(R.id.tv_urgency_mid_title);
-        tvMidSub    = findViewById(R.id.tv_urgency_mid_sub);
-        tvLowTitle  = findViewById(R.id.tv_urgency_low_title);
-        tvLowSub    = findViewById(R.id.tv_urgency_low_sub);
+        tvHighSub = findViewById(R.id.tv_urgency_high_sub);
+        tvMidTitle = findViewById(R.id.tv_urgency_mid_title);
+        tvMidSub = findViewById(R.id.tv_urgency_mid_sub);
+        tvLowTitle = findViewById(R.id.tv_urgency_low_title);
+        tvLowSub = findViewById(R.id.tv_urgency_low_sub);
 
-        // Default: Sangat Urgent aktif
         selectUrgency("HIGH");
 
         btnUrgencyHigh.setOnClickListener(v -> selectUrgency("HIGH"));
-        btnUrgencyMid.setOnClickListener(v  -> selectUrgency("MID"));
-        btnUrgencyLow.setOnClickListener(v  -> selectUrgency("LOW"));
+        btnUrgencyMid.setOnClickListener(v -> selectUrgency("MID"));
+        btnUrgencyLow.setOnClickListener(v -> selectUrgency("LOW"));
 
-        // ── Tombol golongan darah ──
         bloodButtons = new Button[buttonIds.length];
         for (int i = 0; i < buttonIds.length; i++) {
             bloodButtons[i] = findViewById(buttonIds[i]);
@@ -86,8 +88,9 @@ public class CreateRequestActivity extends AppCompatActivity {
                 updateBloodButtonsUI();
             });
         }
+        // Inisialisasi state tint awal agar klik pertama langsung berubah merah tanpa berkedip putih
+        updateBloodButtonsUI();
 
-        // ── Stepper kantong ──
         btnMinus.setOnClickListener(v -> {
             String cur = etBags.getText().toString();
             int val = cur.isEmpty() ? 1 : Integer.parseInt(cur);
@@ -99,14 +102,12 @@ public class CreateRequestActivity extends AppCompatActivity {
             etBags.setText(String.valueOf(val + 1));
         });
 
-        // ── Siarkan ──
         btnBroadcast.setOnClickListener(v -> {
             String bagsStr = etBags.getText().toString().trim();
             String message = etMessage.getText().toString().trim();
 
             if (selectedBloodType.isEmpty()) {
-                Toast.makeText(this, "Pilih golongan darah terlebih dahulu",
-                        Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Pilih golongan darah terlebih dahulu", Toast.LENGTH_SHORT).show();
                 return;
             }
             int parsedBags;
@@ -121,7 +122,6 @@ public class CreateRequestActivity extends AppCompatActivity {
             }
             final int bags = parsedBags;
 
-            // Tentukan label urgensi, isEmergency, dan urgencyLevel berdasarkan pilihan
             final String urgencyLabel;
             final boolean isEmergency;
             final int urgencyLevel;
@@ -129,22 +129,21 @@ public class CreateRequestActivity extends AppCompatActivity {
             switch (selectedUrgency) {
                 case "HIGH":
                     urgencyLabel = "SANGAT URGENT";
-                    isEmergency  = true;
+                    isEmergency = true;
                     urgencyLevel = 1;
                     break;
                 case "MID":
                     urgencyLabel = "URGENT BIASA";
-                    isEmergency  = true;
+                    isEmergency = true;
                     urgencyLevel = 2;
                     break;
-                default: // LOW
+                default:
                     urgencyLabel = "KEBUTUHAN DARAH BIASA";
-                    isEmergency  = false;
+                    isEmergency = false;
                     urgencyLevel = 3;
                     break;
             }
 
-            // Demo mode — tidak simpan ke Firebase
             if (DemoSessionManager.isDemoMode()) {
                 Toast.makeText(this,
                         "[Demo] " + urgencyLabel + " (" + selectedBloodType + ") disiarkan!",
@@ -156,57 +155,96 @@ public class CreateRequestActivity extends AppCompatActivity {
             if (mAuth.getCurrentUser() == null) return;
             String hospitalId = mAuth.getCurrentUser().getUid();
 
-            dbRef.child("Users").child(hospitalId)
-                    .addListenerForSingleValueEvent(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            String hospitalName = snapshot.child("name").getValue(String.class);
-                            if (hospitalName == null) hospitalName = "Rumah Sakit";
+            btnBroadcast.setEnabled(false);
+            btnBroadcast.setText("Menyiarkan...");
 
-                            Map<String, Object> requestMap = new HashMap<>();
-                            requestMap.put("hospitalId",    hospitalId);
-                            requestMap.put("hospitalName",  hospitalName);
-                            requestMap.put("bloodType",     selectedBloodType);
-                            requestMap.put("bagsNeeded",    bags);
-                            requestMap.put("message",       message);
-                            requestMap.put("timestamp",     System.currentTimeMillis());
-                            requestMap.put("status",        "ACTIVE");
-                            requestMap.put("urgency",       selectedUrgency);   // HIGH/MID/LOW
-                            requestMap.put("urgencyLabel",  urgencyLabel);
-                            requestMap.put("isEmergency",   isEmergency);
-                            requestMap.put("urgencyLevel",  urgencyLevel);
+            dbRef.child("Users").addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot usersSnap) {
+                    DataSnapshot hospSnap = usersSnap.child(hospitalId);
+                    String hospitalName = hospSnap.child("name").getValue(String.class);
+                    if (hospitalName == null || hospitalName.isEmpty()) hospitalName = "Rumah Sakit";
 
-                            dbRef.child("emergency_requests").push()
-                                    .setValue(requestMap)
-                                    .addOnSuccessListener(a -> {
-                                        Toast.makeText(CreateRequestActivity.this,
-                                                "Permintaan (" + urgencyLabel + ") berhasil disiarkan!",
-                                                Toast.LENGTH_LONG).show();
-                                        finish();
-                                    })
-                                    .addOnFailureListener(e ->
-                                            Toast.makeText(CreateRequestActivity.this,
-                                                    "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    String city = hospSnap.child("addressCity").getValue(String.class);
+                    String district = hospSnap.child("addressDistrict").getValue(String.class);
+                    String locText = (district != null && !district.isEmpty() && city != null && !city.isEmpty())
+                            ? (district + ", " + city)
+                            : (city != null ? city : "Lokasi Rumah Sakit");
+
+                    // Kumpulkan email & nomor HP seluruh pendonor terdaftar untuk opsi siaran luar aplikasi
+                    List<String> donorEmails = new ArrayList<>();
+                    List<String> donorPhones = new ArrayList<>();
+                    for (DataSnapshot u : usersSnap.getChildren()) {
+                        if ("DONOR".equals(u.child("role").getValue(String.class))) {
+                            String em = u.child("email").getValue(String.class);
+                            String ph = u.child("phone").getValue(String.class);
+                            if (em != null && em.contains("@")) donorEmails.add(em.trim());
+                            if (ph != null && !ph.trim().isEmpty()) donorPhones.add(ph.trim());
                         }
-                        @Override public void onCancelled(@NonNull DatabaseError e) {}
-                    });
+                    }
+
+                    DatabaseReference newReqRef = dbRef.child("emergency_requests").push();
+                    String reqId = newReqRef.getKey();
+                    long now = System.currentTimeMillis();
+
+                    Map<String, Object> requestMap = new HashMap<>();
+                    requestMap.put("requestId", reqId);
+                    requestMap.put("hospitalId", hospitalId);
+                    requestMap.put("hospitalName", hospitalName);
+                    requestMap.put("locationLabel", locText);
+                    requestMap.put("bloodType", selectedBloodType);
+                    requestMap.put("bagsNeeded", bags);
+                    requestMap.put("message", message);
+                    requestMap.put("timestamp", now);
+                    requestMap.put("status", "ACTIVE");
+                    requestMap.put("urgency", selectedUrgency);
+                    requestMap.put("urgencyLabel", urgencyLabel);
+                    requestMap.put("isEmergency", isEmergency);
+                    requestMap.put("urgencyLevel", urgencyLevel);
+
+                    final String finalHospitalName = hospitalName;
+                    final String finalLocText = locText;
+
+                    newReqRef.setValue(requestMap)
+                            .addOnSuccessListener(a -> {
+                                Map<String, Object> notifMap = new HashMap<>();
+                                notifMap.put("requestId", reqId);
+                                notifMap.put("hospitalId", hospitalId);
+                                notifMap.put("hospitalName", finalHospitalName);
+                                notifMap.put("bloodType", selectedBloodType);
+                                notifMap.put("bagsNeeded", bags);
+                                notifMap.put("urgencyLabel", urgencyLabel);
+                                notifMap.put("message", message);
+                                notifMap.put("timestamp", now);
+                                dbRef.child("broadcast_notifications").child(reqId).setValue(notifMap);
+
+                                Toast.makeText(CreateRequestActivity.this,
+                                        "Siaran Darurat (" + urgencyLabel + ") berhasil dikirim!",
+                                        Toast.LENGTH_LONG).show();
+                                finish();
+                            });
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError e) {
+                    btnBroadcast.setEnabled(true);
+                }
+            });
         });
     }
 
-    // ─────────────────────────────────────────────
-    // Pilih urgensi — ubah tampilan tombol
-    // ─────────────────────────────────────────────
+
+
     private void selectUrgency(String level) {
         selectedUrgency = level;
 
-        int colorWhite      = getResources().getColor(R.color.white,       getTheme());
-        int colorInk        = getResources().getColor(R.color.ink,         getTheme());
-        int colorInkSoft    = getResources().getColor(R.color.ink_soft,    getTheme());
+        int colorWhite = getResources().getColor(R.color.white, getTheme());
+        int colorInk = getResources().getColor(R.color.ink, getTheme());
+        int colorInkSoft = getResources().getColor(R.color.ink_soft, getTheme());
         int colorUrgentSoft = getResources().getColor(R.color.urgent_soft, getTheme());
-        int colorAmber      = getResources().getColor(R.color.amber,       getTheme());
-        int colorVerified   = getResources().getColor(R.color.verified,    getTheme());
+        int colorAmber = getResources().getColor(R.color.amber, getTheme());
+        int colorVerified = getResources().getColor(R.color.verified, getTheme());
 
-        // Reset semua ke off
         btnUrgencyHigh.setBackgroundResource(R.drawable.bg_seg_item_on);
         btnUrgencyMid.setBackgroundResource(R.drawable.bg_seg_item_on);
         btnUrgencyLow.setBackgroundResource(R.drawable.bg_seg_item_on);
@@ -218,7 +256,6 @@ public class CreateRequestActivity extends AppCompatActivity {
         tvLowTitle.setTextColor(colorInk);
         tvLowSub.setTextColor(colorInkSoft);
 
-        // Aktifkan yang dipilih
         switch (level) {
             case "HIGH":
                 btnUrgencyHigh.setBackgroundResource(R.drawable.bg_seg_item_urgent);
@@ -238,25 +275,24 @@ public class CreateRequestActivity extends AppCompatActivity {
         }
     }
 
-    // ─────────────────────────────────────────────
-    // Update tampilan tombol golongan darah
-    // ─────────────────────────────────────────────
     private void updateBloodButtonsUI() {
-        int colorSelected   = getResources().getColor(R.color.urgent,  getTheme());
-        int colorUnselected = getResources().getColor(R.color.line,    getTheme());
-        int colorWhite      = getResources().getColor(R.color.white,   getTheme());
-        int colorInk        = getResources().getColor(R.color.ink,     getTheme());
+        int colorSelected = getResources().getColor(R.color.urgent, getTheme());
+        int colorUnselected = getResources().getColor(R.color.line, getTheme());
+        int colorWhite = getResources().getColor(R.color.white, getTheme());
+        int colorInk = getResources().getColor(R.color.ink, getTheme());
 
         for (int i = 0; i < bloodButtons.length; i++) {
+            Button btn = bloodButtons[i];
             if (bloodTypes[i].equals(selectedBloodType)) {
-                bloodButtons[i].setBackgroundTintList(
-                        android.content.res.ColorStateList.valueOf(colorSelected));
-                bloodButtons[i].setTextColor(colorWhite);
+                ViewCompat.setBackgroundTintList(btn, ColorStateList.valueOf(colorSelected));
+                btn.setBackgroundColor(colorSelected);
+                btn.setTextColor(colorWhite);
             } else {
-                bloodButtons[i].setBackgroundTintList(
-                        android.content.res.ColorStateList.valueOf(colorUnselected));
-                bloodButtons[i].setTextColor(colorInk);
+                ViewCompat.setBackgroundTintList(btn, ColorStateList.valueOf(colorUnselected));
+                btn.setBackgroundColor(colorUnselected);
+                btn.setTextColor(colorInk);
             }
+            btn.invalidate();
         }
     }
 }

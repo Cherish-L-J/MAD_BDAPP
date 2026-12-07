@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,76 +8,293 @@
     <org.osmdroid.views.MapView
         android:id="@+id/map"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/bottom_navigation_hospital" />
+        android:layout_height="match_parent"
+        android:layout_above="@id/bottom_navigation_hospital" />
 
+    <!-- KARTU STATUS LOKASI RS (POJOK KIRI ATAS) -->
+    <LinearLayout
+        android:id="@+id/card_hospital_location"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentTop="true"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="40dp"
+        android:layout_toStartOf="@id/btn_hospital_locate_me"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_bottom_nav"
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
+
+        <View
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_circle_green" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_hosp_location_state"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mencari lokasi…"
+                android:textColor="@color/ink_soft"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tv_hosp_location_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="GPS Rumah Sakit"
+                android:textColor="@color/ink"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_hosp_location_coords"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="@color/ink_soft"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- TOMBOL "LOKASI SAYA" (POJOK KANAN ATAS) -->
+    <LinearLayout
+        android:id="@+id/btn_hospital_locate_me"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="40dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_bottom_nav"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="6dp"
+            android:src="@android:drawable/ic_menu_mylocation"
+            app:tint="@color/urgent" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Lokasi Saya"
+            android:textColor="@color/urgent"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- DOCK BAWAH RINGKAS: SEMUA 8 GOLONGAN DARAH TERLIHAT UTUH + TOMBOL PINDAI -->
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_hospital_blood_selector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="12dp"
-        app:cardCornerRadius="14dp"
-        app:cardElevation="4dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="@color/line"
+        android:layout_above="@id/bottom_navigation_hospital"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="8dp"
         app:cardBackgroundColor="@color/panel"
-        app:layout_constraintTop_toTopOf="parent">
+        app:cardCornerRadius="16dp"
+        app:cardElevation="8dp"
+        app:strokeColor="@color/line"
+        app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="13dp">
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Pilih Golongan Darah yang Dibutuhkan:"
-                android:textSize="12sp"
-                android:textStyle="bold"
+                android:layout_marginBottom="6dp"
+                android:text="Filter Golongan Darah Dibutuhkan:"
                 android:textColor="@color/ink"
-                android:layout_marginBottom="8dp"/>
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-            <!-- Baris 1 -->
+            <!-- Baris 1: A+, A-, B+, B- -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="4dp">
-                <Button android:id="@+id/btn_a_plus" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_margin="2dp" android:text="A+" android:textSize="11sp" android:backgroundTint="#E0E0E0" android:textColor="#000000" android:padding="0dp"/>
-                <Button android:id="@+id/btn_a_minus" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_margin="2dp" android:text="A-" android:textSize="11sp" android:backgroundTint="#E0E0E0" android:textColor="#000000" android:padding="0dp"/>
-                <Button android:id="@+id/btn_b_plus" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_margin="2dp" android:text="B+" android:textSize="11sp" android:backgroundTint="#E0E0E0" android:textColor="#000000" android:padding="0dp"/>
-                <Button android:id="@+id/btn_b_minus" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_margin="2dp" android:text="B-" android:textSize="11sp" android:backgroundTint="#E0E0E0" android:textColor="#000000" android:padding="0dp"/>
+                android:layout_marginBottom="4dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_a_plus"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#E0E0E0"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="A+"
+                    android:textColor="#000000"
+                    android:textSize="11sp"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_a_minus"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#E0E0E0"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="A-"
+                    android:textColor="#000000"
+                    android:textSize="11sp"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_b_plus"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#E0E0E0"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="B+"
+                    android:textColor="#000000"
+                    android:textSize="11sp"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_b_minus"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#E0E0E0"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="B-"
+                    android:textColor="#000000"
+                    android:textSize="11sp"
+                    app:cornerRadius="8dp" />
             </LinearLayout>
 
-            <!-- Baris 2 -->
+            <!-- Baris 2: AB+, AB-, O+, O- -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="12dp">
-                <Button android:id="@+id/btn_ab_plus" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_margin="2dp" android:text="AB+" android:textSize="11sp" android:backgroundTint="#E0E0E0" android:textColor="#000000" android:padding="0dp"/>
-                <Button android:id="@+id/btn_ab_minus" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_margin="2dp" android:text="AB-" android:textSize="11sp" android:backgroundTint="#E0E0E0" android:textColor="#000000" android:padding="0dp"/>
-                <Button android:id="@+id/btn_o_plus" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_margin="2dp" android:text="O+" android:textSize="11sp" android:backgroundTint="#E0E0E0" android:textColor="#000000" android:padding="0dp"/>
-                <Button android:id="@+id/btn_o_minus" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_margin="2dp" android:text="O-" android:textSize="11sp" android:backgroundTint="#E0E0E0" android:textColor="#000000" android:padding="0dp"/>
+                android:layout_marginBottom="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_ab_plus"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#E0E0E0"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="AB+"
+                    android:textColor="#000000"
+                    android:textSize="11sp"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_ab_minus"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#E0E0E0"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="AB-"
+                    android:textColor="#000000"
+                    android:textSize="11sp"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_o_plus"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#E0E0E0"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="O+"
+                    android:textColor="#000000"
+                    android:textSize="11sp"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_o_minus"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#E0E0E0"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="O-"
+                    android:textColor="#000000"
+                    android:textSize="11sp"
+                    app:cornerRadius="8dp" />
             </LinearLayout>
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_search_donor"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="Cari Pendonor"
-                style="@style/Widget.App.Button.Primary"/>
+                android:layout_height="42dp"
+                android:backgroundTint="#D32F2F"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingVertical="0dp"
+                android:text="Pindai Pendonor Sekitar"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="10dp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation_hospital"
+        style="@style/Widget.App.BottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
+        android:layout_alignParentBottom="true"
+        android:background="@drawable/bg_bottom_nav"
         app:itemIconTint="@color/nav_item_color_donor"
         app:itemTextColor="@color/nav_item_color_donor"
-        app:layout_constraintBottom_toBottomOf="parent"
         app:menu="@menu/bottom_nav_menu" />
-</androidx.constraintlayout.widget.ConstraintLayout>
+</RelativeLayout>

@@ -1,232 +1,242 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/paper">
+    android:background="#FFFFFF">
 
-    <!-- ===== APP BAR ===== -->
-    <LinearLayout
-        android:id="@+id/app_bar_donor"
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll_home_donor"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@drawable/bg_appbar"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
-
-        <TextView
-            android:id="@+id/tv_welcome"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Halo, Pendonor"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="@color/ink"
-            android:fontFamily="sans-serif-medium"/>
-
-        <TextView
-            android:id="@+id/tv_sub_info"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="O− · Lokasi · Terverifikasi"
-            android:textSize="11.5sp"
-            android:textColor="@color/ink_soft"
-            android:layout_marginTop="2dp"/>
-    </LinearLayout>
-
-    <!-- ===== KONTEN SCROLL ===== -->
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginTop="56dp"
-        android:layout_marginBottom="56dp"
-        android:fillViewport="false">
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/bottom_navigation"
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="24dp">
 
-            <!-- === SEDANG BERLANGSUNG (muncul jika ada donor yang disetujui) === -->
+            <!-- Header Sapaan (Menyamai ukuran & jarak Halo, RS HiHu) -->
+            <TextView
+                android:id="@+id/tv_welcome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Halo, Pendonor"
+                android:textColor="#1C1B1F"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_sub_info"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Gol. darah • Mencari lokasi..."
+                android:textColor="#54656F"
+                android:textSize="13sp" />
+
+            <!-- Dua Kartu Statistik Simetris (Tinggi & Lebar Identik) -->
             <LinearLayout
-                android:id="@+id/ongoing_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone"
-                android:layout_marginBottom="16dp">
+                android:layout_marginTop="16dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="SEDANG BERLANGSUNG"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/verified"
-                    android:letterSpacing="0.02"
-                    android:layout_marginBottom="8dp"/>
+                <!-- Kartu Kiri: Total Donor -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="0dp"
+                    android:layout_height="84dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    app:cardBackgroundColor="#FAFAFB"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#E2E5E9"
+                    app:strokeWidth="1dp">
 
-                <LinearLayout
-                    android:id="@+id/ongoing_container"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"/>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Total donor"
+                            android:textColor="#54656F"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tv_total_donation"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:maxLines="1"
+                            android:text="0x"
+                            android:textColor="#2E7D32"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Kartu Kanan: Donor Terakhir -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="0dp"
+                    android:layout_height="84dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    app:cardBackgroundColor="#FAFAFB"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#E2E5E9"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Donor terakhir"
+                            android:textColor="#54656F"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tv_last_donation"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:maxLines="1"
+                            android:text="-"
+                            android:textColor="#1C1B1F"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <!-- === TILES 2 KOLOM === -->
+            <!-- Baris Status Kelayakan -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="12dp">
-
-                <!-- Tile Total Donor -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_tile"
-                    android:padding="12dp"
-                    android:layout_marginEnd="6dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Total donor"
-                        android:textSize="11sp"
-                        android:textColor="@color/ink_soft"/>
-                    <TextView
-                        android:id="@+id/tv_total_donation"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0×"
-                        android:textSize="22sp"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/verified"
-                        android:layout_marginTop="4dp"/>
-                </LinearLayout>
-
-                <!-- Tile Donor Terakhir -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_tile"
-                    android:padding="12dp"
-                    android:layout_marginStart="6dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Donor terakhir"
-                        android:textSize="11sp"
-                        android:textColor="@color/ink_soft"/>
-                    <TextView
-                        android:id="@+id/tv_last_donation"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="—"
-                        android:textSize="13sp"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/ink"
-                        android:layout_marginTop="8dp"/>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- === STATUS KELAYAKAN === -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
+                android:layout_marginTop="12dp"
                 android:gravity="center_vertical"
-                android:layout_marginBottom="16dp">
+                android:orientation="horizontal">
+
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Status kelayakan"
-                    android:textSize="11sp"
-                    android:textColor="@color/ink_soft"/>
+                    android:textColor="#54656F"
+                    android:textSize="13sp" />
+
                 <TextView
                     android:id="@+id/tv_eligibility_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Layak donor"
-                    android:textSize="10.5sp"
-                    android:fontFamily="monospace"
-                    android:textColor="@color/verified"
                     android:background="@drawable/bg_badge_ok"
-                    android:paddingStart="9dp"
-                    android:paddingEnd="9dp"
-                    android:paddingTop="3dp"
-                    android:paddingBottom="3dp"/>
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="Layak donor"
+                    android:textColor="#2E7D32"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- === LABEL PERMINTAAN DARURAT === -->
+            <!-- Bagian Sedang Berlangsung -->
+            <LinearLayout
+                android:id="@+id/ongoing_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Sedang Berlangsung"
+                    android:textColor="#1C1B1F"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/ongoing_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- Bagian Permintaan Darurat (Gaya Header Merah seperti Permintaan Darurat Aktif di RS) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PERMINTAAN DARURAT"
-                android:textSize="11sp"
-                android:fontFamily="sans-serif-medium"
-                android:textColor="@color/ink_soft"
-                android:letterSpacing="0.02"
-                android:layout_marginBottom="8dp"/>
+                android:layout_marginTop="22dp"
+                android:text="Permintaan Darurat"
+                android:textColor="#C62828"
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
-            <!-- Container permintaan darurat (isi programatically) -->
             <LinearLayout
                 android:id="@+id/emergency_request_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginBottom="16dp"/>
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
 
-            <!-- === LABEL PERMINTAAN BIASA === -->
+            <!-- Bagian Permintaan Biasa (Gaya Header Hitam Tegas seperti Stok Darah di RS) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PERMINTAAN BIASA"
-                android:textSize="11sp"
-                android:fontFamily="sans-serif-medium"
-                android:textColor="@color/ink_soft"
-                android:letterSpacing="0.02"
-                android:layout_marginBottom="8dp"/>
+                android:layout_marginTop="22dp"
+                android:text="Permintaan Biasa"
+                android:textColor="#1C1B1F"
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
-            <!-- Container permintaan biasa (isi programatically) -->
             <LinearLayout
                 android:id="@+id/non_emergency_request_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginBottom="12dp"/>
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
 
-            <!-- Catatan privasi -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:text="Identitasmu tersamar sampai kamu menyetujui sebuah permintaan."
-                android:textSize="11sp"
-                android:textColor="@color/ink_soft"
-                android:lineSpacingMultiplier="1.4"/>
+                android:textColor="#8696A0"
+                android:textSize="12sp" />
 
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
-    <!-- ===== BOTTOM NAVIGATION ===== -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="@drawable/bg_bottom_nav"
-        app:itemIconTint="@color/nav_item_color_donor"
-        app:itemTextColor="@color/nav_item_color_donor"
-        app:menu="@menu/bottom_nav_menu"
-        style="@style/Widget.App.BottomNavigation"/>
+        android:background="#F5EEEE"
+        app:itemIconTint="@color/bottom_nav_color"
+        app:itemTextColor="@color/bottom_nav_color"
+        app:labelVisibilityMode="labeled"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:menu="@menu/bottom_nav_menu" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="#FFFFFF">
 
-    <!-- Header -->
+    <!-- Header Merah (Bersih seperti semula) -->
     <LinearLayout
         android:id="@+id/header_layout"
         android:layout_width="match_parent"
@@ -21,26 +21,26 @@
             android:text="Daftar Pengajuan Pendonor"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
-            android:textStyle="bold"/>
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_req_summary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="AB+ • 3 Kantong • 27 Pengajuan"
+            android:layout_marginTop="2dp"
+            android:text="AB+ • 3 Kantong • 0 Pengajuan"
             android:textColor="#FFCDD2"
-            android:textSize="14sp"/>
+            android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- List Applicants -->
+    <!-- Daftar Pengajuan Pendonor (Mengisi sisa ruang atas secara fleksibel) -->
     <ScrollView
         android:id="@+id/scroll_applicants"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:background="#F5F5F5"
         app:layout_constraintTop_toBottomOf="@id/header_layout"
-        app:layout_constraintBottom_toTopOf="@id/selected_donor_card"
-        app:layout_constraintHeight_percent="0.40">
+        app:layout_constraintBottom_toTopOf="@id/selected_donor_card">
 
         <LinearLayout
             android:id="@+id/applicants_container"
@@ -50,32 +50,31 @@
             android:padding="8dp" />
     </ScrollView>
 
-    <!-- Selected Donor Card -->
+    <!-- Kartu Pendonor Terpilih -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/selected_donor_card"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_margin="8dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="8dp"
         app:cardCornerRadius="8dp"
         app:cardElevation="2dp"
-        app:layout_constraintTop_toBottomOf="@id/scroll_applicants"
-        app:layout_constraintBottom_toTopOf="@id/rundown_card"
-        app:layout_constraintHeight_percent="0.18">
+        app:layout_constraintBottom_toTopOf="@id/rundown_card">
 
         <LinearLayout
             android:id="@+id/selected_donor_content"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="12dp">
 
             <TextView
+                android:id="@+id/tv_selected_status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Belum ada pendonor terpilih"
                 android:textColor="#888888"
-                android:textStyle="italic"
-                android:id="@+id/tv_selected_status"/>
+                android:textStyle="italic" />
 
             <LinearLayout
                 android:id="@+id/layout_selected_info"
@@ -83,60 +82,159 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-                <TextView android:id="@+id/tv_sel_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" android:textSize="16sp" android:textColor="#000000"/>
-                <TextView android:id="@+id/tv_sel_eta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Estimasi Tiba: 18 Menit"/>
-                <TextView android:id="@+id/tv_sel_dest" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tujuan: RS Siloam Cikarang"/>
+
+                <TextView
+                    android:id="@+id/tv_sel_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#000000"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_sel_eta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Estimasi Tiba: —"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tv_sel_dest"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Tujuan: Rumah Sakit"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Rundown Card -->
+    <!-- Kartu Tahapan Progres -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/rundown_card"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_margin="8dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="8dp"
         app:cardCornerRadius="8dp"
         app:cardElevation="2dp"
-        app:layout_constraintTop_toBottomOf="@id/selected_donor_card"
-        app:layout_constraintBottom_toTopOf="@id/btn_finish_process"
-        app:layout_constraintHeight_percent="0.20">
+        app:layout_constraintBottom_toTopOf="@id/bottom_actions_panel">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="12dp"
-            android:gravity="center_vertical">
+            android:padding="12dp">
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-                <ImageView android:id="@+id/iv_step1" android:layout_width="16dp" android:layout_height="16dp" android:src="@android:drawable/checkbox_off_background" app:tint="#888888"/>
-                <TextView android:id="@+id/tv_step1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pilih Pendonor" android:layout_marginStart="8dp"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/iv_step1"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@android:drawable/checkbox_off_background"
+                    app:tint="#888888" />
+
+                <TextView
+                    android:id="@+id/tv_step1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Pilih Pendonor"
+                    android:textSize="13sp" />
             </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
-                <ImageView android:id="@+id/iv_step2" android:layout_width="16dp" android:layout_height="16dp" android:src="@android:drawable/checkbox_off_background" app:tint="#888888"/>
-                <TextView android:id="@+id/tv_step2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Menunggu Kehadiran" android:layout_marginStart="8dp"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/iv_step2"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@android:drawable/checkbox_off_background"
+                    app:tint="#888888" />
+
+                <TextView
+                    android:id="@+id/tv_step2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Menunggu Kehadiran"
+                    android:textSize="13sp" />
             </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
-                <ImageView android:id="@+id/iv_step3" android:layout_width="16dp" android:layout_height="16dp" android:src="@android:drawable/checkbox_off_background" app:tint="#888888"/>
-                <TextView android:id="@+id/tv_step3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Verifikasi" android:layout_marginStart="8dp"/>
-            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
+                <ImageView
+                    android:id="@+id/iv_step3"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@android:drawable/checkbox_off_background"
+                    app:tint="#888888" />
+
+                <TextView
+                    android:id="@+id/tv_step3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Verifikasi"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Tombol Bawah -->
-    <Button
-        android:id="@+id/btn_finish_process"
+    <!-- Panel Dua Tombol Bawah (Siap Donor di atas, Batalkan Broadcast di bawah) -->
+    <LinearLayout
+        android:id="@+id/bottom_actions_panel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:text="Siap Donor"
-        android:enabled="false"
-        android:backgroundTint="#BDBDBD"
-        android:textColor="#FFFFFF"
-        app:layout_constraintBottom_toBottomOf="parent"/>
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <Button
+            android:id="@+id/btn_finish_process"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:backgroundTint="#BDBDBD"
+            android:enabled="false"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Menunggu Pendonor Tiba..."
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_cancel_broadcast"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="6dp"
+            android:backgroundTint="#B71C1C"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Batalkan Broadcast"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

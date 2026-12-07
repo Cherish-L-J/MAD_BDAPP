@@ -81,24 +81,39 @@ public class RegisterHospitalStep3Activity extends AppCompatActivity {
                 return;
             }
 
-            // Simpan Nomor Izin ke Firebase
+            EditText[] avgFields = {
+                    etAvgAPlus, etAvgAMinus, etAvgBPlus, etAvgBMinus,
+                    etAvgABPlus, etAvgABMinus, etAvgOPlus, etAvgOMinus
+            };
+            String[] bloodKeys = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"};
+
+            Map<String, Object> avgMap = new HashMap<>();
+            for (int i = 0; i < avgFields.length; i++) {
+                String valStr = avgFields[i].getText().toString().trim();
+                if (valStr.isEmpty()) {
+                    avgFields[i].setError("Wajib diisi");
+                    Toast.makeText(this, "Isi rata-rata penggunaan harian untuk " + bloodKeys[i], Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int val;
+                try {
+                    val = Integer.parseInt(valStr);
+                } catch (NumberFormatException e) {
+                    avgFields[i].setError("Angka tidak valid");
+                    return;
+                }
+                if (val < 1) {
+                    avgFields[i].setError("Minimal 1 kantong");
+                    return;
+                }
+                avgMap.put(bloodKeys[i], String.valueOf(val));
+            }
+
             String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
             DatabaseReference dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
             Map<String, Object> legalMap = new HashMap<>();
             legalMap.put("licenseNumber", licenseNumber);
-
-            // Simpan Rata-rata Penggunaan Harian
-            Map<String, Object> avgMap = new HashMap<>();
-            avgMap.put("A+", etAvgAPlus.getText().toString());
-            avgMap.put("A-", etAvgAMinus.getText().toString());
-            avgMap.put("B+", etAvgBPlus.getText().toString());
-            avgMap.put("B-", etAvgBMinus.getText().toString());
-            avgMap.put("AB+", etAvgABPlus.getText().toString());
-            avgMap.put("AB-", etAvgABMinus.getText().toString());
-            avgMap.put("O+", etAvgOPlus.getText().toString());
-            avgMap.put("O-", etAvgOMinus.getText().toString());
-
             legalMap.put("avgDailyUsage", avgMap);
 
             dbRef.child("Users").child(userId).updateChildren(legalMap)

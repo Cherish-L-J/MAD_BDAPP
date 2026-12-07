@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_history_item"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
+    android:clickable="true"
+    android:focusable="true"
     app:cardCornerRadius="12dp"
     app:cardElevation="2dp">
 
@@ -13,13 +16,13 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Header: ID & Tanggal -->
+        <!-- Header: ID, Badge Status & Tanggal -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:layout_marginBottom="8dp"
             android:gravity="center_vertical"
-            android:layout_marginBottom="8dp">
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/tv_history_id"
@@ -27,38 +30,59 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="ID: DNR-00123"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:textColor="#1976D2"/>
+                android:textColor="#1976D2"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_history_status_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="#E8F5E9"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="BERHASIL"
+                android:textColor="#2E7D32"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_history_date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="12 Sep 2026"
-                android:textSize="12sp"
-                android:textColor="#888888"/>
+                android:textColor="#888888"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Lokasi RS -->
+        <!-- Lokasi RS / Judul Kasus -->
         <TextView
             android:id="@+id/tv_history_hospital"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
             android:text="RS Siloam Cikarang"
-            android:textSize="18sp"
-            android:textStyle="bold"
             android:textColor="#000000"
-            android:layout_marginBottom="4dp"/>
+            android:textSize="17sp"
+            android:textStyle="bold" />
 
         <!-- Keterangan Tambahan -->
         <TextView
             android:id="@+id/tv_history_desc"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Donor Darah Rutin • 350 ml"
-            android:textSize="14sp"
-            android:textColor="#666666"/>
+            android:text="Donor Darah • O+ • pukul 22:02"
+            android:textColor="#666666"
+            android:textSize="13.5sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Ketuk untuk melihat detail riwayat →"
+            android:textColor="#1976D2"
+            android:textSize="11.5sp" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

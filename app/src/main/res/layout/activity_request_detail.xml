@@ -63,7 +63,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginTop="60dp"
-        android:layout_marginBottom="120dp"
+        android:layout_marginBottom="165dp"
         android:fillViewport="false">
 
         <LinearLayout
@@ -279,24 +279,41 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingTop="10dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="14dp">
 
         <Button
             android:id="@+id/btn_willing"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Saya Bersedia Donor"
+            android:layout_height="48dp"
+            android:text="Saya Siap Donor"
             android:textSize="14sp"
             android:textStyle="bold"
+            android:layout_marginBottom="8dp"
             style="@style/Widget.App.Button.Ok"/>
 
-        <Button
-            android:id="@+id/btn_not_now"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="Tidak Bisa Sekarang"
-            android:layout_marginTop="8dp"
-            style="@style/Widget.App.Button.Secondary"/>
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_share_request"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:text="Bagikan"
+                style="@style/Widget.App.Button.Secondary"/>
+
+            <Button
+                android:id="@+id/btn_not_now"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:text="Kembali"
+                style="@style/Widget.App.Button.Secondary"/>
+        </LinearLayout>
 
     </LinearLayout>
 

@@ -33,8 +33,8 @@ import com.google.firebase.database.ValueEventListener;
 
 public class ProfileActivity extends AppCompatActivity {
 
-    private TextView tvName, tvEmail, tvBlood, tvPhone, tvBloodLabel, tvProfileHours;
-    private LinearLayout layoutOperationalHours;
+    private TextView tvName, tvEmail, tvBlood, tvPhone, tvBloodLabel, tvProfileHours, tvDonorCity;
+    private LinearLayout layoutOperationalHours, layoutDonorCity;
     private ImageView ivProfilePicture;
     private FirebaseAuth mAuth;
     private DatabaseReference dbRef;
@@ -63,6 +63,8 @@ public class ProfileActivity extends AppCompatActivity {
         tvBloodLabel = findViewById(R.id.tv_blood_label);
         layoutOperationalHours = findViewById(R.id.layout_operational_hours);
         tvProfileHours = findViewById(R.id.tv_profile_hours);
+        layoutDonorCity = findViewById(R.id.layout_donor_city);
+        tvDonorCity = findViewById(R.id.tv_donor_city);
 
         Button btnEdit    = findViewById(R.id.btn_edit_profile);
         Button btnLogout  = findViewById(R.id.btn_logout_profile);
@@ -213,9 +215,10 @@ public class ProfileActivity extends AppCompatActivity {
         }
 
         String userId = mAuth.getCurrentUser().getUid();
-        dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
+        dbRef.child("Users").child(userId).addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (isFinishing() || isDestroyed()) return;
                 if (snapshot.exists()) {
                     String role = snapshot.child("role").getValue(String.class);
                     String name = snapshot.child("name").getValue(String.class);
@@ -228,6 +231,8 @@ public class ProfileActivity extends AppCompatActivity {
 
                     // LOGIKA PEMBEDA ROLE
                     if ("HOSPITAL".equals(role)) {
+                        if (layoutDonorCity != null) layoutDonorCity.setVisibility(View.GONE);
+
                         // RS: Tampilkan Alamat & Jam Operasional
                         tvBloodLabel.setText("Alamat / Kota");
                         String city = snapshot.child("addressCity").getValue(String.class);
@@ -244,6 +249,17 @@ public class ProfileActivity extends AppCompatActivity {
                             tvProfileHours.setText("Belum diatur");
                         }
                     } else {
+                        // Pendonor: Tampilkan Alamat / Kota di antara No HP & Golongan Darah
+                        String city = snapshot.child("addressCity").getValue(String.class);
+                        if (city == null || city.isEmpty()) city = snapshot.child("city").getValue(String.class);
+                        if (city == null || city.isEmpty()) city = snapshot.child("address").getValue(String.class);
+                        if (city == null || city.isEmpty()) city = snapshot.child("domicile").getValue(String.class);
+
+                        if (layoutDonorCity != null && tvDonorCity != null) {
+                            layoutDonorCity.setVisibility(View.VISIBLE);
+                            tvDonorCity.setText((city != null && !city.isEmpty()) ? city : "Belum diatur");
+                        }
+
                         // Pendonor: Tampilkan Gol Darah
                         tvBloodLabel.setText(getString(R.string.profile_blood_label));
                         String blood = snapshot.child("bloodType").getValue(String.class);

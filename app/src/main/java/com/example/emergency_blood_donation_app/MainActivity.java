@@ -23,8 +23,10 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -48,10 +50,8 @@ public class MainActivity extends AppCompatActivity {
     private double currentLat = Double.NaN;
     private double currentLng = Double.NaN;
     private boolean locationRequestInFlight = false;
-    /** Pelacakan lokasi real-time di layar beranda. */
     private LocationHelper.LiveTracker homeLocationTracker;
 
-    /** Hasil dialog izin: kalau user setuju, langsung coba ambil lokasi (dulu tidak pernah di-retry). */
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
                 Boolean fine   = result.get(Manifest.permission.ACCESS_FINE_LOCATION);
@@ -84,7 +84,6 @@ public class MainActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
-        // Inisialisasi UI
         tvWelcome = findViewById(R.id.tv_welcome);
         tvSubInfo = findViewById(R.id.tv_sub_info);
         tvTotalDonation = findViewById(R.id.tv_total_donation);
@@ -95,7 +94,6 @@ public class MainActivity extends AppCompatActivity {
         ongoingContainer       = findViewById(R.id.ongoing_container);
         ongoingSection         = findViewById(R.id.ongoing_section);
 
-        // ===== DEMO MODE =====
         if (DemoSessionManager.isDemoMode()) {
             String role = DemoSessionManager.getCurrentRole();
             if ("HOSPITAL".equals(role)) {
@@ -112,7 +110,6 @@ public class MainActivity extends AppCompatActivity {
             setupBottomNav();
             return;
         }
-        // ===== AKHIR DEMO MODE =====
 
         if (mAuth.getCurrentUser() == null) {
             startActivity(new Intent(MainActivity.this, LoginActivity.class));
@@ -120,14 +117,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // Minta izin lokasi SEDINI MUNGKIN — jangan menunggu profil Firebase selesai dimuat,
-        // supaya dialog izin tetap muncul walau data profil belum lengkap.
         ensureLocationPermission();
 
         String userId = mAuth.getCurrentUser().getUid();
-        dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
+        dbRef.child("Users").child(userId).addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (isFinishing() || isDestroyed()) return;
                 if (snapshot.exists()) {
                     String name = snapshot.child("name").getValue(String.class);
                     String role = snapshot.child("role").getValue(String.class);
@@ -137,27 +133,24 @@ public class MainActivity extends AppCompatActivity {
                     String lastDonation = snapshot.child("lastDonationDate").getValue(String.class);
 
                     if ("DONOR".equals(role)) {
+                        boolean firstLoad = (currentBloodType == null);
                         tvWelcome.setText("Halo, " + name);
-
-                        // Status verifikasi
                         String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
 
                         currentName = name;
                         currentBloodType = (bloodType != null && !bloodType.isEmpty()) ? bloodType : "Gol. darah";
                         currentStatusVerif = statusVerif;
 
-                        // Set Sub Info awal (Gol Darah • Mencari Lokasi... • Status)
-                        setSubInfo("Mencari lokasi...", false);
-
-                        // Minta izin kalau belum ada, lalu ambil GPS; kalau izin sudah ada langsung ambil
-                        ensureLocationPermission();
-
                         tvTotalDonation.setText((totalDonor != null ? totalDonor : 0) + "x");
                         tvLastDonation.setText(lastDonation != null && !lastDonation.isEmpty() ? lastDonation : "-");
-                        tvEligibilityStatus.setText("Layak donor");
 
-                        loadOngoingDonations(userId);
-                        loadEmergencyRequests();
+                        if (firstLoad) {
+                            setSubInfo("Mencari lokasi...", false);
+                            ensureLocationPermission();
+                            loadOngoingDonations(userId);
+                            loadEmergencyRequests();
+                            loadNormalStockRequests();
+                        }
                     } else {
                         startActivity(new Intent(MainActivity.this, HospitalHomeActivity.class));
                         finish();
@@ -167,34 +160,12 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onCancelled(@NonNull DatabaseError error) {}
         });
 
-        // Setup Bottom Navigation
-        BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
-        bottomNav.setSelectedItemId(R.id.nav_home);
-        bottomNav.setOnItemSelectedListener(item -> {
-            int itemId = item.getItemId();
-            if (itemId == R.id.nav_home) {
-                return true;
-            } else if (itemId == R.id.nav_map) {
-                startActivity(new Intent(MainActivity.this, DonorMapActivity.class));
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-                return true;
-            } else if (itemId == R.id.nav_chat) {
-                startActivity(new Intent(MainActivity.this, ChatListActivity.class));
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-                return true;
-            } else if (itemId == R.id.nav_profile) {
-                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-                return true;
-            }
-            return false;
-        });
+        setupBottomNav();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // Kembali dari pengaturan lokasi / layar lain: lanjutkan pelacakan real-time
         if (DemoSessionManager.isDemoMode()) return;
         if (currentBloodType == null) return;
         if (LocationHelper.hasPermission(this)) {
@@ -205,7 +176,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        // Hemat baterai: hentikan GPS saat layar tidak terlihat
         if (homeLocationTracker != null) {
             homeLocationTracker.stop();
             homeLocationTracker = null;
@@ -213,8 +183,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupBottomNav() {
-        com.google.android.material.bottomnavigation.BottomNavigationView bottomNav =
-                findViewById(R.id.bottom_navigation);
+        BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
         if (bottomNav == null) return;
         bottomNav.setSelectedItemId(R.id.nav_home);
         bottomNav.setOnItemSelectedListener(item -> {
@@ -238,14 +207,9 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    // =====================================================================
-    // GPS: izin + ambil lokasi + tampilkan
-    // =====================================================================
-
     private void ensureLocationPermission() {
         if (LocationHelper.hasPermission(this)) {
             if (!LocationHelper.hasFinePermission(this)) {
-                // Hanya "perkiraan" → posisi bisa meleset kilometer
                 promptPrecisionPermission();
             }
             refreshLocation();
@@ -271,7 +235,6 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** Minta naik dari izin "perkiraan" (COARSE) ke "presisi" (FINE). */
     private void promptPrecisionPermission() {
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Aktifkan lokasi presisi")
@@ -290,7 +253,6 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** Tulis sub info: "O+ • <lokasi> • Terverifikasi". */
     private void setSubInfo(String locationText, boolean clickableRetry) {
         if (tvSubInfo == null) return;
         String blood = (currentBloodType != null) ? currentBloodType : "Darah";
@@ -320,6 +282,9 @@ public class MainActivity extends AppCompatActivity {
 
         locationRequestInFlight = true;
         setSubInfo("Mencari lokasi...", false);
+
+        Intent serviceIntent = new Intent(this, LocationTrackingService.class);
+        androidx.core.content.ContextCompat.startForegroundService(this, serviceIntent);
 
         homeLocationTracker = LocationHelper.watch(this, new LocationHelper.LiveListener() {
             @Override
@@ -362,7 +327,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Simpan lat/lng pendonor ke Firebase (dipakai peta rumah sakit). */
     private void publishDonorLocation(double lat, double lng) {
         if (mAuth == null || mAuth.getCurrentUser() == null) return;
         if (DemoSessionManager.isDemoMode()) return;
@@ -375,34 +339,33 @@ public class MainActivity extends AppCompatActivity {
             data.put("lng", lng);
             data.put("updatedAt", System.currentTimeMillis());
             dbRef.child("available_donors").child(uid).updateChildren(data);
-        } catch (Exception e) {
-            // Gagal menyimpan posisi tidak boleh mengganggu tampilan utama
-        }
-
+        } catch (Exception ignored) {}
     }
 
     private void loadOngoingDonations(String uid) {
         dbRef.child("applicants")
-                .addValueEventListener(new com.google.firebase.database.ValueEventListener() {
+                .addValueEventListener(new ValueEventListener() {
                     @Override
-                    public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
                         ongoingContainer.removeAllViews();
+                        ongoingSection.setVisibility(View.GONE);
                         int[] count = {0};
 
-                        for (com.google.firebase.database.DataSnapshot reqSnap : snapshot.getChildren()) {
+                        for (DataSnapshot reqSnap : snapshot.getChildren()) {
                             String requestId = reqSnap.getKey();
                             if (requestId == null) continue;
 
-                            for (com.google.firebase.database.DataSnapshot donorSnap : reqSnap.getChildren()) {
+                            for (DataSnapshot donorSnap : reqSnap.getChildren()) {
                                 String donorUid = donorSnap.child("donorUid").getValue(String.class);
-                                String status   = donorSnap.child("status").getValue(String.class);
+                                if (donorUid == null) donorUid = donorSnap.getKey();
+                                String status = donorSnap.child("status").getValue(String.class);
 
                                 if (!uid.equals(donorUid)) continue;
+
                                 boolean isOngoingStatus =
                                         DonationFlowHelper.STATUS_APPROVED.equals(status)
-                                        || DonationFlowHelper.STATUS_ARRIVED.equals(status)
-                                        || DonationFlowHelper.STATUS_DONATING.equals(status)
-                                        || DonationFlowHelper.STATUS_NOT_ELIGIBLE.equals(status);
+                                                || DonationFlowHelper.STATUS_ARRIVED.equals(status)
+                                                || DonationFlowHelper.STATUS_DONATING.equals(status);
                                 if (!isOngoingStatus) continue;
 
                                 String hn         = donorSnap.child("hospitalName").getValue(String.class);
@@ -417,45 +380,37 @@ public class MainActivity extends AppCompatActivity {
                                 final String finalAppStatus  = status;
                                 final String finalArriveTime = arriveTime;
 
-                                // Cek status request di emergency_requests
                                 dbRef.child("emergency_requests").child(finalReqId)
-                                        .addListenerForSingleValueEvent(
-                                                new com.google.firebase.database.ValueEventListener() {
+                                        .addListenerForSingleValueEvent(new ValueEventListener() {
                                             @Override
-                                            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot reqData) {
+                                            public void onDataChange(@NonNull DataSnapshot reqData) {
                                                 String reqStatus  = reqData.child("status").getValue(String.class);
                                                 Long   bags       = reqData.child("bagsNeeded").getValue(Long.class);
                                                 String msg        = reqData.child("message").getValue(String.class);
                                                 String hospitalId = reqData.child("hospitalId").getValue(String.class);
 
-                                                // Hanya tampilkan selama request belum selesai
-                                                if ("FULFILLED".equals(reqStatus) || "DONE".equals(reqStatus)) return;
+                                                if (!"ACTIVE".equals(reqStatus)) return;
 
                                                 count[0]++;
-                                                ongoingSection.setVisibility(android.view.View.VISIBLE);
+                                                ongoingSection.setVisibility(View.VISIBLE);
                                                 addOngoingCard(finalReqId, hospitalId, finalHn, finalBt,
                                                         bags != null ? bags : 1,
                                                         msg  != null ? msg  : "",
                                                         finalAt, uid, finalAppStatus, finalArriveTime);
                                             }
-                                            @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError e) {}
+                                            @Override public void onCancelled(@NonNull DatabaseError e) {}
                                         });
                             }
                         }
-
-                        // Sembunyikan section jika tidak ada yang berlangsung
-                        if (count[0] == 0) {
-                            ongoingSection.setVisibility(android.view.View.GONE);
-                        }
                     }
-                    @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError e) {}
+                    @Override public void onCancelled(@NonNull DatabaseError e) {}
                 });
     }
 
     private void addOngoingCard(String requestId, String hospitalId, String hospitalName,
                                 String bloodType, long bags, String message, long approvedTime,
                                 String donorUid, String applicantStatus, String arriveTime) {
-        android.view.View view = LayoutInflater.from(this)
+        View view = LayoutInflater.from(this)
                 .inflate(R.layout.item_ongoing_request, ongoingContainer, false);
 
         com.google.android.material.card.MaterialCardView card =
@@ -466,16 +421,14 @@ public class MainActivity extends AppCompatActivity {
         TextView tvBags     = view.findViewById(R.id.tv_ongoing_bags);
         TextView tvMessage  = view.findViewById(R.id.tv_ongoing_message);
         TextView tvTimer    = view.findViewById(R.id.tv_ongoing_timer);
-        android.widget.Button btnChat   = view.findViewById(R.id.btn_ongoing_chat);
-        android.widget.Button btnTicket = view.findViewById(R.id.btn_ongoing_ticket);
-        android.widget.Button btnCancel = view.findViewById(R.id.btn_ongoing_cancel);
+        Button btnChat      = view.findViewById(R.id.btn_ongoing_chat);
+        Button btnTicket    = view.findViewById(R.id.btn_ongoing_ticket);
+        Button btnCancel    = view.findViewById(R.id.btn_ongoing_cancel);
 
         int colorVerified     = getResources().getColor(R.color.verified, getTheme());
         int colorVerifiedSoft = getResources().getColor(R.color.verified_soft, getTheme());
         int colorAmber        = getResources().getColor(R.color.amber, getTheme());
         int colorAmberSoft    = getResources().getColor(R.color.amber_soft, getTheme());
-        int colorUrgent       = getResources().getColor(R.color.urgent, getTheme());
-        int colorUrgentSoft   = getResources().getColor(R.color.urgent_soft, getTheme());
 
         tvBlood.setText(bloodType);
         tvHospital.setText(hospitalName);
@@ -520,21 +473,8 @@ public class MainActivity extends AppCompatActivity {
                 intent.putExtra(CheckupActivity.EXTRA_AUTO_SCAN,     true);
                 startActivity(intent);
             });
-            btnCancel.setVisibility(android.view.View.GONE);
-        } else if (DonationFlowHelper.STATUS_NOT_ELIGIBLE.equals(applicantStatus)) {
-            card.setStrokeColor(colorUrgent);
-            card.setCardBackgroundColor(colorUrgentSoft);
-            tvBadge.setText("● CHECKUP TIDAK LAYAK");
-            tvBadge.setTextColor(colorUrgent);
-            tvBadge.setBackgroundResource(R.drawable.bg_badge_urgent);
-            tvBlood.setTextColor(colorUrgent);
-            tvTimer.setTextColor(colorUrgent);
-            tvMessage.setText("Hasil checkup belum memenuhi syarat donor kali ini.");
-            btnTicket.setText("Tutup");
-            btnTicket.setOnClickListener(v -> cancelOngoingDonation(requestId, donorUid, view));
-            btnCancel.setVisibility(android.view.View.GONE);
+            btnCancel.setVisibility(View.GONE);
         } else {
-            // APPROVED
             tvBadge.setText("● DONOR DISETUJUI");
             tvMessage.setText(message.isEmpty() ? "Segera menuju RS dan tunjukkan Tiket QR" : message);
             btnTicket.setText("🎫 Tiket QR");
@@ -547,7 +487,6 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // Timer sejak disetujui
         if (approvedTime > 0) {
             android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
             Runnable[] timerRun = {null};
@@ -555,20 +494,18 @@ public class MainActivity extends AppCompatActivity {
                 if (!view.isAttachedToWindow()) return;
                 long elapsed = (System.currentTimeMillis() - approvedTime) / 1000;
                 long hr = elapsed / 3600, mn = (elapsed % 3600) / 60, sc = elapsed % 60;
-                tvTimer.setText(String.format(java.util.Locale.getDefault(),
+                tvTimer.setText(String.format(Locale.getDefault(),
                         "%02d:%02d:%02d", hr, mn, sc));
                 h.postDelayed(timerRun[0], 1000);
             };
             h.post(timerRun[0]);
         }
 
-        // Buka chat dengan RS (percakapan tetap aktif di semua tahap)
         btnChat.setOnClickListener(v -> {
-            dbRef.child("chats").addListenerForSingleValueEvent(
-                    new com.google.firebase.database.ValueEventListener() {
+            dbRef.child("chats").addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
-                public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
-                    for (com.google.firebase.database.DataSnapshot chat : snapshot.getChildren()) {
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    for (DataSnapshot chat : snapshot.getChildren()) {
                         String chatDonorId  = chat.child("donorId").getValue(String.class);
                         String chatReqId    = chat.child("requestId").getValue(String.class);
                         String chatHospName = chat.child("hospitalName").getValue(String.class);
@@ -601,16 +538,15 @@ public class MainActivity extends AppCompatActivity {
                         startActivity(new Intent(MainActivity.this, ChatListActivity.class));
                     }
                 }
-                @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError e) {}
+                @Override public void onCancelled(@NonNull DatabaseError e) {}
             });
         });
 
-        // Tombol Batalkan — tampilkan dialog konfirmasi
         btnCancel.setOnClickListener(v -> {
             new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
                     .setTitle("Batalkan Kehadiran?")
                     .setMessage("Apakah Anda yakin ingin membatalkan kehadiran untuk permintaan ini?\n\n" +
-                                "RS akan diberi tahu bahwa Anda tidak bisa hadir.")
+                            "RS akan diberi tahu bahwa Anda tidak bisa hadir.")
                     .setPositiveButton("Ya, Batalkan", (dialog, which) -> {
                         cancelOngoingDonation(requestId, donorUid, view);
                     })
@@ -621,41 +557,56 @@ public class MainActivity extends AppCompatActivity {
         ongoingContainer.addView(view);
     }
 
-    private void cancelOngoingDonation(String requestId, String donorUid,
-                                       android.view.View cardView) {
-        // 1. Hapus node applicant → kartu hilang dari tampilan (listener onChildRemoved)
-        dbRef.child("applicants").child(requestId).child(donorUid).removeValue();
+    private void cancelOngoingDonation(String requestId, String donorUid, View cardView) {
+        dbRef.child("applicants").child(requestId).child(donorUid)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snap) {
+                        String hName = snap.child("hospitalName").getValue(String.class);
+                        String bType = snap.child("bloodType").getValue(String.class);
+                        String dateStr = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date());
+                        String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
 
-        // 2. Kurangi donorOnWayCount di request
+                        Map<String, Object> cancelHistory = new HashMap<>();
+                        cancelHistory.put("hospitalName", hName != null ? hName : "Rumah Sakit");
+                        cancelHistory.put("bloodType", bType != null ? bType : "-");
+                        cancelHistory.put("date", dateStr);
+                        cancelHistory.put("arriveTime", timeStr);
+                        cancelHistory.put("timestamp", System.currentTimeMillis());
+                        cancelHistory.put("requestId", requestId);
+                        cancelHistory.put("status", "DIBATALKAN");
+                        cancelHistory.put("rejectionReason", "Kehadiran dibatalkan oleh pendonor dari beranda.");
+                        dbRef.child("donorHistory").child(donorUid).push().setValue(cancelHistory);
+
+                        dbRef.child("applicants").child(requestId).child(donorUid).removeValue();
+                    }
+                    @Override public void onCancelled(@NonNull DatabaseError error) {}
+                });
+
         dbRef.child("emergency_requests").child(requestId)
                 .child("donorOnWayCount")
-                .addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
+                .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
-                    public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot s) {
+                    public void onDataChange(@NonNull DataSnapshot s) {
                         Long cur = s.getValue(Long.class);
                         long updated = (cur != null && cur > 0) ? cur - 1 : 0;
                         dbRef.child("emergency_requests").child(requestId)
                                 .child("donorOnWayCount").setValue(updated);
                     }
-                    @Override public void onCancelled(@NonNull com.google.firebase.database.DatabaseError e) {}
+                    @Override public void onCancelled(@NonNull DatabaseError e) {}
                 });
 
-        // 3. Hapus node checkin jika ada (agar tiket tidak salah trigger)
         dbRef.child("checkins").child(donorUid).removeValue();
 
-        // 4. Langsung hapus kartu dari UI tanpa tunggu listener
         if (cardView.getParent() instanceof android.view.ViewGroup) {
             ((android.view.ViewGroup) cardView.getParent()).removeView(cardView);
         }
 
-        // 5. Sembunyikan section jika sudah kosong
         if (ongoingContainer.getChildCount() == 0) {
-            ongoingSection.setVisibility(android.view.View.GONE);
+            ongoingSection.setVisibility(View.GONE);
         }
 
-        android.widget.Toast.makeText(this,
-                "Kehadiran dibatalkan. RS telah diberi tahu.",
-                android.widget.Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Kehadiran dibatalkan & dicatat di riwayat. RS telah diberi tahu.", Toast.LENGTH_SHORT).show();
     }
 
     private void loadDemoEmergencyRequests() {
@@ -675,24 +626,14 @@ public class MainActivity extends AppCompatActivity {
         r2.status = "ACTIVE";
         demoList.add(r2);
 
-        RequestData r3 = new RequestData();
-        r3.id = "demo-req-3"; r3.bloodType = "B-"; r3.bagsNeeded = 3;
-        r3.hospitalName = "PMI Bekasi"; r3.isEmergency = true;
-        r3.urgencyLevel = 1; r3.timestamp = System.currentTimeMillis() - 900000L;
-        r3.status = "ACTIVE";
-        demoList.add(r3);
-
         requestListContainer.removeAllViews();
-        normalRequestContainer.removeAllViews();
         for (RequestData req : demoList) {
-            addRequestToView(req, req.isEmergency);
+            addRequestToView(req, true);
         }
     }
 
     private void loadEmergencyRequests() {
-        // Tampilkan loading state di kedua container
         requestListContainer.removeAllViews();
-        normalRequestContainer.removeAllViews();
         TextView tvLoading = new TextView(this);
         tvLoading.setText("Memuat permintaan...");
         tvLoading.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
@@ -706,8 +647,6 @@ public class MainActivity extends AppCompatActivity {
 
                 for (DataSnapshot child : snapshot.getChildren()) {
                     String status = child.child("status").getValue(String.class);
-
-                    // Hanya tampilkan yang ACTIVE
                     if (!"ACTIVE".equals(status)) continue;
 
                     RequestData req = new RequestData();
@@ -726,15 +665,12 @@ public class MainActivity extends AppCompatActivity {
                     Long ts = child.child("timestamp").getValue(Long.class);
                     req.timestamp = (ts != null) ? ts : 0;
 
-                    // Urgency: gunakan field urgencyLevel dari Firebase jika ada,
-                    // fallback ke bagsNeeded >= 3 untuk request lama
                     req.urgencyLabel = child.child("urgencyLabel").getValue(String.class);
                     Long urgLvl = child.child("urgencyLevel").getValue(Long.class);
                     if (urgLvl != null) {
                         req.urgencyLevel = urgLvl.intValue();
-                        req.isEmergency  = (urgLvl <= 2); // HIGH=1, MID=2 → darurat; LOW=3 → biasa
+                        req.isEmergency  = (urgLvl <= 2);
                     } else {
-                        // request lama tanpa field urgencyLevel
                         if (req.bagsNeeded >= 3) {
                             req.urgencyLevel = 1;
                             req.isEmergency  = true;
@@ -747,49 +683,29 @@ public class MainActivity extends AppCompatActivity {
                     requestList.add(req);
                 }
 
-                // Urutkan: emergency dulu, lalu urgencyLevel, lalu timestamp terbaru
                 Collections.sort(requestList, (r1, r2) -> {
-                    if (r1.isEmergency != r2.isEmergency) return r1.isEmergency ? -1 : 1;
                     if (r1.urgencyLevel != r2.urgencyLevel) return Integer.compare(r1.urgencyLevel, r2.urgencyLevel);
-                    // timestamp lebih besar = lebih baru = tampil lebih atas
                     return Long.compare(r2.timestamp, r1.timestamp);
                 });
 
                 requestListContainer.removeAllViews();
-                normalRequestContainer.removeAllViews();
 
-                List<RequestData> emergencyList = new ArrayList<>();
-                List<RequestData> normalList    = new ArrayList<>();
-                for (RequestData req : requestList) {
-                    if (req.isEmergency) emergencyList.add(req);
-                    else normalList.add(req);
-                }
-
-                if (emergencyList.isEmpty()) {
+                if (requestList.isEmpty()) {
                     TextView empty = new TextView(MainActivity.this);
                     empty.setText("Tidak ada permintaan darurat saat ini.");
                     empty.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
                     empty.setPadding(0, 8, 0, 8);
                     requestListContainer.addView(empty);
                 } else {
-                    for (RequestData req : emergencyList) addRequestToView(req, true);
-                }
-
-                if (normalList.isEmpty()) {
-                    TextView empty = new TextView(MainActivity.this);
-                    empty.setText("Tidak ada permintaan biasa saat ini.");
-                    empty.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
-                    empty.setPadding(0, 8, 0, 8);
-                    normalRequestContainer.addView(empty);
-                } else {
-                    for (RequestData req : normalList) addRequestToView(req, false);
+                    for (RequestData req : requestList) {
+                        addRequestToView(req, true);
+                    }
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 requestListContainer.removeAllViews();
-                normalRequestContainer.removeAllViews();
                 TextView tvError = new TextView(MainActivity.this);
                 tvError.setText("Gagal memuat permintaan: " + error.getMessage());
                 tvError.setTextColor(getResources().getColor(R.color.urgent, getTheme()));
@@ -812,7 +728,6 @@ public class MainActivity extends AppCompatActivity {
         com.google.android.material.card.MaterialCardView card =
                 view.findViewById(R.id.card_request);
 
-        // Gunakan resource color agar dark mode berfungsi sesuai tingkat urgensi
         int colorUrgent       = getResources().getColor(R.color.urgent,        getTheme());
         int colorUrgentSoft   = getResources().getColor(R.color.urgent_soft,   getTheme());
         int colorAmber        = getResources().getColor(R.color.amber,         getTheme());
@@ -851,7 +766,6 @@ public class MainActivity extends AppCompatActivity {
         tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");
         tvHospital.setText(req.hospitalName);
 
-        // Bug 3 fix: tampilkan waktu elapsed sejak request dibuat, atau kosongkan jika tidak ada
         if (tvTimer != null) {
             if (req.timestamp > 0) {
                 long elapsed = (System.currentTimeMillis() - req.timestamp) / 1000;
@@ -860,7 +774,7 @@ public class MainActivity extends AppCompatActivity {
                 long se = elapsed % 60;
                 tvTimer.setText(String.format(Locale.getDefault(), "%02d:%02d:%02d", h, m, se));
             } else {
-                tvTimer.setVisibility(android.view.View.GONE);
+                tvTimer.setVisibility(View.GONE);
             }
         }
 
@@ -879,6 +793,159 @@ public class MainActivity extends AppCompatActivity {
         });
 
         targetContainer.addView(view);
+    }
+
+    private void loadNormalStockRequests() {
+        String myUid = (mAuth != null && mAuth.getCurrentUser() != null) ? mAuth.getCurrentUser().getUid() : "";
+
+        dbRef.addValueEventListener(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot rootSnap) {
+                if (isFinishing() || isDestroyed()) return;
+                normalRequestContainer.removeAllViews();
+
+                // Evaluasi 7 kriteria kelayakan donor secara real-time
+                DonorEligibilityHelper.EligibilityResult eligibility =
+                        DonorEligibilityHelper.evaluate(rootSnap, myUid);
+
+                if (tvEligibilityStatus != null) {
+                    tvEligibilityStatus.setText(eligibility.badgeText);
+                    if (eligibility.isEligible) {
+                        tvEligibilityStatus.setBackgroundResource(R.drawable.bg_badge_ok);
+                        tvEligibilityStatus.setTextColor(getResources().getColor(R.color.verified, getTheme()));
+                    } else {
+                        tvEligibilityStatus.setBackgroundColor(android.graphics.Color.parseColor("#FFEBEE"));
+                        tvEligibilityStatus.setTextColor(android.graphics.Color.parseColor("#C62828"));
+                    }
+                    tvEligibilityStatus.setOnClickListener(v ->
+                            new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                                    .setTitle("Status Kelayakan Donor")
+                                    .setMessage(eligibility.detailReason)
+                                    .setPositiveButton("Mengerti", null)
+                                    .show()
+                    );
+                }
+
+                // Aturan: Jika status TIDAK LAYAK, semua Permintaan Biasa dihilangkan
+                if (!eligibility.isEligible) {
+                    TextView tvIneligibleNote = new TextView(MainActivity.this);
+                    tvIneligibleNote.setText("Permintaan darah biasa disembunyikan karena status Anda saat ini tidak layak donor (" + eligibility.detailReason + ")");
+                    tvIneligibleNote.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
+                    tvIneligibleNote.setTextSize(12f);
+                    tvIneligibleNote.setPadding(0, 6, 0, 8);
+                    normalRequestContainer.addView(tvIneligibleNote);
+                    return;
+                }
+
+                String donorBlood = currentBloodType;
+                if ((donorBlood == null || donorBlood.equals("Gol. darah")) && !myUid.isEmpty()) {
+                    String btFromDb = rootSnap.child("Users").child(myUid).child("bloodType").getValue(String.class);
+                    if (btFromDb != null) donorBlood = btFromDb;
+                }
+
+                int matchedCount = 0;
+                for (DataSnapshot bSnap : rootSnap.child("normal_broadcasts").getChildren()) {
+                    String status = bSnap.child("status").getValue(String.class);
+                    if (!"ACTIVE".equals(status)) continue;
+
+                    String hospId = bSnap.child("hospitalId").getValue(String.class);
+                    if (hospId == null || hospId.isEmpty()) hospId = bSnap.getKey();
+                    if (hospId == null) continue;
+
+                    DataSnapshot hospUserSnap = rootSnap.child("Users").child(hospId);
+                    String hospName = bSnap.child("hospitalName").getValue(String.class);
+                    if (hospName == null || hospName.isEmpty()) {
+                        hospName = hospUserSnap.child("name").getValue(String.class);
+                    }
+                    if (hospName == null || hospName.isEmpty()) hospName = "Rumah Sakit";
+
+                    String locLabel = bSnap.child("locationLabel").getValue(String.class);
+                    if (locLabel == null || locLabel.isEmpty()) {
+                        String city = hospUserSnap.child("addressCity").getValue(String.class);
+                        locLabel = (city != null && !city.isEmpty()) ? city : "Lokasi Rumah Sakit";
+                    }
+
+                    Double hLat = bSnap.child("lat").getValue(Double.class);
+                    Double hLng = bSnap.child("lng").getValue(Double.class);
+                    if (hLat == null || hLat == 0.0) hLat = hospUserSnap.child("lat").getValue(Double.class);
+                    if (hLng == null || hLng == 0.0) hLng = hospUserSnap.child("lng").getValue(Double.class);
+
+                    java.util.LinkedHashSet<String> neededSet = new java.util.LinkedHashSet<>();
+                    DataSnapshot needsSnap = bSnap.child("needs");
+                    for (DataSnapshot n : needsSnap.getChildren()) {
+                        if (Boolean.TRUE.equals(n.getValue(Boolean.class)) && n.getKey() != null) {
+                            neededSet.add(n.getKey());
+                        }
+                    }
+
+                    if (donorBlood == null || !BloodCompatibilityHelper.hospitalNeedsDonor(donorBlood, neededSet)) {
+                        continue;
+                    }
+
+                    matchedCount++;
+                    View cardView = LayoutInflater.from(MainActivity.this)
+                            .inflate(R.layout.item_normal_stock_request, normalRequestContainer, false);
+
+                    TextView tvHospName = cardView.findViewById(R.id.tv_normal_hospital_name);
+                    TextView tvNeeded   = cardView.findViewById(R.id.tv_normal_needed_blood);
+                    TextView tvLoc      = cardView.findViewById(R.id.tv_normal_location);
+                    TextView tvDist     = cardView.findViewById(R.id.tv_normal_distance);
+                    Button btnRoute     = cardView.findViewById(R.id.btn_normal_route);
+                    Button btnChat      = cardView.findViewById(R.id.btn_normal_chat);
+
+                    tvHospName.setText(hospName);
+                    tvNeeded.setText(BloodCompatibilityHelper.formatHospitalNeededBloodText(donorBlood, neededSet));
+                    tvLoc.setText("Lokasi: " + locLabel);
+
+                    if (!Double.isNaN(currentLat) && !Double.isNaN(currentLng) && hLat != null && hLng != null && hLat != 0.0) {
+                        float[] res = new float[1];
+                        android.location.Location.distanceBetween(currentLat, currentLng, hLat, hLng, res);
+                        double distKm = res[0] / 1000.0;
+                        int estMin = Math.max(1, (int) Math.round((distKm * 1.3 / 30.0) * 60.0));
+                        String distStr = (distKm < 1.0)
+                                ? Math.max(10, Math.round(distKm * 1000)) + " m"
+                                : String.format(Locale.getDefault(), "%.2f km", distKm);
+                        tvDist.setText("📍 " + distStr + " • ±" + estMin + " mnt");
+                    } else {
+                        tvDist.setText("📍 Aktif");
+                    }
+
+                    final String finalHospId = hospId;
+                    final String finalHospName = hospName;
+
+                    btnRoute.setOnClickListener(v -> {
+                        Intent mapIntent = new Intent(MainActivity.this, DonorMapActivity.class);
+                        mapIntent.putExtra("FOCUS_HOSPITAL_UID", finalHospId);
+                        startActivity(mapIntent);
+                    });
+
+                    btnChat.setOnClickListener(v -> {
+                        String roomId = (myUid.compareTo(finalHospId) < 0)
+                                ? (myUid + "_" + finalHospId)
+                                : (finalHospId + "_" + myUid);
+                        Intent chatIntent = new Intent(MainActivity.this, ChatRoomActivity.class);
+                        chatIntent.putExtra("ROOM_ID", roomId);
+                        chatIntent.putExtra("HOSPITAL_NAME", finalHospName);
+                        chatIntent.putExtra("PARTNER_UID", finalHospId);
+                        chatIntent.putExtra("CURRENT_USER_ID", myUid);
+                        startActivity(chatIntent);
+                    });
+
+                    normalRequestContainer.addView(cardView);
+                }
+
+                if (matchedCount == 0) {
+                    TextView empty = new TextView(MainActivity.this);
+                    empty.setText("Tidak ada permintaan biasa yang sesuai golongan darah Anda saat ini.");
+                    empty.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
+                    empty.setPadding(0, 8, 0, 8);
+                    normalRequestContainer.addView(empty);
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        });
     }
 
     private static class RequestData {

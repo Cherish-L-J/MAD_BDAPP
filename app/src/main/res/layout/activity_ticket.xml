@@ -266,6 +266,7 @@
         </LinearLayout>
     </ScrollView>
 
+
     <!-- Tombol sticky bawah -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -277,6 +278,37 @@
         android:paddingEnd="16dp"
         android:paddingTop="10dp"
         android:paddingBottom="16dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="8dp">
+
+            <Button
+                android:id="@+id/btn_ticket_route"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:text="Rute"
+                android:textAllCaps="false"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:backgroundTint="#1976D2" />
+
+            <Button
+                android:id="@+id/btn_ticket_chat"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:text="Hubungi"
+                android:textAllCaps="false"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:backgroundTint="#2E7D32" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/btn_cancel_ticket"
