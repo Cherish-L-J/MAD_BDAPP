@@ -272,6 +272,14 @@ public final class DonationFlowHelper {
                         public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {
                             dbRef.child("Users").child(donorUid).child("lastDonationDate")
                                     .setValue(today);
+
+                            // Bersihkan node checkins dan applicant setelah semua data tercatat,
+                            // agar donor bisa mendaftar ke permintaan baru tanpa blokir.
+                            dbRef.child("checkins").child(donorUid).removeValue();
+                            if (requestId != null && !requestId.isEmpty()) {
+                                dbRef.child("applicants").child(requestId).child(donorUid).removeValue();
+                            }
+
                             if (onComplete != null) onComplete.run();
                         }
                     });

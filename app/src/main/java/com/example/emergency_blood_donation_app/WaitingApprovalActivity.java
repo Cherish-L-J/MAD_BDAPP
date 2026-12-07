@@ -74,7 +74,6 @@ public class WaitingApprovalActivity extends AppCompatActivity {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (redirected || isFinishing() || isDestroyed()) return;
                 String status = snapshot.getValue(String.class);
-                if (status == null) return;
 
                 if (DonationFlowHelper.STATUS_APPROVED.equals(status)
                         || DonationFlowHelper.STATUS_ARRIVED.equals(status)
@@ -94,6 +93,14 @@ public class WaitingApprovalActivity extends AppCompatActivity {
                     Toast.makeText(WaitingApprovalActivity.this,
                             "Pengajuan tidak dapat dilanjutkan.",
                             Toast.LENGTH_SHORT).show();
+                    startActivity(new Intent(WaitingApprovalActivity.this, MainActivity.class));
+                    finishAffinity();
+                } else if (DonationFlowHelper.STATUS_COMPLETED.equals(status)
+                        || status == null) {
+                    // Status COMPLETED berarti donor ini sudah selesai mendonor sebelumnya
+                    // pada request yang sama, atau node sudah dihapus (null setelah cleanup).
+                    // Kembalikan ke beranda agar donor bisa mendaftar ke permintaan lain.
+                    redirected = true;
                     startActivity(new Intent(WaitingApprovalActivity.this, MainActivity.class));
                     finishAffinity();
                 }

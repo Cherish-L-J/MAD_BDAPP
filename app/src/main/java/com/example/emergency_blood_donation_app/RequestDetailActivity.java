@@ -168,20 +168,22 @@ public class RequestDetailActivity extends AppCompatActivity {
                         String weight     = snapshot.child("weight").getValue(String.class);
 
         // Cek dulu apakah pendonor sudah pernah mendaftar ke request ini.
-        // Jika sudah ada dengan status selain PENDING, skip — jangan overwrite progres.
+        // Jika sudah ada dengan status APPROVED/ARRIVED/DONATING, skip — jangan overwrite progres.
+        // Jika COMPLETED atau NOT_ELIGIBLE, boleh mendaftar ulang (tulis ulang sebagai PENDING).
         dbRef.child("applicants").child(requestId).child(donorUid)
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot existing) {
                         if (existing.exists()) {
                             String existingStatus = existing.child("status").getValue(String.class);
-                            // Jika sudah diproses lebih jauh dari PENDING, jangan timpa
-                            if (existingStatus != null
-                                    && !DonationFlowHelper.STATUS_PENDING.equals(existingStatus)) {
-                                // Sudah approved/arrived/donating — langsung lanjut tanpa simpan ulang
+                            // Sedang dalam proses aktif — jangan timpa
+                            if (DonationFlowHelper.STATUS_APPROVED.equals(existingStatus)
+                                    || DonationFlowHelper.STATUS_ARRIVED.equals(existingStatus)
+                                    || DonationFlowHelper.STATUS_DONATING.equals(existingStatus)) {
                                 onDone.run();
                                 return;
                             }
+                            // COMPLETED atau NOT_ELIGIBLE → lanjut ke bawah untuk daftar ulang
                         }
 
                         // Belum ada atau masih PENDING — simpan / update
