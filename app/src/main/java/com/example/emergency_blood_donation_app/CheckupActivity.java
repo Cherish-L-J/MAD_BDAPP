@@ -131,34 +131,10 @@ public class CheckupActivity extends AppCompatActivity {
     }
 
     private void resolveHospitalIdIfMissing() {
-        if (hospitalId != null && !hospitalId.isEmpty()) return;
-
-        // Coba ambil dari emergency_requests jika requestId tersedia
-        if (requestId != null && !requestId.isEmpty()) {
-            dbRef.child("emergency_requests").child(requestId).child("hospitalId")
-                    .addListenerForSingleValueEvent(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            String id = snapshot.getValue(String.class);
-                            if (id != null && !id.isEmpty()) {
-                                hospitalId = id;
-                            } else {
-                                // Fallback: coba ambil dari checkins pendonor
-                                resolveHospitalIdFromCheckins();
-                            }
-                        }
-                        @Override public void onCancelled(@NonNull DatabaseError error) {
-                            resolveHospitalIdFromCheckins();
-                        }
-                    });
-        } else {
-            resolveHospitalIdFromCheckins();
+        if ((hospitalId != null && !hospitalId.isEmpty()) || requestId == null || requestId.isEmpty()) {
+            return;
         }
-    }
-
-    private void resolveHospitalIdFromCheckins() {
-        if (donorUid.isEmpty()) return;
-        dbRef.child("checkins").child(donorUid).child("hospitalId")
+        dbRef.child("emergency_requests").child(requestId).child("hospitalId")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -170,7 +146,7 @@ public class CheckupActivity extends AppCompatActivity {
     }
 
     private void listenStageUpdates() {
-        if (donorUid.isEmpty()) return;
+        if (DemoSessionManager.isDemoMode() || donorUid.isEmpty()) return;
 
         if (requestId != null && !requestId.isEmpty()) {
             statusRef = dbRef.child("applicants").child(requestId).child(donorUid).child("status");
@@ -262,19 +238,16 @@ public class CheckupActivity extends AppCompatActivity {
             return;
         }
 
-        // Jika hospitalId belum diketahui (async resolveHospitalIdIfMissing belum selesai),
-        // tolak scan untuk mencegah pendonor scan QR RS yang salah.
-        if (hospitalId == null || hospitalId.isEmpty()) {
+        if (hospitalId != null && !hospitalId.isEmpty() && !hospitalId.equals(scannedHospitalUid)) {
             Toast.makeText(this,
-                    "Data rumah sakit belum dimuat. Coba lagi dalam beberapa detik.",
+                    "QR Code ini bukan milik " + (hospitalName != null ? hospitalName : "RS tujuan") + ".",
                     Toast.LENGTH_LONG).show();
             return;
         }
 
-        if (!hospitalId.equals(scannedHospitalUid)) {
-            Toast.makeText(this,
-                    "QR Code ini bukan milik " + (hospitalName != null ? hospitalName : "RS tujuan") + ".",
-                    Toast.LENGTH_LONG).show();
+        if (DemoSessionManager.isDemoMode()) {
+            renderStage(DonationFlowHelper.STATUS_COMPLETED);
+            Toast.makeText(this, "[Demo] Donor darah selesai!", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -299,7 +272,7 @@ public class CheckupActivity extends AppCompatActivity {
     }
 
     private void openChatWithHospital() {
-        if (donorUid.isEmpty()) {
+        if (DemoSessionManager.isDemoMode() || donorUid.isEmpty()) {
             startActivity(new Intent(this, ChatListActivity.class));
             return;
         }
@@ -309,9 +282,10 @@ public class CheckupActivity extends AppCompatActivity {
                     ? hospitalId + "_" + donorUid
                     : donorUid + "_" + hospitalId;
             Intent intent = new Intent(this, ChatRoomActivity.class);
-            intent.putExtra("ROOM_ID",           chatId);
-            intent.putExtra("HOSPITAL_NAME",     hospitalName != null ? hospitalName : "Rumah Sakit");
-            intent.putExtra("CURRENT_USER_ID",   donorUid);
+            intent.putExtra("CHAT_ID",     chatId);
+            intent.putExtra("OTHER_NAME",  hospitalName != null ? hospitalName : "Rumah Sakit");
+            intent.putExtra("SENDER_ROLE", "DONOR");
+            intent.putExtra("SENDER_ID",   donorUid);
             startActivity(intent);
             return;
         }
@@ -326,9 +300,10 @@ public class CheckupActivity extends AppCompatActivity {
 
                     if (donorUid.equals(chatDonorId) && requestId != null && requestId.equals(chatReqId)) {
                         Intent intent = new Intent(CheckupActivity.this, ChatRoomActivity.class);
-                        intent.putExtra("ROOM_ID",         chat.getKey());
-                        intent.putExtra("HOSPITAL_NAME",   chatHospName != null ? chatHospName : hospitalName);
-                        intent.putExtra("CURRENT_USER_ID", donorUid);
+                        intent.putExtra("CHAT_ID",     chat.getKey());
+                        intent.putExtra("OTHER_NAME",  chatHospName != null ? chatHospName : hospitalName);
+                        intent.putExtra("SENDER_ROLE", "DONOR");
+                        intent.putExtra("SENDER_ID",   donorUid);
                         startActivity(intent);
                         return;
                     }

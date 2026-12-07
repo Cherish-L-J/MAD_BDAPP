@@ -34,8 +34,6 @@ import com.journeyapps.barcodescanner.ScanOptions;
  */
 public class ScanDonorActivity extends AppCompatActivity {
 
-    public static final String EXTRA_BROADCAST_ID = "BROADCAST_ID";
-
     private DatabaseReference dbRef;
     private FirebaseAuth mAuth;
 
@@ -46,8 +44,6 @@ public class ScanDonorActivity extends AppCompatActivity {
 
     private String hospitalUid = "";
     private String hospitalName = "Rumah Sakit";
-    private String preferredBroadcastId = null;
-    private String lastLookedUpUid = null;
 
     private final ActivityResultLauncher<ScanOptions> cameraScanner =
             registerForActivityResult(new ScanContract(), result -> {
@@ -78,7 +74,6 @@ public class ScanDonorActivity extends AppCompatActivity {
         btnRejectCheckup = findViewById(R.id.btn_reject_checkup);
 
         loadHospitalProfile();
-        preferredBroadcastId = getIntent().getStringExtra(EXTRA_BROADCAST_ID);
 
         findViewById(R.id.btn_scan_back).setOnClickListener(v -> finish());
 
@@ -114,15 +109,12 @@ public class ScanDonorActivity extends AppCompatActivity {
         });
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (lastLookedUpUid != null && !lastLookedUpUid.isEmpty()) {
-            lookupDonor(lastLookedUpUid);
-        }
-    }
-
     private void loadHospitalProfile() {
+        if (DemoSessionManager.isDemoMode()) {
+            hospitalUid  = DemoSessionManager.DEMO_HOSPITAL_UID;
+            hospitalName = DemoSessionManager.DEMO_HOSPITAL_NAME;
+            return;
+        }
         if (mAuth.getCurrentUser() == null) return;
         hospitalUid = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(hospitalUid).child("name")
@@ -137,7 +129,6 @@ public class ScanDonorActivity extends AppCompatActivity {
     }
 
     private void lookupDonor(String uid) {
-        lastLookedUpUid = uid;
         cardResult.setVisibility(View.GONE);
         cardNotFound.setVisibility(View.GONE);
         btnRejectCheckup.setVisibility(View.GONE);
@@ -193,7 +184,7 @@ public class ScanDonorActivity extends AppCompatActivity {
      */
     private void findActiveRequestForDonor(String donorUid, String donorName, String bloodType) {
         if (hospitalUid.isEmpty()) {
-            showDonorNotInActiveRequest("Akun rumah sakit belum terautentikasi.");
+            bindDonorAction(donorUid, donorName, bloodType, null, DonationFlowHelper.STATUS_APPROVED);
             return;
         }
 
@@ -202,23 +193,16 @@ public class ScanDonorActivity extends AppCompatActivity {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot reqsSnap) {
                         java.util.List<String> activeReqIds = new java.util.ArrayList<>();
-                        if (preferredBroadcastId != null && !preferredBroadcastId.isEmpty()) {
-                            DataSnapshot prefSnap = reqsSnap.child(preferredBroadcastId);
-                            if (prefSnap.exists() && "ACTIVE".equals(prefSnap.child("status").getValue(String.class))) {
-                                activeReqIds.add(preferredBroadcastId);
-                            }
-                        }
                         for (DataSnapshot req : reqsSnap.getChildren()) {
-                            String key = req.getKey();
-                            if (key != null
-                                    && !key.equals(preferredBroadcastId)
-                                    && "ACTIVE".equals(req.child("status").getValue(String.class))) {
-                                activeReqIds.add(key);
+                            if ("ACTIVE".equals(req.child("status").getValue(String.class))
+                                    && req.getKey() != null) {
+                                activeReqIds.add(req.getKey());
                             }
                         }
 
                         if (activeReqIds.isEmpty()) {
-                            checkFallbackCheckin(donorUid, donorName, bloodType);
+                            bindDonorAction(donorUid, donorName, bloodType, null,
+                                    DonationFlowHelper.STATUS_APPROVED);
                             return;
                         }
 
@@ -226,7 +210,7 @@ public class ScanDonorActivity extends AppCompatActivity {
                             @Override
                             public void onDataChange(@NonNull DataSnapshot appRoot) {
                                 String matchedReqId = null;
-                                String matchedStatus = null;
+                                String matchedStatus = DonationFlowHelper.STATUS_APPROVED;
 
                                 for (String reqId : activeReqIds) {
                                     DataSnapshot appSnap = appRoot.child(reqId).child(donorUid);
@@ -234,81 +218,39 @@ public class ScanDonorActivity extends AppCompatActivity {
                                     String st = appSnap.child("status").getValue(String.class);
                                     if (DonationFlowHelper.STATUS_ARRIVED.equals(st)
                                             || DonationFlowHelper.STATUS_DONATING.equals(st)
-                                            || DonationFlowHelper.STATUS_APPROVED.equals(st)
-                                            || DonationFlowHelper.STATUS_PENDING.equals(st)) {
+                                            || DonationFlowHelper.STATUS_APPROVED.equals(st)) {
                                         matchedReqId = reqId;
                                         matchedStatus = st;
                                         break;
                                     }
-                                    if (matchedReqId == null) {
-                                        matchedReqId = reqId;
-                                        matchedStatus = st;
-                                    }
                                 }
 
-                                if (matchedReqId != null && matchedStatus != null) {
-                                    bindDonorAction(donorUid, donorName, bloodType, matchedReqId, matchedStatus);
-                                } else {
-                                    checkFallbackCheckin(donorUid, donorName, bloodType);
-                                }
+                                bindDonorAction(donorUid, donorName, bloodType, matchedReqId, matchedStatus);
                             }
 
                             @Override
                             public void onCancelled(@NonNull DatabaseError error) {
-                                showDonorNotInActiveRequest("Gagal memeriksa pengajuan: " + error.getMessage());
+                                bindDonorAction(donorUid, donorName, bloodType, null,
+                                        DonationFlowHelper.STATUS_APPROVED);
                             }
                         });
                     }
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
-                        showDonorNotInActiveRequest("Gagal memuat permintaan: " + error.getMessage());
+                        bindDonorAction(donorUid, donorName, bloodType, null,
+                                DonationFlowHelper.STATUS_APPROVED);
                     }
                 });
-    }
-
-    private void checkFallbackCheckin(String donorUid, String donorName, String bloodType) {
-        dbRef.child("checkins").child(donorUid)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        if (snapshot.exists()) {
-                            String hospId = snapshot.child("hospitalId").getValue(String.class);
-                            String st = snapshot.child("status").getValue(String.class);
-                            String reqId = snapshot.child("requestId").getValue(String.class);
-                            if (hospitalUid.equals(hospId) && (DonationFlowHelper.STATUS_ARRIVED.equals(st)
-                                    || DonationFlowHelper.STATUS_DONATING.equals(st))) {
-                                bindDonorAction(donorUid, donorName, bloodType, reqId, st);
-                                return;
-                            }
-                        }
-                        showDonorNotInActiveRequest("Pendonor ini tidak terdaftar pada permintaan aktif rumah sakit Anda.");
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        showDonorNotInActiveRequest("Pendonor ini tidak terdaftar pada permintaan aktif rumah sakit Anda.");
-                    }
-                });
-    }
-
-    private void showDonorNotInActiveRequest(String message) {
-        cardResult.setVisibility(View.GONE);
-        cardNotFound.setVisibility(View.VISIBLE);
-        TextView tvMsg = findViewById(R.id.tv_not_found_msg);
-        tvMsg.setText(message);
     }
 
     private void bindDonorAction(String donorUid, String donorName, String bloodType,
                                  String requestId, String status) {
         cardResult.setVisibility(View.VISIBLE);
-        cardNotFound.setVisibility(View.GONE);
         btnRejectCheckup.setVisibility(View.GONE);
-        btnConfirm.setEnabled(true);
 
-        int colorOk     = getResources().getColor(R.color.verified, getTheme());
-        int colorAmber  = getResources().getColor(R.color.amber, getTheme());
-        int colorUrgent = getResources().getColor(R.color.urgent, getTheme());
+        int colorOk    = getResources().getColor(R.color.verified, getTheme());
+        int colorAmber = getResources().getColor(R.color.amber, getTheme());
 
         if (DonationFlowHelper.STATUS_ARRIVED.equals(status)) {
             tvResultStage.setText("Tahap Checkup");
@@ -317,6 +259,7 @@ public class ScanDonorActivity extends AppCompatActivity {
 
             btnConfirm.setText("📋 Input Hasil Checkup");
             btnConfirm.setOnClickListener(v -> {
+                // Buka halaman input hasil checkup RS
                 android.content.Intent intent = new android.content.Intent(
                         ScanDonorActivity.this, CheckupInputActivity.class);
                 intent.putExtra(CheckupInputActivity.EXTRA_DONOR_UID,  donorUid);
@@ -325,6 +268,8 @@ public class ScanDonorActivity extends AppCompatActivity {
                 intent.putExtra(CheckupInputActivity.EXTRA_REQUEST_ID, requestId);
                 startActivity(intent);
             });
+
+            btnRejectCheckup.setVisibility(View.GONE); // tombol reject ada di CheckupInputActivity
         } else if (DonationFlowHelper.STATUS_DONATING.equals(status)) {
             tvResultStage.setText("Sedang Donor Darah");
             tvResultStage.setTextColor(colorOk);
@@ -333,7 +278,7 @@ public class ScanDonorActivity extends AppCompatActivity {
             btnConfirm.setText("📱 Tampilkan QR Selesai untuk Pendonor");
             btnConfirm.setOnClickListener(v ->
                     DonationFlowHelper.showHospitalQrDialog(this, hospitalUid, hospitalName));
-        } else if (DonationFlowHelper.STATUS_APPROVED.equals(status)) {
+        } else {
             tvResultStage.setText("Menuju RS");
             tvResultStage.setTextColor(colorOk);
             tvResultStage.setBackgroundResource(R.drawable.bg_badge_ok);
@@ -341,30 +286,6 @@ public class ScanDonorActivity extends AppCompatActivity {
             btnConfirm.setText("✓ Konfirmasi Kedatangan (Lanjut Checkup)");
             btnConfirm.setOnClickListener(v ->
                     confirmArrival(donorUid, donorName, bloodType, requestId));
-        } else if (DonationFlowHelper.STATUS_PENDING.equals(status)) {
-            tvResultStage.setText("Belum Disetujui");
-            tvResultStage.setTextColor(colorAmber);
-            tvResultStage.setBackgroundResource(R.drawable.bg_badge_amber);
-
-            btnConfirm.setEnabled(false);
-            btnConfirm.setText("Setujui Pengajuan di Daftar Pendonor Dulu");
-            btnConfirm.setOnClickListener(null);
-        } else if (DonationFlowHelper.STATUS_COMPLETED.equals(status)) {
-            tvResultStage.setText("Selesai");
-            tvResultStage.setTextColor(colorOk);
-            tvResultStage.setBackgroundResource(R.drawable.bg_badge_ok);
-
-            btnConfirm.setEnabled(false);
-            btnConfirm.setText("✓ Donor Sudah Selesai");
-            btnConfirm.setOnClickListener(null);
-        } else {
-            tvResultStage.setText("Tidak Layak");
-            tvResultStage.setTextColor(colorUrgent);
-            tvResultStage.setBackgroundResource(R.drawable.bg_badge_urgent);
-
-            btnConfirm.setEnabled(false);
-            btnConfirm.setText("✕ Checkup Tidak Layak");
-            btnConfirm.setOnClickListener(null);
         }
     }
 
@@ -397,9 +318,9 @@ public class ScanDonorActivity extends AppCompatActivity {
         dbRef.child("checkins").child(donorUid).setValue(checkin)
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(this,
-                            "✓ Kedatangan " + donorName + " diverifikasi! Silakan input hasil checkup.",
+                            "✓ Kedatangan " + donorName + " diverifikasi! Lanjut tahap checkup.",
                             Toast.LENGTH_LONG).show();
-                    bindDonorAction(donorUid, donorName, bloodType, requestId, DonationFlowHelper.STATUS_ARRIVED);
+                    finish();
                 })
                 .addOnFailureListener(e ->
                         Toast.makeText(this,

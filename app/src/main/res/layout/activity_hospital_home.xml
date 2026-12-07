@@ -62,14 +62,6 @@
             android:text="+ Buat Permintaan Darurat"
             android:backgroundTint="@color/urgent"
             android:textColor="@color/white"
-            android:layout_marginBottom="8dp"/>
-
-        <Button
-            android:id="@+id/btn_scan_donor_qr"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="📷 Scan Tiket / Checkup Pendonor"
-            style="@style/Widget.App.Button.Secondary"
             android:layout_marginBottom="12dp"/>
 
         <ScrollView

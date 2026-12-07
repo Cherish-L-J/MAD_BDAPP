@@ -59,12 +59,6 @@ public class CheckupInputActivity extends AppCompatActivity {
         bloodType  = getIntent().getStringExtra(EXTRA_BLOOD_TYPE);
         requestId  = getIntent().getStringExtra(EXTRA_REQUEST_ID);
 
-        if (donorUid == null || donorUid.trim().isEmpty()) {
-            Toast.makeText(this, "Data pendonor tidak valid.", Toast.LENGTH_SHORT).show();
-            finish();
-            return;
-        }
-
         hospitalUid  = mAuth.getCurrentUser() != null
                 ? mAuth.getCurrentUser().getUid() : "";
 

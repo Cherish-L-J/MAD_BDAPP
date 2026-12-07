@@ -227,6 +227,12 @@
     <string name="nav_chat">Pesan</string>
     <string name="nav_chain">Rantai</string>
 
+    <!-- === DEMO === -->
+    <string name="demo_btn_donor">🩸 Coba Demo sebagai Pendonor</string>
+    <string name="demo_btn_hospital">🏥 Coba Demo sebagai Rumah Sakit</string>
+    <string name="demo_or_label">Atau coba tanpa akun:</string>
+    <string name="demo_badge_donor">[Demo] Permintaan Darurat Berhasil Disiarkan! (tidak disimpan ke server)</string>
+
     <!-- === GENERAL === -->
     <string name="btn_next">Selanjutnya</string>
     <string name="btn_back">Kembali</string>

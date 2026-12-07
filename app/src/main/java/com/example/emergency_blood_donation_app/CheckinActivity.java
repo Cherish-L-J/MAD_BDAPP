@@ -54,11 +54,6 @@ public class CheckinActivity extends AppCompatActivity {
                     String scannedUid = result.getContents().trim();
                     verifyScannedDonorQr(scannedUid);
                 }
-
-                String scannedUid = result.getContents().trim();
-
-                // Validasi: cek apakah UID yang di-scan ada di applicants request ini
-                validateScannedDonorUid(scannedUid);
             });
 
     @Override
@@ -82,10 +77,11 @@ public class CheckinActivity extends AppCompatActivity {
         tvStatus = findViewById(R.id.tv_checkin_status);
         tvDetailName = findViewById(R.id.tv_detail_donor_name);
         tvDetailBlood = findViewById(R.id.tv_detail_blood);
-        tvDetailDate  = findViewById(R.id.tv_detail_date);
+        tvDetailDate = findViewById(R.id.tv_detail_date);
         tvDetailPlace = findViewById(R.id.tv_detail_place);
-        btnScan       = findViewById(R.id.btn_scan_qr);
-        btnFinish     = findViewById(R.id.btn_finish_case);
+
+        btnScan = findViewById(R.id.btn_scan_qr);
+        btnFinish = findViewById(R.id.btn_finish_case);
         btnFindAnother = findViewById(R.id.btn_find_another);
 
         if (tvDetailName != null) tvDetailName.setText("— (Menunggu Scan QR)");

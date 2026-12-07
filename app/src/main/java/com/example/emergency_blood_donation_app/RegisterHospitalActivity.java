@@ -172,21 +172,9 @@ public class RegisterHospitalActivity extends AppCompatActivity {
                                     .addOnSuccessListener(aVoid -> {
                                         Toast.makeText(this, "Tahap 1 Berhasil", Toast.LENGTH_SHORT).show();
                                         startActivity(new Intent(RegisterHospitalActivity.this, RegisterHospitalStep2Activity.class));
-                                        finish();
-                                    })
-                                    .addOnFailureListener(e -> {
-                                        if (mAuth.getCurrentUser() != null) {
-                                            mAuth.getCurrentUser().delete();
-                                        }
-                                        Toast.makeText(this,
-                                                "Gagal menyimpan profil: " + e.getMessage(),
-                                                Toast.LENGTH_LONG).show();
-                                        btnNext.setEnabled(true);
-                                        btnNext.setText("Selanjutnya (Alamat)");
                                     });
                         } else {
-                            Exception ex = task.getException();
-                            String errorMsg = ex != null ? ex.getMessage() : "Terjadi kesalahan";
+                            String errorMsg = task.getException().getMessage();
                             if (errorMsg != null && errorMsg.contains("email address is already in use")) {
                                 etEmail.setError("Email ini sudah terdaftar");
                             } else {

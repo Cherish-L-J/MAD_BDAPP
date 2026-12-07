@@ -140,8 +140,7 @@ public class DonorApplicantsActivity extends AppCompatActivity {
                 intent.putExtra("HOSPITAL_NAME", hospitalName);
                 checkinLauncher.launch(intent);
             } else {
-                Toast.makeText(this, "Pilih pendonor terlebih dahulu",
-                        Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Pilih pendonor terlebih dahulu", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -345,91 +344,6 @@ public class DonorApplicantsActivity extends AppCompatActivity {
         dbRef.addValueEventListener(rootApplicantsListener);
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // Baca applicants/{broadcastId} dari Firebase
-    // ─────────────────────────────────────────────────────────────
-    private void loadApplicantsFromFirebase() {
-        if (broadcastId.isEmpty()) {
-            showEmpty("ID permintaan tidak ditemukan.");
-            return;
-        }
-
-        applicantsRef = dbRef.child("applicants").child(broadcastId);
-        applicantsListener = new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        applicantsList.clear();
-
-                        if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
-                            selectedDonor = null;
-                            resetSelectedPanel();
-                            showEmpty("Belum ada pendonor yang mengajukan diri.");
-                            return;
-                        }
-
-                        for (DataSnapshot child : snapshot.getChildren()) {
-                            String status = child.child("status").getValue(String.class);
-
-                            // Hanya tampilkan yang masih PENDING, APPROVED, ARRIVED, atau DONATING
-                            // (COMPLETED / NOT_ELIGIBLE tidak perlu dipilih lagi)
-                            if (DonationFlowHelper.STATUS_COMPLETED.equals(status)
-                                    || DonationFlowHelper.STATUS_NOT_ELIGIBLE.equals(status)) {
-                                continue;
-                            }
-
-                            String donorUid  = child.child("donorUid").getValue(String.class);
-                            String donorName = child.child("donorName").getValue(String.class);
-                            String blood     = child.child("bloodType").getValue(String.class);
-                            Long   total     = child.child("totalDonation").getValue(Long.class);
-                            String height    = child.child("height").getValue(String.class);
-                            String weight    = child.child("weight").getValue(String.class);
-                            Long   applyTime = child.child("applyTime").getValue(Long.class);
-
-                            DonorApplicant d = new DonorApplicant();
-                            d.donorId        = donorUid   != null ? donorUid   : "";
-                            d.name           = donorName  != null ? donorName  : "Pendonor";
-                            d.bloodType      = blood      != null ? blood      : "?";
-                            d.totalDonations = (int)(total != null ? total : 0);
-                            d.height         = height     != null ? height     : "-";
-                            d.weight         = weight     != null ? weight     : "-";
-                            d.applyTime      = applyTime  != null ? applyTime  : 0;
-                            d.status         = status     != null ? status     : DonationFlowHelper.STATUS_PENDING;
-
-                            // distanceKm: belum ada GPS pendonor di versi ini → 0
-                            d.distanceKm = 0f;
-
-                            applicantsList.add(d);
-                        }
-
-                        syncSelectedDonorAfterRefresh();
-
-                        if (applicantsList.isEmpty()) {
-                            showEmpty("Semua pendonor telah menyelesaikan proses.");
-                        } else {
-                            refreshApplicantsList();
-                        }
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        showEmpty("Gagal memuat daftar: " + error.getMessage());
-                    }
-                };
-        applicantsRef.addValueEventListener(applicantsListener);
-    }
-
-    private void showEmpty(String msg) {
-        applicantsContainer.removeAllViews();
-        TextView tv = new TextView(this);
-        tv.setText(msg);
-        tv.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
-        tv.setPadding(16, 24, 16, 24);
-        applicantsContainer.addView(tv);
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // Render ulang list pendonor
-    // ─────────────────────────────────────────────────────────────
     private void refreshApplicantsList() {
         applicantsContainer.removeAllViews();
         Collections.sort(applicantsList, (a1, a2) -> Float.compare(a1.distanceKm, a2.distanceKm));
@@ -449,12 +363,12 @@ public class DonorApplicantsActivity extends AppCompatActivity {
     }
 
     private void addApplicantToView(DonorApplicant applicant) {
-        View view = LayoutInflater.from(this)
-                .inflate(R.layout.item_applicants, applicantsContainer, false);
+        View view = LayoutInflater.from(this).inflate(R.layout.item_applicants, applicantsContainer, false);
 
-        TextView tvName     = view.findViewById(R.id.tv_app_name);
-        TextView tvDetails  = view.findViewById(R.id.tv_app_details);
+        TextView tvName = view.findViewById(R.id.tv_app_name);
+        TextView tvDetails = view.findViewById(R.id.tv_app_details);
         TextView tvDistance = view.findViewById(R.id.tv_app_distance);
+
         LinearLayout layoutExpand = view.findViewById(R.id.layout_expand);
         TextView tvExpTime = view.findViewById(R.id.tv_exp_time);
         TextView tvExpLast = view.findViewById(R.id.tv_exp_last_donation);
@@ -500,7 +414,6 @@ public class DonorApplicantsActivity extends AppCompatActivity {
             refreshApplicantsList();
         });
 
-        // Tombol Setujui / Lanjutkan Tahap
         btnSelect.setOnClickListener(v -> {
             expandedDonorUid = null;
             selectedDonor = applicant;
@@ -526,9 +439,6 @@ public class DonorApplicantsActivity extends AppCompatActivity {
             chatIntent.putExtra("CURRENT_USER_ID", hospitalUid);
             startActivity(chatIntent);
         });
-
-        // Tombol Chat
-        btnChat.setOnClickListener(v -> openChatWithDonor(applicant));
 
         applicantsContainer.addView(view);
     }

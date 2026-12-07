@@ -38,7 +38,6 @@ public class ProfileActivity extends AppCompatActivity {
     private ImageView ivProfilePicture;
     private FirebaseAuth mAuth;
     private DatabaseReference dbRef;
-    private String currentUserRole = "DONOR";
 
     private static final int REQUEST_IMAGE_CAPTURE_PROFILE = 400;
     private static final int REQUEST_IMAGE_PICK_PROFILE = 401;
@@ -100,20 +99,12 @@ public class ProfileActivity extends AppCompatActivity {
         bottomNav.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.nav_home) {
-                Class<?> homeCls = "HOSPITAL".equals(currentUserRole)
-                        ? HospitalHomeActivity.class
-                        : MainActivity.class;
-                Intent intent = new Intent(this, homeCls);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
+                startActivity(new Intent(this, MainActivity.class));
                 overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
                 finish();
                 return true;
             } else if (itemId == R.id.nav_map) {
-                Class<?> mapCls = "HOSPITAL".equals(currentUserRole)
-                        ? HospitalActivity.class
-                        : DonorMapActivity.class;
-                startActivity(new Intent(this, mapCls));
+                startActivity(new Intent(this, DonorMapActivity.class));
                 overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
                 finish();
                 return true;
@@ -129,10 +120,9 @@ public class ProfileActivity extends AppCompatActivity {
         });
 
         btnLogout.setOnClickListener(v -> {
+            DemoSessionManager.disableDemo();
             mAuth.signOut();
-            Intent intent = new Intent(ProfileActivity.this, LoginActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+            startActivity(new Intent(ProfileActivity.this, LoginActivity.class));
             finish();
         });
 
@@ -178,7 +168,7 @@ public class ProfileActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode == RESULT_OK && data != null) {
             Bitmap photo = null;
-            if (requestCode == REQUEST_IMAGE_CAPTURE_PROFILE && data.getExtras() != null) {
+            if (requestCode == REQUEST_IMAGE_CAPTURE_PROFILE) {
                 photo = (Bitmap) data.getExtras().get("data");
             } else if (requestCode == REQUEST_IMAGE_PICK_PROFILE) {
                 try {
@@ -214,6 +204,10 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void loadUserData() {
+        if (DemoSessionManager.isDemoMode()) {
+            return;
+        }
+
         if (mAuth.getCurrentUser() == null) {
             startActivity(new Intent(this, LoginActivity.class));
             finish();
@@ -227,7 +221,6 @@ public class ProfileActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 if (snapshot.exists()) {
                     String role = snapshot.child("role").getValue(String.class);
-                    currentUserRole = (role != null) ? role : "DONOR";
                     String name = snapshot.child("name").getValue(String.class);
                     String email = snapshot.child("email").getValue(String.class);
                     String phone = snapshot.child("phone").getValue(String.class);

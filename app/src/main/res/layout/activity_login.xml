@@ -141,8 +141,47 @@
             android:textSize="13sp"
             android:textColor="@color/ink_soft"
             android:gravity="center"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp"/>
+            android:layout_marginTop="8dp"/>
+
+        <!-- Pemisah Demo -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/line"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="16dp"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/demo_or_label"
+            android:textSize="11.5sp"
+            android:textColor="@color/ink_soft"
+            android:layout_marginBottom="10dp"/>
+
+        <!-- Demo Pendonor -->
+        <Button
+            android:id="@+id/btn_demo_donor"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/demo_btn_donor"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="@color/white"
+            android:layout_marginBottom="8dp"
+            style="@style/Widget.App.Button.Ok"/>
+
+        <!-- Demo RS -->
+        <Button
+            android:id="@+id/btn_demo_hospital"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/demo_btn_hospital"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="@color/white"
+            android:layout_marginBottom="24dp"
+            style="@style/Widget.App.Button.Primary"/>
 
     </LinearLayout>
 </ScrollView>

@@ -121,10 +121,6 @@ public class RegisterHospitalStep3Activity extends AppCompatActivity {
                         Toast.makeText(this, "Registrasi RS Selesai!", Toast.LENGTH_LONG).show();
                         startActivity(new Intent(RegisterHospitalStep3Activity.this, HospitalHomeActivity.class));
                         finishAffinity();
-                    })
-                    .addOnFailureListener(e -> {
-                        btnFinish.setEnabled(true);
-                        Toast.makeText(this, "Gagal menyimpan: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     });
         });
     }
@@ -158,7 +154,7 @@ public class RegisterHospitalStep3Activity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode == RESULT_OK && data != null) {
             Bitmap photo = null;
-            if (requestCode == REQUEST_IMAGE_CAPTURE_LICENSE && data.getExtras() != null) {
+            if (requestCode == REQUEST_IMAGE_CAPTURE_LICENSE) {
                 photo = (Bitmap) data.getExtras().get("data");
             } else if (requestCode == REQUEST_IMAGE_PICK_LICENSE) {
                 try {
