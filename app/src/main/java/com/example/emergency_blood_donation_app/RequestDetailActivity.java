@@ -140,8 +140,7 @@ public class RequestDetailActivity extends AppCompatActivity {
      */
     private void registerApplicant(String requestId, String hospitalName,
                                    String bloodType, Runnable onDone) {
-        // Demo mode — langsung lanjut tanpa simpan ke Firebase
-        if (DemoSessionManager.isDemoMode() || requestId == null || requestId.isEmpty()) {
+        if (requestId == null || requestId.isEmpty()) {
             onDone.run();
             return;
         }
@@ -168,6 +167,24 @@ public class RequestDetailActivity extends AppCompatActivity {
                         String height     = snapshot.child("height").getValue(String.class);
                         String weight     = snapshot.child("weight").getValue(String.class);
 
+        // Cek dulu apakah pendonor sudah pernah mendaftar ke request ini.
+        // Jika sudah ada dengan status selain PENDING, skip — jangan overwrite progres.
+        dbRef.child("applicants").child(requestId).child(donorUid)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot existing) {
+                        if (existing.exists()) {
+                            String existingStatus = existing.child("status").getValue(String.class);
+                            // Jika sudah diproses lebih jauh dari PENDING, jangan timpa
+                            if (existingStatus != null
+                                    && !DonationFlowHelper.STATUS_PENDING.equals(existingStatus)) {
+                                // Sudah approved/arrived/donating — langsung lanjut tanpa simpan ulang
+                                onDone.run();
+                                return;
+                            }
+                        }
+
+                        // Belum ada atau masih PENDING — simpan / update
                         Map<String, Object> applicantData = new HashMap<>();
                         applicantData.put("donorUid",      donorUid);
                         applicantData.put("donorName",     donorName  != null ? donorName  : "Pendonor");
@@ -178,12 +195,15 @@ public class RequestDetailActivity extends AppCompatActivity {
                         applicantData.put("hospitalName",  hospitalName);
                         applicantData.put("requestId",     requestId);
                         applicantData.put("applyTime",     System.currentTimeMillis());
-                        applicantData.put("status",        "PENDING"); // PENDING → APPROVED / REJECTED oleh RS
+                        applicantData.put("status",        DonationFlowHelper.STATUS_PENDING);
 
                         dbRef.child("applicants").child(requestId).child(donorUid)
                                 .setValue(applicantData)
                                 .addOnSuccessListener(a -> onDone.run())
-                                .addOnFailureListener(e -> onDone.run()); // tetap lanjut meski gagal
+                                .addOnFailureListener(e -> onDone.run());
+                    }
+                    @Override public void onCancelled(@NonNull DatabaseError e) { onDone.run(); }
+                });
                     }
                     @Override public void onCancelled(@NonNull DatabaseError e) { onDone.run(); }
                 });

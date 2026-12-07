@@ -55,7 +55,9 @@ public class LoginActivity extends AppCompatActivity {
                             String userId = mAuth.getCurrentUser().getUid();
                             checkUserRoleAndRedirect(userId);
                         } else {
-                            Toast.makeText(this, "Login Gagal: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                            Exception ex = task.getException();
+                            String errorMsg = ex != null ? ex.getMessage() : "Terjadi kesalahan tidak diketahui";
+                            Toast.makeText(this, "Login Gagal: " + errorMsg, Toast.LENGTH_LONG).show();
                         }
                     });
         });

@@ -540,12 +540,11 @@ public class ChatRoomActivity extends AppCompatActivity {
             return;
         }
         try {
-            Intent cameraIntent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
+            Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (cameraIntent.resolveActivity(getPackageManager()) != null) {
-                startActivity(cameraIntent);
+                startActivityForResult(cameraIntent, REQUEST_IMAGE_CAPTURE);
             } else {
-                Intent fallback = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                startActivityForResult(fallback, REQUEST_IMAGE_CAPTURE);
+                Toast.makeText(this, "Aplikasi kamera tidak ditemukan", Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
             Toast.makeText(this, "Gagal membuka kamera", Toast.LENGTH_SHORT).show();
@@ -742,8 +741,19 @@ public class ChatRoomActivity extends AppCompatActivity {
         isVideoPaused = false;
     }
 
+    private boolean isMediaTooLargeForUpload(String filePath) {
+        if (filePath == null || filePath.isEmpty()) return false;
+        File f = new File(filePath);
+        if (f.exists() && f.length() > 3_500_000L) {
+            Toast.makeText(this, "Ukuran file melebihi batas 3,5 MB untuk dikirim via chat", Toast.LENGTH_LONG).show();
+            return true;
+        }
+        return false;
+    }
+
     private void addVideoMessage(String filePath, int duration, long timestamp, boolean isMine, boolean saveToStorage) {
         if (saveToStorage) {
+            if (isMediaTooLargeForUpload(filePath)) return;
             ChatItem item = new ChatItem();
             item.type = "video";
             item.isMine = isMine;
@@ -1389,6 +1399,7 @@ public class ChatRoomActivity extends AppCompatActivity {
 
     private void addGalleryImageMessage(String imagePath, long timestamp, boolean isMine, boolean saveToStorage) {
         if (saveToStorage) {
+            if (isMediaTooLargeForUpload(imagePath)) return;
             ChatItem item = new ChatItem();
             item.type = "image";
             item.isMine = isMine;
@@ -1422,6 +1433,7 @@ public class ChatRoomActivity extends AppCompatActivity {
 
     private void addDocumentMessage(String filePath, String docName, String docInfo, long timestamp, boolean isMine, boolean saveToStorage) {
         if (saveToStorage) {
+            if (isMediaTooLargeForUpload(filePath)) return;
             ChatItem item = new ChatItem();
             item.type = "document";
             item.isMine = isMine;
@@ -1462,6 +1474,7 @@ public class ChatRoomActivity extends AppCompatActivity {
 
     private void addAudioMessage(String filePath, int duration, long timestamp, float[] waveData, boolean isMine, boolean saveToStorage) {
         if (saveToStorage) {
+            if (isMediaTooLargeForUpload(filePath)) return;
             ChatItem item = new ChatItem();
             item.type = "audio";
             item.isMine = isMine;
@@ -1589,12 +1602,14 @@ public class ChatRoomActivity extends AppCompatActivity {
         if (!file.exists() || file.length() == 0 || file.length() > 3_500_000) {
             return "";
         }
-        try (FileInputStream fis = new FileInputStream(file)) {
-            byte[] bytes = new byte[(int) file.length()];
-            int read = fis.read(bytes);
-            if (read > 0) {
-                return Base64.encodeToString(bytes, Base64.NO_WRAP);
+        try (FileInputStream fis = new FileInputStream(file);
+             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fis.read(buf)) != -1) {
+                baos.write(buf, 0, n);
             }
+            return Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
         } catch (Exception ignored) {}
         return "";
     }
@@ -1662,6 +1677,7 @@ public class ChatRoomActivity extends AppCompatActivity {
         chatRealtimeListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (isFinishing() || isDestroyed()) return;
                 chatHistory.clear();
                 messageContainer.removeAllViews();
 
@@ -1670,11 +1686,14 @@ public class ChatRoomActivity extends AppCompatActivity {
                     return;
                 }
 
+                Map<String, Object> readUpdates = new HashMap<>();
+
                 for (DataSnapshot child : snapshot.getChildren()) {
                     String senderId = child.child("senderId").getValue(String.class);
                     boolean isMine = currentUserId.equals(senderId);
-                    if (!isMine && !Boolean.TRUE.equals(child.child("read").getValue(Boolean.class))) {
-                        child.getRef().child("read").setValue(true);
+                    if (!isMine && !Boolean.TRUE.equals(child.child("read").getValue(Boolean.class))
+                            && child.getKey() != null) {
+                        readUpdates.put(child.getKey() + "/read", true);
                     }
 
                     String type = child.child("type").getValue(String.class);
@@ -1710,9 +1729,15 @@ public class ChatRoomActivity extends AppCompatActivity {
                     } else if ("document".equals(type) && item.filePath != null && !item.filePath.isEmpty()) {
                         String[] parts = (text != null ? text : "Dokumen||FILE").split("\\|\\|", 2);
                         addDocumentMessage(item.filePath, parts[0], parts.length > 1 ? parts[1] : "FILE", timestamp, isMine, false);
-                    } else {
+                    } else if ("text".equals(type)) {
                         renderTextMessage(text != null ? text : "", isMine);
+                    } else {
+                        renderTextMessage("[Lampiran tidak tersedia]", isMine);
                     }
+                }
+
+                if (!readUpdates.isEmpty()) {
+                    getChatDatabaseRef().child("messages").updateChildren(readUpdates);
                 }
             }
 

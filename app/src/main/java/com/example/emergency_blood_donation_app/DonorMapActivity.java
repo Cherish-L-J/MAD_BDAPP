@@ -46,6 +46,7 @@ public class DonorMapActivity extends AppCompatActivity {
     private Marker myLocationMarker;
     private Polygon radarCircle;
     private boolean radarRunning = false;
+    private ValueAnimator radarAnimator;
     private String myLocationLabel = null;
     private final List<Marker> hospitalMarkers = new ArrayList<>();
 
@@ -171,7 +172,9 @@ public class DonorMapActivity extends AppCompatActivity {
         bottomNav.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.nav_home) {
-                startActivity(new Intent(this, MainActivity.class));
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
                 finish();
                 overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
                 return true;
@@ -213,6 +216,15 @@ public class DonorMapActivity extends AppCompatActivity {
         super.onPause();
         mMap.onPause();
         stopLocationTracking();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (radarAnimator != null) {
+            radarAnimator.cancel();
+            radarAnimator = null;
+        }
     }
 
     // =====================================================================
@@ -501,19 +513,21 @@ public class DonorMapActivity extends AppCompatActivity {
         mMap.getOverlays().add(radarCircle);
 
         // 2. Animasi memperluas lingkaran (seperti radar)
-        ValueAnimator animator = ValueAnimator.ofFloat(10f, 3000f); // Memperluas hingga 3 km
-        animator.setDuration(2000); // 2 detik
-        animator.setInterpolator(new LinearInterpolator());
-        animator.addUpdateListener(animation -> {
+        radarAnimator = ValueAnimator.ofFloat(10f, 3000f); // Memperluas hingga 3 km
+        radarAnimator.setDuration(2000); // 2 detik
+        radarAnimator.setInterpolator(new LinearInterpolator());
+        radarAnimator.addUpdateListener(animation -> {
+            if (isFinishing() || isDestroyed() || radarCircle == null) return;
             float radius = (float) animation.getAnimatedValue();
             radarCircle.setPoints(Polygon.pointsAsCircle(origin, radius));
             mMap.invalidate(); // Refresh peta untuk menggambar ulang
         });
 
-        animator.addListener(new AnimatorListenerAdapter() {
+        radarAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
                 radarRunning = false;
+                if (isFinishing() || isDestroyed()) return;
                 // Setelah radar selesai, munculkan marker RS
                 drawContent();
                 Toast.makeText(DonorMapActivity.this, "Rumah sakit ditemukan!", Toast.LENGTH_SHORT).show();
@@ -527,7 +541,7 @@ public class DonorMapActivity extends AppCompatActivity {
             }
         });
 
-        animator.start();
+        radarAnimator.start();
     }
 
     private void addRSMarker(GeoPoint point, String title, String snippet, GeoPoint from) {

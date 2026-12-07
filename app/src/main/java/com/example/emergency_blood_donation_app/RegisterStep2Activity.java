@@ -132,23 +132,14 @@ public class RegisterStep2Activity extends AppCompatActivity {
                         .addOnSuccessListener(aVoid -> {
                             Intent intent = new Intent(RegisterStep2Activity.this, RegisterStep3Activity.class);
                             startActivity(intent);
+                            finish();
                         })
                         .addOnFailureListener(e -> {
                             Toast.makeText(this, "Gagal menyimpan alamat: " + e.getMessage(), Toast.LENGTH_LONG).show();
                         });
+            } else {
+                Toast.makeText(this, "Sesi pengguna tidak ditemukan. Silakan login kembali.", Toast.LENGTH_LONG).show();
             }
-
-            DatabaseReference dbRef = FirebaseDatabase.getInstance(
-                    "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
-                    .getReference("Users")
-                    .child(mAuth.getCurrentUser().getUid());
-
-            Map<String, Object> addressMap = new HashMap<>();
-            dbRef.updateChildren(addressMap)
-                    .addOnSuccessListener(aVoid ->
-                            startActivity(new Intent(this, RegisterStep3Activity.class)))
-                    .addOnFailureListener(e ->
-                            Toast.makeText(this, "Gagal menyimpan: " + e.getMessage(), Toast.LENGTH_LONG).show());
         });
     }
 
@@ -188,7 +179,7 @@ public class RegisterStep2Activity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode == RESULT_OK && data != null) {
             Bitmap photo = null;
-            if (requestCode == REQUEST_IMAGE_CAPTURE_KTP) {
+            if (requestCode == REQUEST_IMAGE_CAPTURE_KTP && data.getExtras() != null) {
                 photo = (Bitmap) data.getExtras().get("data");
             } else if (requestCode == REQUEST_IMAGE_PICK_KTP) {
                 try {

@@ -46,6 +46,10 @@ public class HospitalHomeActivity extends AppCompatActivity {
     private String currentHospitalName = "Rumah Sakit";
     private String currentHospitalUid  = "";
 
+    // Listener reference untuk dilepas di onDestroy
+    private com.google.firebase.database.ValueEventListener activeRequestsListener;
+    private com.google.firebase.database.Query activeRequestsQuery;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -58,47 +62,49 @@ public class HospitalHomeActivity extends AppCompatActivity {
         tvHospitalStatus = findViewById(R.id.tv_hospital_status);
         activeRequestsContainer = findViewById(R.id.active_requests_container);
         Button btnCreateEmergency = findViewById(R.id.btn_create_emergency);
+        Button btnScanDonorQr = findViewById(R.id.btn_scan_donor_qr);
         Button btnUpdateStock = findViewById(R.id.btn_update_stock);
 
         initStockComponents();
 
-        if (DemoSessionManager.isDemoMode()) {
-            currentHospitalUid  = DemoSessionManager.DEMO_HOSPITAL_UID;
-            currentHospitalName = DemoSessionManager.DEMO_HOSPITAL_NAME;
-            tvHospitalName.setText("Halo, " + currentHospitalName + " (Demo)");
-            tvHospitalStatus.setText("Mode Demo • Terverifikasi");
-        } else if (mAuth.getCurrentUser() != null) {
-            currentHospitalUid = mAuth.getCurrentUser().getUid();
-            dbRef.child("Users").child(currentHospitalUid).addListenerForSingleValueEvent(new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                    if (snapshot.exists()) {
-                        String name = snapshot.child("name").getValue(String.class);
-                        String city = snapshot.child("addressCity").getValue(String.class);
-                        String isVerified = snapshot.child("isVerified").getValue(String.class);
-
-                        if (name != null && !name.isEmpty()) currentHospitalName = name;
-                        tvHospitalName.setText("Halo, " + currentHospitalName);
-                        String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
-                        tvHospitalStatus.setText((city != null ? city : "Lokasi belum diatur") + " • " + statusVerif);
-
-                        loadStockAndSetupListeners(snapshot);
-                        loadActiveRequests();
-                    }
-                }
-                @Override public void onCancelled(@NonNull DatabaseError error) {}
-            });
+        if (mAuth.getCurrentUser() == null) {
+            startActivity(new Intent(HospitalHomeActivity.this, LoginActivity.class));
+            finish();
+            return;
         }
+
+        currentHospitalUid = mAuth.getCurrentUser().getUid();
+        dbRef.child("Users").child(currentHospitalUid).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (snapshot.exists()) {
+                    String name = snapshot.child("name").getValue(String.class);
+                    String city = snapshot.child("addressCity").getValue(String.class);
+                    String isVerified = snapshot.child("isVerified").getValue(String.class);
+
+                    if (name != null && !name.isEmpty()) currentHospitalName = name;
+                    tvHospitalName.setText("Halo, " + currentHospitalName);
+                    String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
+                    tvHospitalStatus.setText((city != null ? city : "Lokasi belum diatur") + " • " + statusVerif);
+
+                    loadStockAndSetupListeners(snapshot);
+                    loadActiveRequests();
+                }
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
 
         btnCreateEmergency.setOnClickListener(v -> {
             startActivity(new Intent(HospitalHomeActivity.this, CreateRequestActivity.class));
         });
 
+        btnScanDonorQr.setOnClickListener(v -> {
+            startActivity(new Intent(HospitalHomeActivity.this, ScanDonorActivity.class));
+        });
+
         btnUpdateStock.setOnClickListener(v -> {
-            if (!currentHospitalUid.isEmpty() && !DemoSessionManager.isDemoMode()) {
+            if (!currentHospitalUid.isEmpty()) {
                 saveStock(currentHospitalUid);
-            } else {
-                Toast.makeText(this, "Stok diperbarui (Demo)", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -196,7 +202,13 @@ public class HospitalHomeActivity extends AppCompatActivity {
                 String stockStr = s.toString();
                 if (stockStr.isEmpty()) return;
 
-                int currentStock = Integer.parseInt(stockStr);
+                int currentStock;
+                try {
+                    currentStock = Integer.parseInt(stockStr);
+                } catch (NumberFormatException e) {
+                    // Input bukan angka valid — abaikan
+                    return;
+                }
 
                 if (currentStock >= maxStock) {
                     toggle.setChecked(false);
@@ -212,7 +224,6 @@ public class HospitalHomeActivity extends AppCompatActivity {
                     toggle.setEnabled(true);
                     tvWarning.setVisibility(View.GONE);
                 }
-                saveToggleState(bloodType, toggle.isChecked());
             }
             @Override public void afterTextChanged(Editable s) {}
         });
@@ -223,6 +234,8 @@ public class HospitalHomeActivity extends AppCompatActivity {
     }
 
     private void saveToggleState(String bloodType, boolean isChecked) {
+        // null-check: getCurrentUser() bisa null jika session expired
+        if (mAuth.getCurrentUser() == null) return;
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).child("stock_status").child(bloodType).setValue(isChecked);
     }
@@ -267,8 +280,12 @@ public class HospitalHomeActivity extends AppCompatActivity {
     }
 
     private void loadActiveRequests() {
-        dbRef.child("emergency_requests").orderByChild("hospitalId").equalTo(mAuth.getCurrentUser().getUid())
-                .addValueEventListener(new ValueEventListener() {
+        if (currentHospitalUid == null || currentHospitalUid.isEmpty()) return;
+        if (activeRequestsQuery != null && activeRequestsListener != null) {
+            activeRequestsQuery.removeEventListener(activeRequestsListener);
+        }
+        activeRequestsQuery = dbRef.child("emergency_requests").orderByChild("hospitalId").equalTo(currentHospitalUid);
+        activeRequestsListener = new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         activeRequestsContainer.removeAllViews();
@@ -346,13 +363,24 @@ public class HospitalHomeActivity extends AppCompatActivity {
                         }
                     }
                     @Override public void onCancelled(@NonNull DatabaseError error) {}
-                });
+                };
+        activeRequestsQuery.addValueEventListener(activeRequestsListener);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (activeRequestsQuery != null && activeRequestsListener != null) {
+            activeRequestsQuery.removeEventListener(activeRequestsListener);
+        }
     }
 
     private int getUrgencyLevelFromSnapshot(DataSnapshot child) {
         Long urgLvl = child.child("urgencyLevel").getValue(Long.class);
         if (urgLvl != null) return urgLvl.intValue();
+        // Fallback untuk request lama: hanya anggap HIGH jika isEmergency benar-benar true,
+        // bukan saat field-nya tidak ada (null)
         Boolean isEmerg = child.child("isEmergency").getValue(Boolean.class);
-        return (isEmerg == null || isEmerg) ? 1 : 3;
+        return Boolean.TRUE.equals(isEmerg) ? 1 : 3;
     }
 }

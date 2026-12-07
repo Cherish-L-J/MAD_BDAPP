@@ -36,17 +36,6 @@ public class HistoryActivity extends AppCompatActivity {
                 "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference();
 
-        if (DemoSessionManager.isDemoMode()) {
-            // Mode demo — tampilkan data dummy
-            addHistoryItem("DNR-482-0921", "12 Sep 2026", "RS Siloam Cikarang",
-                    "Donor Darah · O+ · 350 ml");
-            addHistoryItem("DNR-217-0822", "20 Jun 2026", "PMI Bekasi",
-                    "Donor Darah · O+ · 350 ml");
-            addHistoryItem("DNR-905-1123", "14 Mar 2026", "RS Mitra Keluarga",
-                    "Donor Darah · O+ · 450 ml");
-            return;
-        }
-
         FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) {
             showEmpty("Silakan login untuk melihat riwayat.");

@@ -29,6 +29,8 @@
         private DatabaseReference donorsRef;
         private String neededBloodType = "";
         private GeoPoint hospitalLocation = new GeoPoint(-6.175392, 106.827153);
+        private final android.os.Handler radarHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        private Runnable loadDonorsRunnable;
 
         private Button[] bloodButtons;
         private String[] bloodTypes = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"};
@@ -78,9 +80,13 @@
 
                 // 2. Tunda pemuatan pin pendonor selama 2 detik (sesuai durasi animasi)
                 // agar pin tidak langsung muncul dan menutupi radar
-                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                    loadDonorsOnMap();
-                }, 2000);
+                if (loadDonorsRunnable != null) radarHandler.removeCallbacks(loadDonorsRunnable);
+                loadDonorsRunnable = () -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        loadDonorsOnMap();
+                    }
+                };
+                radarHandler.postDelayed(loadDonorsRunnable, 2000);
             });
 
             // --- NAVIGASI BAR (MENUJU HALAMAN RS, BUKAN PENDONOR) ---
@@ -90,7 +96,9 @@
                 int itemId = item.getItemId();
                 if (itemId == R.id.nav_home) {
                     // Kembali ke Beranda RS
-                    startActivity(new Intent(HospitalActivity.this, HospitalHomeActivity.class));
+                    Intent intent = new Intent(HospitalActivity.this, HospitalHomeActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(intent);
                     overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
                     finish();
                     return true;
@@ -162,33 +170,10 @@
             mMap.getOverlays().clear();
             addMarker(hospitalLocation, "Rumah Sakit", "Anda Berada di Sini", "HOSPITAL");
 
-            if (DemoSessionManager.isDemoMode()) {
-                Donor[] demoDonors = {
-                        new Donor("Demo Pendonor", "O+", -6.178000, 106.825000),
-                        new Donor("Budi Santoso", "A-", -6.172000, 106.830000),
-                        new Donor("Sari Rahayu", "B+", -6.182000, 106.822000),
-                        new Donor("Ahmad Fauzi", "O-", -6.165000, 106.818000),
-                        new Donor("Dewi Lestari", "AB+", -6.179000, 106.833000)
-                };
-                int found = 0;
-                for (Donor donor : demoDonors) {
-                    if (isBloodTypeCompatible(neededBloodType, donor.bloodType)) {
-                        GeoPoint donorLocation = new GeoPoint(donor.lat, donor.lng);
-                        float[] results = new float[1];
-                        Location.distanceBetween(hospitalLocation.getLatitude(), hospitalLocation.getLongitude(), donor.lat, donor.lng, results);
-                        float distanceKm = results[0] / 1000;
-                        addMarker(donorLocation, donor.name, "Gol: " + donor.bloodType + " | Jarak: " + String.format("%.2f", distanceKm) + " km", "DONOR");
-                        found++;
-                    }
-                }
-                mMap.invalidate();
-                Toast.makeText(this, found + " pendonor ditemukan (Demo)", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
             donorsRef.addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    if (isFinishing() || isDestroyed() || mMap == null) return;
                     int found = 0;
                     for (DataSnapshot child : snapshot.getChildren()) {
                         Donor donor = child.getValue(Donor.class);
@@ -202,6 +187,7 @@
                             found++;
                         }
                     }
+                    mMap.invalidate();
                     Toast.makeText(HospitalActivity.this, found + " pendonor ditemukan", Toast.LENGTH_SHORT).show();
                 }
                 @Override public void onCancelled(@NonNull DatabaseError error) {}
@@ -233,6 +219,7 @@
         }
 
         private boolean isBloodTypeCompatible(String recipient, String donor) {
+            if (recipient == null || donor == null) return false;
             switch (recipient) {
                 case "A+": return donor.equals("A+") || donor.equals("A-") || donor.equals("O+") || donor.equals("O-");
                 case "A-": return donor.equals("A-") || donor.equals("O-");
@@ -256,5 +243,11 @@
         public void onPause() {
             super.onPause();
             mMap.onPause();
+        }
+
+        @Override
+        protected void onDestroy() {
+            super.onDestroy();
+            if (loadDonorsRunnable != null) radarHandler.removeCallbacks(loadDonorsRunnable);
         }
     }

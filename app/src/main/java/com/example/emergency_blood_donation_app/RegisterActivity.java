@@ -47,6 +47,9 @@ public class RegisterActivity extends AppCompatActivity {
         dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
         role = getIntent().getStringExtra("ROLE");
+        if (role == null || role.trim().isEmpty()) {
+            role = "DONOR";
+        }
         TextView tvTitle = findViewById(R.id.tv_register_title);
 
         // Inisialisasi
@@ -197,9 +200,23 @@ public class RegisterActivity extends AppCompatActivity {
                                     .addOnSuccessListener(aVoid -> {
                                         Toast.makeText(this, "Registrasi Tahap 1 Berhasil", Toast.LENGTH_SHORT).show();
                                         startActivity(new Intent(RegisterActivity.this, RegisterStep2Activity.class));
+                                        finish();
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        // Akun Auth sudah terbuat tapi profil gagal disimpan
+                                        // Hapus akun Auth agar user bisa daftar ulang
+                                        if (mAuth.getCurrentUser() != null) {
+                                            mAuth.getCurrentUser().delete();
+                                        }
+                                        Toast.makeText(this,
+                                                "Gagal menyimpan profil. Silakan coba lagi.",
+                                                Toast.LENGTH_LONG).show();
+                                        btnRegister.setEnabled(true);
+                                        btnRegister.setText("Selanjutnya (Data Identitas)");
                                     });
                         } else {
-                            String errorMsg = task.getException().getMessage();
+                            Exception ex = task.getException();
+                            String errorMsg = ex != null ? ex.getMessage() : "Terjadi kesalahan";
                             if (errorMsg != null && errorMsg.contains("email address is already in use")) {
                                 etEmail.setError("Email ini sudah terdaftar");
                             } else {

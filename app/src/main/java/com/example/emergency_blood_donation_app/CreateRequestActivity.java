@@ -89,13 +89,19 @@ public class CreateRequestActivity extends AppCompatActivity {
 
         // ── Stepper kantong ──
         btnMinus.setOnClickListener(v -> {
-            String cur = etBags.getText().toString();
-            int val = cur.isEmpty() ? 1 : Integer.parseInt(cur);
+            String cur = etBags.getText().toString().trim();
+            int val = 1;
+            if (!cur.isEmpty()) {
+                try { val = Integer.parseInt(cur); } catch (NumberFormatException ignored) { val = 1; }
+            }
             if (val > 1) etBags.setText(String.valueOf(val - 1));
         });
         btnPlus.setOnClickListener(v -> {
-            String cur = etBags.getText().toString();
-            int val = cur.isEmpty() ? 0 : Integer.parseInt(cur);
+            String cur = etBags.getText().toString().trim();
+            int val = 0;
+            if (!cur.isEmpty()) {
+                try { val = Integer.parseInt(cur); } catch (NumberFormatException ignored) { val = 0; }
+            }
             etBags.setText(String.valueOf(val + 1));
         });
 
@@ -142,15 +148,6 @@ public class CreateRequestActivity extends AppCompatActivity {
                     isEmergency  = false;
                     urgencyLevel = 3;
                     break;
-            }
-
-            // Demo mode — tidak simpan ke Firebase
-            if (DemoSessionManager.isDemoMode()) {
-                Toast.makeText(this,
-                        "[Demo] " + urgencyLabel + " (" + selectedBloodType + ") disiarkan!",
-                        Toast.LENGTH_LONG).show();
-                finish();
-                return;
             }
 
             if (mAuth.getCurrentUser() == null) return;

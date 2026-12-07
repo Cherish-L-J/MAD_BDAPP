@@ -82,6 +82,11 @@ public class RegisterHospitalStep3Activity extends AppCompatActivity {
             }
 
             // Simpan Nomor Izin ke Firebase
+            if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+                Toast.makeText(this, "Sesi pengguna tidak ditemukan.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            btnFinish.setEnabled(false);
             String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
             DatabaseReference dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
@@ -106,6 +111,10 @@ public class RegisterHospitalStep3Activity extends AppCompatActivity {
                         Toast.makeText(this, "Registrasi RS Selesai!", Toast.LENGTH_LONG).show();
                         startActivity(new Intent(RegisterHospitalStep3Activity.this, HospitalHomeActivity.class));
                         finishAffinity();
+                    })
+                    .addOnFailureListener(e -> {
+                        btnFinish.setEnabled(true);
+                        Toast.makeText(this, "Gagal menyimpan: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     });
         });
     }
@@ -139,7 +148,7 @@ public class RegisterHospitalStep3Activity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode == RESULT_OK && data != null) {
             Bitmap photo = null;
-            if (requestCode == REQUEST_IMAGE_CAPTURE_LICENSE) {
+            if (requestCode == REQUEST_IMAGE_CAPTURE_LICENSE && data.getExtras() != null) {
                 photo = (Bitmap) data.getExtras().get("data");
             } else if (requestCode == REQUEST_IMAGE_PICK_LICENSE) {
                 try {

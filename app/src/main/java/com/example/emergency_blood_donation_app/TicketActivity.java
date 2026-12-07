@@ -63,9 +63,7 @@ public class TicketActivity extends AppCompatActivity {
 
         // ── UID sebagai konten QR ──
         String uid;
-        if (DemoSessionManager.isDemoMode()) {
-            uid = DemoSessionManager.getCurrentUid();
-        } else if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
         } else {
             uid = "UNKNOWN-UID";
@@ -115,8 +113,6 @@ public class TicketActivity extends AppCompatActivity {
      * status berubah menjadi "ARRIVED" (tahap checkup) → auto-redirect ke CheckupActivity.
      */
     private void listenForCheckinConfirmation(String uid) {
-        if (DemoSessionManager.isDemoMode()) return;
-
         DatabaseReference db = FirebaseDatabase.getInstance(DonationFlowHelper.DB_URL).getReference();
         checkinRef = db.child("checkins").child(uid);
 
@@ -129,7 +125,20 @@ public class TicketActivity extends AppCompatActivity {
                             if (DonationFlowHelper.STATUS_ARRIVED.equals(appStatus)
                                     || "CONFIRMED".equals(appStatus)
                                     || DonationFlowHelper.STATUS_DONATING.equals(appStatus)) {
-                                openCheckupScreen(null, donorBloodType, null);
+                                checkinRef.addListenerForSingleValueEvent(new ValueEventListener() {
+                                    @Override
+                                    public void onDataChange(@NonNull DataSnapshot checkinSnap) {
+                                        String arriveTime = checkinSnap.child("arriveTime").getValue(String.class);
+                                        String blood      = checkinSnap.child("bloodType").getValue(String.class);
+                                        String hospId     = checkinSnap.child("hospitalId").getValue(String.class);
+                                        openCheckupScreen(arriveTime, blood != null ? blood : donorBloodType, hospId);
+                                    }
+
+                                    @Override
+                                    public void onCancelled(@NonNull DatabaseError error) {
+                                        openCheckupScreen(null, donorBloodType, null);
+                                    }
+                                });
                                 return;
                             }
                             cleanOldCheckinAndAttachListener(uid);
@@ -212,7 +221,7 @@ public class TicketActivity extends AppCompatActivity {
     }
 
     private void cancelAndGoBack(String uid) {
-        if (DemoSessionManager.isDemoMode() || uid.equals("UNKNOWN-UID")) {
+        if (uid.equals("UNKNOWN-UID")) {
             Toast.makeText(this, "Kehadiran dibatalkan.", Toast.LENGTH_SHORT).show();
             startActivity(new Intent(this, MainActivity.class));
             finish();
@@ -226,25 +235,10 @@ public class TicketActivity extends AppCompatActivity {
         // 1. Hapus node checkin
         dbRef.child("checkins").child(uid).removeValue();
 
-        // 2. Hapus applicant dan kurangi donorOnWayCount jika requestId tersedia
+        // 2. Hapus applicant dan kurangi donorOnWayCount secara atomik jika requestId tersedia
         if (requestId != null && !requestId.isEmpty()) {
             dbRef.child("applicants").child(requestId).child(uid).removeValue();
-
-            dbRef.child("emergency_requests").child(requestId)
-                    .child("donorOnWayCount")
-                    .addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
-                        @Override
-                        public void onDataChange(
-                                @androidx.annotation.NonNull com.google.firebase.database.DataSnapshot s) {
-                            Long cur = s.getValue(Long.class);
-                            long updated = (cur != null && cur > 0) ? cur - 1 : 0;
-                            dbRef.child("emergency_requests").child(requestId)
-                                    .child("donorOnWayCount").setValue(updated);
-                        }
-                        @Override
-                        public void onCancelled(
-                                @androidx.annotation.NonNull com.google.firebase.database.DatabaseError e) {}
-                    });
+            DonationFlowHelper.decrementOnWayCount(dbRef, requestId);
         }
 
         Toast.makeText(this, "Kehadiran dibatalkan. RS telah diberi tahu.",
