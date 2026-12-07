@@ -172,18 +172,22 @@ public final class DonationFlowHelper {
         chatRef.updateChildren(rootInfo);
 
         Map<String, Object> meta = new HashMap<>();
-        meta.put("lastMessage", text);
+        meta.put("lastMessage",   ChatCrypto.encrypt(text, chatId));  // ← terenkripsi
         meta.put("lastTimestamp", now);
         chatRef.child("meta").updateChildren(meta);
 
+        // Enkripsi teks sebelum disimpan ke Firebase
+        String encryptedText = ChatCrypto.encrypt(text, chatId);
+
         Map<String, Object> msg = new HashMap<>();
-        msg.put("senderId", hospitalUid);
-        msg.put("senderRole", "HOSPITAL");
-        msg.put("type", "text");
-        msg.put("text", text);
-        msg.put("timestamp", now);
-        msg.put("timeStr", timeStr);
-        msg.put("read", false);
+        msg.put("senderId",    hospitalUid);
+        msg.put("senderRole",  "HOSPITAL");
+        msg.put("type",        "text");
+        msg.put("text",        encryptedText);  // ← terenkripsi
+        msg.put("timestamp",   now);
+        msg.put("timeStr",     timeStr);
+        msg.put("read",        false);
+        msg.put("edited",      false);
         chatRef.child("messages").child(String.valueOf(now)).setValue(msg);
     }
 

@@ -172,6 +172,9 @@ public class ChatListActivity extends AppCompatActivity {
                             Long lastTs = metaSnap.child("lastTimestamp").getValue(Long.class);
                             if (lastMsg == null || lastMsg.trim().isEmpty()) {
                                 lastMsg = "Pesan baru";
+                            } else {
+                                // Dekripsi preview — roomId = key room di Firebase
+                                lastMsg = ChatCrypto.decrypt(lastMsg, roomId);
                             }
 
                             ActiveChatRoom room = new ActiveChatRoom();
