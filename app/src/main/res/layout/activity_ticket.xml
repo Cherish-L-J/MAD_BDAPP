@@ -50,7 +50,7 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Kartu QR — latar gelap selalu (tidak ikut dark mode) -->
+            <!-- Kartu QR -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -87,6 +87,18 @@
                         android:textSize="12sp"
                         android:fontFamily="monospace"
                         android:textColor="@color/qr_text_muted"
+                        android:layout_marginBottom="4dp"/>
+
+                    <!-- UID Lengkap Pendonor (ketuk untuk salin) -->
+                    <TextView
+                        android:id="@+id/tv_ticket_donor_uid"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="UID: —"
+                        android:textSize="10.5sp"
+                        android:fontFamily="monospace"
+                        android:textColor="@color/qr_text_muted"
+                        android:gravity="center"
                         android:layout_marginBottom="8dp"/>
 
                     <!-- Badge Dikonfirmasi + waktu -->
@@ -137,13 +149,12 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- Step 1: Menyetujui (dot penuh hijau) -->
+                <!-- Step 1 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
-                    <!-- Kolom dot + garis -->
                     <LinearLayout
                         android:layout_width="20dp"
                         android:layout_height="wrap_content"
@@ -186,7 +197,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Step 2: Menuju RS (dot berongga hijau = "sekarang") -->
+                <!-- Step 2 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -197,7 +208,6 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:gravity="center_horizontal">
-                        <!-- dot berongga — border verified, isi transparan -->
                         <View
                             android:id="@+id/dot_step2"
                             android:layout_width="12dp"
@@ -227,7 +237,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Step 3: Check-in & donor (dot abu = pending) -->
+                <!-- Step 3 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -261,11 +271,9 @@
                 </LinearLayout>
 
             </LinearLayout>
-            <!-- end timeline -->
 
         </LinearLayout>
     </ScrollView>
-
 
     <!-- Tombol sticky bawah -->
     <LinearLayout

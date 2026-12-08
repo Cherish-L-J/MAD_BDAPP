@@ -2,7 +2,9 @@ package com.example.emergency_blood_donation_app;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -19,6 +21,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
@@ -69,6 +72,13 @@ public class HospitalHomeActivity extends AppCompatActivity {
                 }
             });
 
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                if (isGranted && !currentHospitalUid.isEmpty()) {
+                    AppNotificationManager.startListening(this, currentHospitalUid, "HOSPITAL");
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -97,6 +107,8 @@ public class HospitalHomeActivity extends AppCompatActivity {
             applyVerificationLock(true);
         } else if (mAuth.getCurrentUser() != null) {
             currentHospitalUid = mAuth.getCurrentUser().getUid();
+            ensureNotificationPermissionAndListen(currentHospitalUid);
+
             dbRef.child("Users").child(currentHospitalUid).addValueEventListener(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -113,7 +125,6 @@ public class HospitalHomeActivity extends AppCompatActivity {
                         if (lng != null) hospitalLng = lng;
                         if (name != null && !name.isEmpty()) currentHospitalName = name;
 
-                        // Prioritaskan label GPS real-time jika sudah tersedia
                         if (liveLabel != null && !liveLabel.isEmpty()) {
                             currentHospitalCity = liveLabel;
                         } else if (currentHospitalCity.equals("Mencari lokasi...")) {
@@ -190,6 +201,16 @@ public class HospitalHomeActivity extends AppCompatActivity {
         });
     }
 
+    private void ensureNotificationPermissionAndListen(String hospUid) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
+        AppNotificationManager.startListening(this, hospUid, "HOSPITAL");
+    }
+
     private void updateHeaderSubtitle() {
         if (DemoSessionManager.isDemoMode()) {
             tvHospitalStatus.setText("Mode Demo • Terverifikasi");
@@ -244,7 +265,6 @@ public class HospitalHomeActivity extends AppCompatActivity {
 
             @Override
             public void onUnavailable(String reason) {
-                // Tetap pertahankan label terakhir jika GPS sementara tidak tersedia
             }
         });
     }
@@ -253,6 +273,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (!DemoSessionManager.isDemoMode() && !currentHospitalUid.isEmpty()) {
+            AppNotificationManager.startListening(this, currentHospitalUid, "HOSPITAL");
             startHospitalRealtimeLocation();
         }
     }

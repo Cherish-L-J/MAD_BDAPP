@@ -2,6 +2,8 @@ package com.example.emergency_blood_donation_app;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +16,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
@@ -73,6 +76,13 @@ public class MainActivity extends AppCompatActivity {
                                 .setNegativeButton("Nanti", null)
                                 .show();
                     }
+                }
+            });
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                if (isGranted && mAuth != null && mAuth.getCurrentUser() != null) {
+                    AppNotificationManager.startListening(this, mAuth.getCurrentUser().getUid(), "DONOR");
                 }
             });
 
@@ -147,6 +157,7 @@ public class MainActivity extends AppCompatActivity {
                         if (firstLoad) {
                             setSubInfo("Mencari lokasi...", false);
                             ensureLocationPermission();
+                            ensureNotificationPermissionAndListen(userId);
                             loadOngoingDonations(userId);
                             loadEmergencyRequests();
                             loadNormalStockRequests();
@@ -163,10 +174,23 @@ public class MainActivity extends AppCompatActivity {
         setupBottomNav();
     }
 
+    private void ensureNotificationPermissionAndListen(String uid) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
+        AppNotificationManager.startListening(this, uid, "DONOR");
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         if (DemoSessionManager.isDemoMode()) return;
+        if (mAuth != null && mAuth.getCurrentUser() != null && "DONOR".equals(currentStatusVerif != null ? "DONOR" : "")) {
+            AppNotificationManager.startListening(this, mAuth.getCurrentUser().getUid(), "DONOR");
+        }
         if (currentBloodType == null) return;
         if (LocationHelper.hasPermission(this)) {
             refreshLocation();

@@ -22,6 +22,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.format.DateFormat;
@@ -41,6 +42,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -132,6 +134,7 @@ public class ChatRoomActivity extends AppCompatActivity {
     private long downTime = 0;
     private long recordStartTimestamp = 0;
     private float downRawX, downRawY;
+    private final Runnable longPressAudioRunnable = this::beginHoldAudioRecording;
 
     // Video Recorder State (CameraX)
     private RecordState videoState = RecordState.IDLE;
@@ -173,6 +176,7 @@ public class ChatRoomActivity extends AppCompatActivity {
     private final List<ChatItem> chatHistory = new ArrayList<>();
 
     private static final int REQUEST_IMAGE_CAPTURE = 100;
+    private static final int REQUEST_SPEECH_FALLBACK = 505;
     private static final int PERMISSION_REQUEST_CAMERA = 200;
     private static final int PERMISSION_REQUEST_AUDIO = 300;
     private static final int PERMISSION_REQUEST_VIDEO_MSG = 400;
@@ -260,12 +264,18 @@ public class ChatRoomActivity extends AppCompatActivity {
         View btnBack = findViewById(R.id.btn_back_chat);
 
         String extraName = getIntent().getStringExtra("HOSPITAL_NAME");
+        if (extraName == null || extraName.trim().isEmpty()) {
+            extraName = getIntent().getStringExtra("OTHER_NAME");
+        }
         if (extraName != null && !extraName.trim().isEmpty()) {
             hospitalName = extraName;
         }
         tvTitle.setText(hospitalName);
 
         String extraRoomId = getIntent().getStringExtra("ROOM_ID");
+        if (extraRoomId == null || extraRoomId.trim().isEmpty()) {
+            extraRoomId = getIntent().getStringExtra("CHAT_ID");
+        }
         if (extraRoomId != null && !extraRoomId.trim().isEmpty()) {
             roomId = extraRoomId;
         } else {
@@ -273,6 +283,9 @@ public class ChatRoomActivity extends AppCompatActivity {
         }
 
         String extraUid = getIntent().getStringExtra("CURRENT_USER_ID");
+        if (extraUid == null || extraUid.trim().isEmpty()) {
+            extraUid = getIntent().getStringExtra("SENDER_ID");
+        }
         if (extraUid != null && !extraUid.trim().isEmpty()) {
             currentUserId = extraUid;
         } else if (FirebaseAuth.getInstance().getCurrentUser() != null) {
@@ -337,6 +350,18 @@ public class ChatRoomActivity extends AppCompatActivity {
             finish();
             overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        AppNotificationManager.setActiveChatRoomId(roomId);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        AppNotificationManager.setActiveChatRoomId(null);
     }
 
     private float dpToPx(float dp) {
@@ -893,7 +918,7 @@ public class ChatRoomActivity extends AppCompatActivity {
     }
 
     // =========================================================================
-    // BAGIAN 3: VOICE NOTE, PESAN TEKS, & DOKUMEN
+    // BAGIAN 3: VOICE NOTE & SPEECH-TO-TEXT (TAP 1X PILIH MODE, TAHAN REKAM)
     // =========================================================================
 
     private void setupMicAndSendListener() {
@@ -911,21 +936,13 @@ public class ChatRoomActivity extends AppCompatActivity {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     if (currentState != RecordState.IDLE || videoState != RecordState.IDLE) return true;
-                    if (!checkAudioPermission()) return true;
-
                     downRawX = event.getRawX();
                     downRawY = event.getRawY();
                     downTime = SystemClock.elapsedRealtime();
                     dragAxis = DragAxis.NONE;
-                    currentState = RecordState.HOLDING;
 
-                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-
-                    if (startRecording()) {
-                        showFloatingHoldUI();
-                    } else {
-                        resetUI();
-                    }
+                    // Jika pengguna menahan tombol mic >= 240ms, otomatis masuk mode rekam Voice Note
+                    handler.postDelayed(longPressAudioRunnable, 240);
                     return true;
 
                 case MotionEvent.ACTION_MOVE:
@@ -978,14 +995,16 @@ public class ChatRoomActivity extends AppCompatActivity {
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    if (currentState == RecordState.HOLDING) {
-                        long holdDuration = SystemClock.elapsedRealtime() - downTime;
-                        float totalDx = event.getRawX() - downRawX;
+                    handler.removeCallbacks(longPressAudioRunnable);
+                    long holdDuration = SystemClock.elapsedRealtime() - downTime;
 
+                    if (currentState == RecordState.IDLE && holdDuration < 240) {
+                        // Klik 1 kali: tampilkan opsi Voice Message vs Speech-to-Text
+                        showMicModeOptions();
+                    } else if (currentState == RecordState.HOLDING) {
+                        float totalDx = event.getRawX() - downRawX;
                         if (totalDx < -dpToPx(90)) {
                             cancelRecordingWithTrashAnimation();
-                        } else if (holdDuration < 220 && dragAxis == DragAxis.NONE) {
-                            animateLockAndSwitchToLockedPanel();
                         } else {
                             stopRecordingAndSend();
                         }
@@ -993,6 +1012,65 @@ public class ChatRoomActivity extends AppCompatActivity {
                     return true;
             }
             return false;
+        });
+    }
+
+    private void beginHoldAudioRecording() {
+        if (currentState != RecordState.IDLE || videoState != RecordState.IDLE) return;
+        if (!checkAudioPermission()) return;
+
+        dragAxis = DragAxis.NONE;
+        currentState = RecordState.HOLDING;
+        btnMic.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+
+        if (startRecording()) {
+            showFloatingHoldUI();
+        } else {
+            resetUI();
+        }
+    }
+
+    private void showMicModeOptions() {
+        PopupMenu popup = new PopupMenu(this, btnMic);
+        popup.getMenu().add(0, 1, 0, "🎤 Rekam Voice Note");
+        popup.getMenu().add(0, 2, 1, "🗣️ Speech-to-Text (Multi-bahasa)");
+
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                startLockedVoiceNoteFromMenu();
+                return true;
+            } else if (item.getItemId() == 2) {
+                startSpeechToTextFromMenu();
+                return true;
+            }
+            return false;
+        });
+        popup.show();
+    }
+
+    private void startLockedVoiceNoteFromMenu() {
+        if (!checkAudioPermission()) return;
+        if (startRecording()) {
+            currentState = RecordState.LOCKED;
+            layoutNormal.setVisibility(View.GONE);
+            layoutSliding.setVisibility(View.GONE);
+            layoutFloatingControls.setVisibility(View.GONE);
+            layoutLocked.setVisibility(View.VISIBLE);
+        } else {
+            resetUI();
+        }
+    }
+
+    private void startSpeechToTextFromMenu() {
+        if (!checkAudioPermission()) return;
+        SpeechToTextHelper.showDictationDialog(this, recognizedText -> {
+            String existing = etInput.getText().toString();
+            String combined = existing.trim().isEmpty()
+                    ? recognizedText
+                    : existing.trim() + " " + recognizedText;
+            etInput.setText(combined);
+            etInput.setSelection(combined.length());
+            etInput.requestFocus();
         });
     }
 
@@ -1335,7 +1413,7 @@ public class ChatRoomActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == PERMISSION_REQUEST_AUDIO && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Izin mikrofon aktif, tahan tombol mic untuk merekam", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Izin mikrofon aktif, ketuk tombol mic untuk memilih mode suara", Toast.LENGTH_SHORT).show();
         } else if (requestCode == PERMISSION_REQUEST_CAMERA && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             openStandardCamera();
         } else if (requestCode == PERMISSION_REQUEST_VIDEO_MSG && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
@@ -1359,6 +1437,18 @@ public class ChatRoomActivity extends AppCompatActivity {
                     addGalleryImageMessage(imgFile.getAbsolutePath(), now, true, true);
                 } catch (Exception ignored) {}
             }
+        } else if (requestCode == REQUEST_SPEECH_FALLBACK && resultCode == RESULT_OK && data != null) {
+            ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (matches != null && !matches.isEmpty()) {
+                String recognizedText = matches.get(0);
+                String existing = etInput.getText().toString();
+                String combined = existing.trim().isEmpty()
+                        ? recognizedText
+                        : existing.trim() + " " + recognizedText;
+                etInput.setText(combined);
+                etInput.setSelection(combined.length());
+                etInput.requestFocus();
+            }
         }
     }
 
@@ -1366,35 +1456,25 @@ public class ChatRoomActivity extends AppCompatActivity {
         long now = System.currentTimeMillis();
         String msgKey = String.valueOf(now);
 
-        // Enkripsi teks sebelum disimpan ke Firebase
         String encrypted = ChatCrypto.encrypt(text, roomId);
 
         Map<String, Object> msgMap = new HashMap<>();
         msgMap.put("senderId",  currentUserId);
         msgMap.put("type",      "text");
-        msgMap.put("text",      encrypted);    // ← tersimpan terenkripsi
+        msgMap.put("text",      encrypted);
         msgMap.put("timestamp", now);
         msgMap.put("read",      false);
         msgMap.put("edited",    false);
         getChatDatabaseRef().child("messages").child(msgKey).setValue(msgMap);
 
         Map<String, Object> metaMap = new HashMap<>();
-        metaMap.put("lastMessage",  ChatCrypto.encrypt(text, roomId));  // ← terenkripsi
+        metaMap.put("lastMessage",  ChatCrypto.encrypt(text, roomId));
         metaMap.put("lastTimestamp", now);
         getChatDatabaseRef().child("meta").updateChildren(metaMap);
 
-        // Render lokal langsung tanpa menunggu listener (agar responsif)
         renderTextMessage(text, true, msgKey, false);
     }
 
-    /**
-     * Render satu bubble teks.
-     *
-     * @param text      teks yang sudah didekripsi (siap tampil)
-     * @param isMine    true jika pengirim adalah user aktif
-     * @param msgKey    Firebase message key (timestamp string), dipakai untuk edit/hapus
-     * @param isEdited  true jika pesan sudah pernah diedit
-     */
     private void renderTextMessage(String text, boolean isMine, String msgKey, boolean isEdited) {
         View view = LayoutInflater.from(this).inflate(R.layout.item_message, messageContainer, false);
         TextView tvMessage = view.findViewById(R.id.tv_message_text);
@@ -1407,7 +1487,6 @@ public class ChatRoomActivity extends AppCompatActivity {
         tvMessage.setVisibility(View.VISIBLE);
         view.findViewById(R.id.iv_message_image).setVisibility(View.GONE);
 
-        // Waktu dari key (epoch ms)
         try {
             long ts = Long.parseLong(msgKey);
             tvTime.setText(android.text.format.DateFormat.format("HH:mm", ts));
@@ -1429,7 +1508,6 @@ public class ChatRoomActivity extends AppCompatActivity {
             bubble.setBackgroundResource(R.drawable.bubble_other);
         }
 
-        // Long-press: tampilkan opsi Edit / Hapus (hanya pesan milik sendiri)
         if (isMine && msgKey != null && !msgKey.isEmpty()) {
             bubble.setOnLongClickListener(v -> {
                 showMessageOptions(text, msgKey, bubble, tvMessage, tvEdited);
@@ -1441,12 +1519,8 @@ public class ChatRoomActivity extends AppCompatActivity {
         scrollMessages.post(() -> scrollMessages.fullScroll(View.FOCUS_DOWN));
     }
 
-    /**
-     * Dialog opsi pesan: Edit atau Hapus.
-     */
     private void showMessageOptions(String currentText, String msgKey,
                                     LinearLayout bubble, TextView tvMessage, TextView tvEdited) {
-        // Animasi kecil: sedikit scale up bubble sebagai feedback
         bubble.animate().scaleX(1.04f).scaleY(1.04f).setDuration(80).withEndAction(() ->
                 bubble.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
         ).start();
@@ -1463,9 +1537,6 @@ public class ChatRoomActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Dialog edit teks — update enkripsi di Firebase dan perbarui bubble.
-     */
     private void showEditDialog(String currentText, String msgKey,
                                 LinearLayout bubble, TextView tvMessage, TextView tvEdited) {
         android.widget.EditText etEdit = new android.widget.EditText(this);
@@ -1483,19 +1554,16 @@ public class ChatRoomActivity extends AppCompatActivity {
                         Toast.makeText(this, "Pesan tidak boleh kosong", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    if (newText.equals(currentText)) return; // tidak ada perubahan
+                    if (newText.equals(currentText)) return;
 
-                    // Enkripsi teks baru lalu update di Firebase
                     String encrypted = ChatCrypto.encrypt(newText, roomId);
                     Map<String, Object> updates = new HashMap<>();
                     updates.put("text",   encrypted);
                     updates.put("edited", true);
                     getChatDatabaseRef().child("messages").child(msgKey).updateChildren(updates)
                             .addOnSuccessListener(a -> {
-                                // Perbarui bubble di UI langsung
                                 tvMessage.setText(newText);
                                 tvEdited.setVisibility(View.VISIBLE);
-                                // Update listener juga akan refresh, tapi ini biar cepat
                             })
                             .addOnFailureListener(e ->
                                     Toast.makeText(this, "Gagal mengedit: " + e.getMessage(),
@@ -1505,9 +1573,6 @@ public class ChatRoomActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Konfirmasi hapus pesan — hapus dari Firebase dan hilangkan bubble dari UI.
-     */
     private void confirmDeleteMessage(String msgKey, LinearLayout bubble) {
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Hapus pesan?")
@@ -1515,7 +1580,6 @@ public class ChatRoomActivity extends AppCompatActivity {
                 .setPositiveButton("Hapus", (d, w) ->
                         getChatDatabaseRef().child("messages").child(msgKey).removeValue()
                                 .addOnSuccessListener(a -> {
-                                    // Hapus parent view (LinearLayout root) dari container
                                     View parent = (View) bubble.getParent();
                                     if (parent != null && parent.getParent() == messageContainer) {
                                         messageContainer.removeView(parent);
@@ -1773,11 +1837,10 @@ public class ChatRoomActivity extends AppCompatActivity {
         msgMap.put("type", lastItem.type);
         msgMap.put("edited", false);
 
-        // Enkripsi teks untuk semua jenis pesan (teks biasa maupun metadata dokumen)
         String rawText = lastItem.text != null ? lastItem.text : "";
         msgMap.put("text", "text".equals(lastItem.type)
                 ? ChatCrypto.encrypt(rawText, roomId)
-                : rawText); // metadata dokumen (nama||info) tidak dienkripsi — bukan konten sensitif
+                : rawText);
 
         msgMap.put("durationSec", lastItem.durationSec);
         msgMap.put("timestamp", lastItem.timestamp);
@@ -1803,7 +1866,7 @@ public class ChatRoomActivity extends AppCompatActivity {
             case "video":    previewText = "🎥 Pesan video (" + lastItem.durationSec + " dtk)"; break;
             case "image":    previewText = "📷 Foto"; break;
             case "document": previewText = "📄 Dokumen"; break;
-            default:         previewText = rawText; break; // preview plain text
+            default:         previewText = rawText; break;
         }
         Map<String, Object> metaMap = new HashMap<>();
         metaMap.put("lastMessage", ChatCrypto.encrypt(previewText, roomId));
@@ -1848,7 +1911,6 @@ public class ChatRoomActivity extends AppCompatActivity {
                     Boolean editedFlag = child.child("edited").getValue(Boolean.class);
                     boolean isEdited = Boolean.TRUE.equals(editedFlag);
 
-                    // Dekripsi teks pesan (fallback graceful jika gagal/belum terenkripsi)
                     String displayText = "text".equals(type)
                             ? ChatCrypto.decrypt(rawText != null ? rawText : "", roomId)
                             : (rawText != null ? rawText : "");
@@ -1900,9 +1962,11 @@ public class ChatRoomActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        AppNotificationManager.setActiveChatRoomId(null);
         if (chatRealtimeListener != null) {
             getChatDatabaseRef().child("messages").removeEventListener(chatRealtimeListener);
         }
+        handler.removeCallbacks(longPressAudioRunnable);
         handler.removeCallbacks(longPressVideoRunnable);
         stopMediaRecorderSafely(false);
         stopActiveBubblePlayer();

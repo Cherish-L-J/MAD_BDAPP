@@ -1,5 +1,8 @@
 package com.example.emergency_blood_donation_app;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
@@ -48,6 +51,7 @@ public class TicketActivity extends AppCompatActivity {
 
         TextView  tvHospital  = findViewById(R.id.tv_ticket_hospital);
         TextView  tvSessionId = findViewById(R.id.tv_ticket_session_id);
+        TextView  tvDonorUid  = findViewById(R.id.tv_ticket_donor_uid);
         TextView  tvConfirmed = findViewById(R.id.tv_ticket_confirmed_badge);
         TextView  tvStep1Time = findViewById(R.id.tv_tl_step1_time);
         ImageView ivQr        = findViewById(R.id.iv_qr_code);
@@ -72,6 +76,17 @@ public class TicketActivity extends AppCompatActivity {
 
         String shortId = "DNR-" + uid.substring(0, Math.min(uid.length(), 7)).toUpperCase();
         tvSessionId.setText("ID sesi: " + shortId);
+
+        if (tvDonorUid != null) {
+            tvDonorUid.setText("UID: " + uid + "  (ketuk salin)");
+            tvDonorUid.setOnClickListener(v -> {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Donor UID", uid));
+                    Toast.makeText(this, "UID pendonor disalin!", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
 
         String confirmedTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
         tvConfirmed.setText("Dikonfirmasi · " + confirmedTime);

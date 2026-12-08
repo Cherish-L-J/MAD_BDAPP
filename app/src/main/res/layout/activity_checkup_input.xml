@@ -16,36 +16,51 @@
         android:paddingEnd="16dp"
         android:paddingTop="12dp"
         android:paddingBottom="12dp">
-        <LinearLayout android:layout_width="match_parent"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal" android:gravity="center_vertical">
-            <ImageView android:id="@+id/btn_checkup_input_back"
-                android:layout_width="24dp" android:layout_height="24dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <ImageView
+                android:id="@+id/btn_checkup_input_back"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:src="@android:drawable/ic_menu_revert"
                 android:layout_marginEnd="12dp"
-                android:minWidth="48dp" android:minHeight="48dp"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
                 android:contentDescription="Kembali"/>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="Input Hasil Checkup"
-                    android:textSize="15sp" android:textStyle="bold"
-                    android:textColor="@color/ink" android:fontFamily="sans-serif-medium"/>
-                <TextView android:id="@+id/tv_input_donor_name"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="Pendonor"
-                    android:textSize="11.5sp" android:textColor="@color/ink_soft"
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pemeriksaan Fisik &amp; Checkup"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/ink"
+                    android:fontFamily="sans-serif-medium"/>
+                <TextView
+                    android:id="@+id/tv_input_donor_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Data hasil scan QR pendonor"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/ink_soft"
                     android:layout_marginTop="2dp"/>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Konten scroll -->
+    <!-- Konten Scroll -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginTop="60dp"
-        android:layout_marginBottom="80dp"
+        android:layout_marginBottom="78dp"
         android:fillViewport="false">
 
         <LinearLayout
@@ -54,163 +69,397 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Info pendonor -->
+            <!-- 1. INFORMASI DASAR PENDONOR (DARI SCAN QR) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="14dp" app:cardElevation="0dp"
-                app:strokeWidth="0dp"
-                app:cardBackgroundColor="@color/chain_soft"
-                android:layout_marginBottom="16dp">
-                <LinearLayout android:layout_width="match_parent"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/line"
+                app:cardBackgroundColor="@color/verified_soft"
+                android:layout_marginBottom="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="13dp" android:gravity="center_vertical">
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical">
-                        <TextView android:id="@+id/tv_input_name_detail"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:textSize="14sp" android:textStyle="bold"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="10dp">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="INFORMASI DASAR PENDONOR"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/ink_soft"/>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="QR Terverifikasi"
+                            android:textSize="10.5sp"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/verified"
+                            android:background="@drawable/bg_badge_ok"
+                            android:paddingStart="9dp"
+                            android:paddingEnd="9dp"
+                            android:paddingTop="3dp"
+                            android:paddingBottom="3dp"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="5dp">
+                        <TextView
+                            android:layout_width="105dp"
+                            android:layout_height="wrap_content"
+                            android:text="Nama Lengkap"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/ink_soft"/>
+                        <TextView
+                            android:id="@+id/tv_input_name_detail"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="—"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
                             android:textColor="@color/ink"/>
-                        <TextView android:id="@+id/tv_input_blood_detail"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:textSize="12sp" android:fontFamily="monospace"
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="5dp">
+                        <TextView
+                            android:layout_width="105dp"
+                            android:layout_height="wrap_content"
+                            android:text="Golongan Darah"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/ink_soft"/>
+                        <TextView
+                            android:id="@+id/tv_input_blood_detail"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="—"
+                            android:textSize="13sp"
+                            android:fontFamily="monospace"
+                            android:textStyle="bold"
                             android:textColor="@color/urgent"/>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="Tahap Checkup" android:textSize="10.5sp"
-                        android:fontFamily="monospace" android:textColor="@color/amber"
-                        android:background="@drawable/bg_badge_amber"
-                        android:paddingStart="9dp" android:paddingEnd="9dp"
-                        android:paddingTop="3dp" android:paddingBottom="3dp"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="5dp">
+                        <TextView
+                            android:layout_width="105dp"
+                            android:layout_height="wrap_content"
+                            android:text="Total Donor"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/ink_soft"/>
+                        <TextView
+                            android:id="@+id/tv_input_total_detail"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="0×"
+                            android:textSize="12.5sp"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/verified"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="105dp"
+                            android:layout_height="wrap_content"
+                            android:text="Donor Terakhir"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/ink_soft"/>
+                        <TextView
+                            android:id="@+id/tv_input_last_detail"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="—"
+                            android:textSize="12.5sp"
+                            android:textColor="@color/ink"/>
+                    </LinearLayout>
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Form checkup -->
+            <!-- 2. FORM HASIL PENGECEKAN OFFLINE -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="14dp" app:cardElevation="0dp"
-                app:strokeWidth="1dp" app:strokeColor="@color/line"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/line"
                 app:cardBackgroundColor="@color/panel"
                 android:layout_marginBottom="12dp">
-                <LinearLayout android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" android:padding="16dp">
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="HASIL PEMERIKSAAN"
-                        android:textSize="11sp" android:fontFamily="sans-serif-medium"
-                        android:textColor="@color/ink_soft" android:letterSpacing="0.02"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="HASIL PENGECEKAN MEDIS OFFLINE"
+                        android:textSize="11sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/ink_soft"
+                        android:letterSpacing="0.02"
                         android:layout_marginBottom="12dp"/>
 
-                    <!-- Tekanan Darah -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="Tekanan Darah (mmHg)"
-                        android:textSize="11sp" android:textColor="@color/ink_soft"
-                        android:layout_marginBottom="4dp"/>
-                    <LinearLayout android:layout_width="match_parent"
+                    <!-- Tekanan Darah (Syarat: 110-160 / 70-100 mmHg) -->
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal" android:layout_marginBottom="12dp">
-                        <EditText android:id="@+id/et_systolic"
-                            android:layout_width="0dp" android:layout_height="48dp"
-                            android:layout_weight="1" android:hint="Sistolik"
-                            android:inputType="number"
-                            android:background="@drawable/bg_field"
-                            android:paddingStart="11dp" android:paddingEnd="11dp"
-                            android:textSize="13sp" android:textColor="@color/ink"
-                            android:layout_marginEnd="6dp"/>
-                        <TextView android:layout_width="wrap_content"
+                        android:text="Tekanan Darah (mmHg) — Syarat: 110–160 / 70–100"
+                        android:textSize="11sp"
+                        android:textColor="@color/ink_soft"
+                        android:layout_marginBottom="4dp"/>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="12dp">
+                        <EditText
+                            android:id="@+id/et_systolic"
+                            android:layout_width="0dp"
                             android:layout_height="48dp"
-                            android:text="/" android:gravity="center"
-                            android:textSize="18sp" android:textColor="@color/ink_soft"
-                            android:paddingStart="4dp" android:paddingEnd="4dp"/>
-                        <EditText android:id="@+id/et_diastolic"
-                            android:layout_width="0dp" android:layout_height="48dp"
-                            android:layout_weight="1" android:hint="Diastolik"
+                            android:layout_weight="1"
+                            android:hint="Sistolik (120)"
                             android:inputType="number"
                             android:background="@drawable/bg_field"
-                            android:paddingStart="11dp" android:paddingEnd="11dp"
-                            android:textSize="13sp" android:textColor="@color/ink"
+                            android:paddingStart="11dp"
+                            android:paddingEnd="11dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/ink"
+                            android:layout_marginEnd="6dp"/>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:text="/"
+                            android:gravity="center"
+                            android:textSize="18sp"
+                            android:textColor="@color/ink_soft"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"/>
+                        <EditText
+                            android:id="@+id/et_diastolic"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:hint="Diastolik (80)"
+                            android:inputType="number"
+                            android:background="@drawable/bg_field"
+                            android:paddingStart="11dp"
+                            android:paddingEnd="11dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/ink"
                             android:layout_marginStart="6dp"/>
                     </LinearLayout>
 
-                    <!-- Hemoglobin -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="Kadar Hemoglobin (g/dL)"
-                        android:textSize="11sp" android:textColor="@color/ink_soft"
+                    <!-- Hemoglobin (Syarat: 12.5 - 17.0 g/dL) -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Kadar Hemoglobin (g/dL) — Syarat: 12.5 – 17.0 g/dL"
+                        android:textSize="11sp"
+                        android:textColor="@color/ink_soft"
                         android:layout_marginBottom="4dp"/>
-                    <EditText android:id="@+id/et_hemoglobin"
-                        android:layout_width="match_parent" android:layout_height="48dp"
-                        android:hint="Contoh: 12.5"
+                    <EditText
+                        android:id="@+id/et_hemoglobin"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="Contoh: 13.8"
                         android:inputType="numberDecimal"
                         android:background="@drawable/bg_field"
-                        android:paddingStart="11dp" android:paddingEnd="11dp"
-                        android:textSize="13sp" android:textColor="@color/ink"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
+                        android:textSize="13sp"
+                        android:textColor="@color/ink"
                         android:layout_marginBottom="12dp"/>
 
-                    <!-- Berat Badan -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="Berat Badan Saat Ini (kg)"
-                        android:textSize="11sp" android:textColor="@color/ink_soft"
+                    <!-- Denyut Nadi & Suhu Tubuh -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="12dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginEnd="6dp">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Denyut Nadi (50–100 bpm)"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink_soft"
+                                android:layout_marginBottom="4dp"/>
+                            <EditText
+                                android:id="@+id/et_pulse"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:hint="Contoh: 78"
+                                android:inputType="number"
+                                android:background="@drawable/bg_field"
+                                android:paddingStart="11dp"
+                                android:paddingEnd="11dp"
+                                android:textSize="13sp"
+                                android:textColor="@color/ink"/>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginStart="6dp">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Suhu Tubuh (36.0–37.5 °C)"
+                                android:textSize="11sp"
+                                android:textColor="@color/ink_soft"
+                                android:layout_marginBottom="4dp"/>
+                            <EditText
+                                android:id="@+id/et_temperature"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:hint="Contoh: 36.6"
+                                android:inputType="numberDecimal"
+                                android:background="@drawable/bg_field"
+                                android:paddingStart="11dp"
+                                android:paddingEnd="11dp"
+                                android:textSize="13sp"
+                                android:textColor="@color/ink"/>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Berat Badan (Syarat: >= 45 kg) -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Berat Badan Saat Ini (kg) — Syarat: Minimal 45 kg"
+                        android:textSize="11sp"
+                        android:textColor="@color/ink_soft"
                         android:layout_marginBottom="4dp"/>
-                    <EditText android:id="@+id/et_weight_today"
-                        android:layout_width="match_parent" android:layout_height="48dp"
-                        android:hint="Contoh: 60"
+                    <EditText
+                        android:id="@+id/et_weight_today"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="Contoh: 62"
                         android:inputType="numberDecimal"
                         android:background="@drawable/bg_field"
-                        android:paddingStart="11dp" android:paddingEnd="11dp"
-                        android:textSize="13sp" android:textColor="@color/ink"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
+                        android:textSize="13sp"
+                        android:textColor="@color/ink"
                         android:layout_marginBottom="12dp"/>
 
-                    <!-- Catatan petugas -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <!-- Checklist Kondisi Fisik Sehat -->
+                    <CheckBox
+                        android:id="@+id/cb_physically_fit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Pendonor tampak sehat, tidak demam/flu, dan tidak mengonsumsi obat/antibiotik 3 hari terakhir"
+                        android:textSize="12sp"
+                        android:textColor="@color/ink"
+                        android:layout_marginBottom="12dp"/>
+
+                    <!-- Catatan Petugas -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:text="Catatan Petugas (opsional)"
-                        android:textSize="11sp" android:textColor="@color/ink_soft"
+                        android:textSize="11sp"
+                        android:textColor="@color/ink_soft"
                         android:layout_marginBottom="4dp"/>
-                    <EditText android:id="@+id/et_checkup_notes"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:hint="Kondisi umum, catatan khusus…"
-                        android:minLines="3" android:gravity="top|start"
+                    <EditText
+                        android:id="@+id/et_checkup_notes"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Catatan tambahan pemeriksaan…"
+                        android:minLines="2"
+                        android:gravity="top|start"
                         android:background="@drawable/bg_field"
                         android:padding="11dp"
-                        android:textSize="13sp" android:textColor="@color/ink"/>
+                        android:textSize="13sp"
+                        android:textColor="@color/ink"/>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Panduan nilai normal -->
+            <!-- 3. KARTU INDIKASI HASIL EVALUASI OTOMATIS -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_evaluation_banner"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="14dp" app:cardElevation="0dp"
-                app:strokeWidth="0dp"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/line"
                 app:cardBackgroundColor="@color/amber_soft"
                 android:layout_marginBottom="12dp">
-                <LinearLayout android:layout_width="match_parent"
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" android:padding="13dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="SYARAT LAYAK DONOR"
-                        android:textSize="11sp" android:fontFamily="sans-serif-medium"
-                        android:textColor="@color/amber" android:letterSpacing="0.02"
-                        android:layout_marginBottom="6dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="• Tekanan darah: 90/60 – 160/100 mmHg"
-                        android:textSize="12sp" android:textColor="@color/ink_soft"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="• Hemoglobin: ≥ 12.5 g/dL (wanita), ≥ 13.0 g/dL (pria)"
-                        android:textSize="12sp" android:textColor="@color/ink_soft"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="• Berat badan minimal: 45 kg"
-                        android:textSize="12sp" android:textColor="@color/ink_soft"/>
+                    android:orientation="vertical"
+                    android:padding="13dp">
+
+                    <TextView
+                        android:id="@+id/tv_eval_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="MENUNGGU INPUT DATA CHECKUP"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/amber"
+                        android:layout_marginBottom="4dp"/>
+
+                    <TextView
+                        android:id="@+id/tv_eval_detail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Lengkapi tekanan darah, hemoglobin, denyut nadi, suhu tubuh, dan berat badan untuk mengevaluasi kelayakan donor."
+                        android:textSize="12sp"
+                        android:textColor="@color/ink_soft"
+                        android:lineSpacingMultiplier="1.35"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </ScrollView>
 
-    <!-- Tombol sticky bawah -->
+    <!-- 4. SATU TOMBOL DINAMIS STICKY DI BAWAH -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -220,22 +469,19 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingTop="10dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="14dp">
 
-        <Button android:id="@+id/btn_checkup_eligible"
+        <Button
+            android:id="@+id/btn_checkup_single_action"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:text="✓ Layak Donor — Simpan &amp; Lanjutkan"
-            android:textSize="13sp" android:textStyle="bold"
-            android:layout_marginBottom="8dp"
-            style="@style/Widget.App.Button.Ok"/>
-
-        <Button android:id="@+id/btn_checkup_not_eligible"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="✕ Tidak Layak Donor"
-            android:textSize="13sp" android:textStyle="bold"
-            style="@style/Widget.App.Button.Primary"/>
+            android:enabled="false"
+            android:text="Isi Data Checkup Lengkap"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            android:backgroundTint="#9E9E9E"/>
 
     </LinearLayout>
 

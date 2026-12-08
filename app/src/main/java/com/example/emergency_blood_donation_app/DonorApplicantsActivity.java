@@ -74,7 +74,6 @@ public class DonorApplicantsActivity extends AppCompatActivity {
     private DatabaseReference donorLocRef;
     private ValueEventListener donorLocListener;
 
-    // Executor untuk menghitung rute jalan nyata (OSRM) di background thread
     private final ExecutorService routeExecutor = Executors.newSingleThreadExecutor();
     private double lastRoutedDonorLat = Double.NaN;
     private double lastRoutedDonorLng = Double.NaN;
@@ -132,13 +131,8 @@ public class DonorApplicantsActivity extends AppCompatActivity {
 
         btnFinishProcess.setOnClickListener(v -> {
             if (selectedDonor != null) {
-                Intent intent = new Intent(DonorApplicantsActivity.this, CheckinActivity.class);
-                intent.putExtra("DONOR_UID", selectedDonor.uid);
-                intent.putExtra("DONOR_NAME", selectedDonor.name);
-                intent.putExtra("BLOOD_TYPE", selectedDonor.bloodType);
-                intent.putExtra("BROADCAST_ID", broadcastId);
-                intent.putExtra("HOSPITAL_NAME", hospitalName);
-                checkinLauncher.launch(intent);
+                Intent intent = new Intent(DonorApplicantsActivity.this, ScanDonorActivity.class);
+                startActivity(intent);
             } else {
                 Toast.makeText(this, "Pilih pendonor terlebih dahulu", Toast.LENGTH_SHORT).show();
             }
@@ -309,7 +303,7 @@ public class DonorApplicantsActivity extends AppCompatActivity {
                     }
                 }
 
-                // Jika pendonor yang sedang terpilih membatalkan kehadirannya
+                // Jika pendonor yang sedang terpilih membatalkan atau dinyatakan tidak layak saat checkup
                 if (selectedDonor != null) {
                     boolean stillActive = false;
                     for (DonorApplicant item : applicantsList) {
@@ -319,12 +313,12 @@ public class DonorApplicantsActivity extends AppCompatActivity {
                         }
                     }
                     if (!stillActive) {
-                        String cancelledName = selectedDonor.name;
+                        String prevName = selectedDonor.name;
                         stopLiveDonorTracking();
                         selectedDonor = null;
                         resetSelectedPanel();
                         Toast.makeText(DonorApplicantsActivity.this,
-                                "Pendonor " + cancelledName + " telah membatalkan kehadiran. Silakan pilih pendonor lain.",
+                                "Pendonor " + prevName + " tidak melanjutkan. Silakan pilih pendonor lain dari antrean.",
                                 Toast.LENGTH_LONG).show();
                     }
                 }
