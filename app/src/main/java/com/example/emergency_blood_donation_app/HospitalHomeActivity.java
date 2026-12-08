@@ -1,5 +1,6 @@
 package com.example.emergency_blood_donation_app;
 
+import android.Manifest;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -14,6 +15,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -47,12 +50,24 @@ public class HospitalHomeActivity extends AppCompatActivity {
     private final String[] bloodTypes = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"};
 
     private String currentHospitalName = "Rumah Sakit";
-    private String currentHospitalCity = "Lokasi Rumah Sakit";
+    private String currentHospitalCity = "Mencari lokasi...";
     private String currentHospitalUid  = "";
     private double hospitalLat = 0.0;
     private double hospitalLng = 0.0;
     private boolean isBindingInitialStock = false;
     private boolean isHospitalVerified = false;
+    private boolean listenersAttached = false;
+
+    private LocationHelper.LiveTracker hospitalLocationTracker;
+
+    private final ActivityResultLauncher<String[]> locationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                Boolean fine = result.get(Manifest.permission.ACCESS_FINE_LOCATION);
+                Boolean coarse = result.get(Manifest.permission.ACCESS_COARSE_LOCATION);
+                if (Boolean.TRUE.equals(fine) || Boolean.TRUE.equals(coarse)) {
+                    startHospitalRealtimeLocation();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,6 +102,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
                     if (snapshot.exists()) {
                         String name = snapshot.child("name").getValue(String.class);
+                        String liveLabel = snapshot.child("currentLocationLabel").getValue(String.class);
                         String city = snapshot.child("addressCity").getValue(String.class);
                         String district = snapshot.child("addressDistrict").getValue(String.class);
                         String isVerified = snapshot.child("isVerified").getValue(String.class);
@@ -97,17 +113,21 @@ public class HospitalHomeActivity extends AppCompatActivity {
                         if (lng != null) hospitalLng = lng;
                         if (name != null && !name.isEmpty()) currentHospitalName = name;
 
-                        if (district != null && !district.isEmpty() && city != null && !city.isEmpty()) {
-                            currentHospitalCity = district + ", " + city;
-                        } else if (city != null && !city.isEmpty()) {
-                            currentHospitalCity = city;
+                        // Prioritaskan label GPS real-time jika sudah tersedia
+                        if (liveLabel != null && !liveLabel.isEmpty()) {
+                            currentHospitalCity = liveLabel;
+                        } else if (currentHospitalCity.equals("Mencari lokasi...")) {
+                            if (district != null && !district.isEmpty() && city != null && !city.isEmpty()) {
+                                currentHospitalCity = district + ", " + city;
+                            } else if (city != null && !city.isEmpty()) {
+                                currentHospitalCity = city;
+                            }
                         }
 
                         isHospitalVerified = "true".equalsIgnoreCase(isVerified);
 
                         tvHospitalName.setText("Halo, " + currentHospitalName);
-                        String statusVerif = isHospitalVerified ? "Terverifikasi" : "Menunggu Verifikasi";
-                        tvHospitalStatus.setText(currentHospitalCity + " • " + statusVerif);
+                        updateHeaderSubtitle();
 
                         DataSnapshot avgSnap = snapshot.child("avgDailyUsage");
                         for (String bt : bloodTypes) {
@@ -123,6 +143,8 @@ public class HospitalHomeActivity extends AppCompatActivity {
                 }
                 @Override public void onCancelled(@NonNull DatabaseError error) {}
             });
+
+            ensureLocationPermissionAndStart();
         }
 
         btnCreateEmergency.setOnClickListener(v -> {
@@ -166,6 +188,82 @@ public class HospitalHomeActivity extends AppCompatActivity {
             }
             return false;
         });
+    }
+
+    private void updateHeaderSubtitle() {
+        if (DemoSessionManager.isDemoMode()) {
+            tvHospitalStatus.setText("Mode Demo • Terverifikasi");
+            return;
+        }
+        String statusVerif = isHospitalVerified ? "Terverifikasi" : "Menunggu Verifikasi";
+        tvHospitalStatus.setText(currentHospitalCity + " • " + statusVerif);
+    }
+
+    private void ensureLocationPermissionAndStart() {
+        if (!LocationHelper.hasPermission(this)) {
+            LocationHelper.markPermissionAsked(this);
+            locationPermissionLauncher.launch(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            });
+            return;
+        }
+        startHospitalRealtimeLocation();
+    }
+
+    private void startHospitalRealtimeLocation() {
+        if (DemoSessionManager.isDemoMode() || currentHospitalUid.isEmpty()) return;
+        if (!LocationHelper.hasPermission(this)) return;
+        if (!LocationHelper.isLocationEnabled(this)) return;
+        if (hospitalLocationTracker != null && hospitalLocationTracker.isRunning()) return;
+
+        hospitalLocationTracker = LocationHelper.watch(this, new LocationHelper.LiveListener() {
+            @Override
+            public void onLocation(double lat, double lng, String label, long timeMs, float accuracyM) {
+                if (isFinishing() || isDestroyed()) return;
+
+                hospitalLat = lat;
+                hospitalLng = lng;
+                String resolvedLabel = (label != null && !label.isEmpty())
+                        ? label
+                        : LocationHelper.formatCoordinates(lat, lng);
+
+                currentHospitalCity = resolvedLabel;
+                updateHeaderSubtitle();
+
+                Map<String, Object> locUpdate = new HashMap<>();
+                locUpdate.put("lat", lat);
+                locUpdate.put("lng", lng);
+                locUpdate.put("currentLocationLabel", resolvedLabel);
+                dbRef.child("Users").child(currentHospitalUid).updateChildren(locUpdate);
+
+                if (isHospitalVerified) {
+                    checkAndCreateNormalBroadcast(currentHospitalUid);
+                }
+            }
+
+            @Override
+            public void onUnavailable(String reason) {
+                // Tetap pertahankan label terakhir jika GPS sementara tidak tersedia
+            }
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!DemoSessionManager.isDemoMode() && !currentHospitalUid.isEmpty()) {
+            startHospitalRealtimeLocation();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (hospitalLocationTracker != null) {
+            hospitalLocationTracker.stop();
+            hospitalLocationTracker = null;
+        }
     }
 
     private void applyVerificationLock(boolean verified) {
@@ -250,8 +348,6 @@ public class HospitalHomeActivity extends AppCompatActivity {
         tvWarningOPlus = findViewById(R.id.tv_warning_o_plus);
         tvWarningOMinus = findViewById(R.id.tv_warning_o_minus);
     }
-
-    private boolean listenersAttached = false;
 
     private void loadStockAndSetupListeners(DataSnapshot snapshot) {
         isBindingInitialStock = true;

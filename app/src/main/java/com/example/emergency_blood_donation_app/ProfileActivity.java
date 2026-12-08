@@ -36,8 +36,10 @@ public class ProfileActivity extends AppCompatActivity {
     private TextView tvName, tvEmail, tvBlood, tvPhone, tvBloodLabel, tvProfileHours, tvDonorCity;
     private LinearLayout layoutOperationalHours, layoutDonorCity;
     private ImageView ivProfilePicture;
+    private Button btnVerificationStatus;
     private FirebaseAuth mAuth;
     private DatabaseReference dbRef;
+    private String currentUserRole = "DONOR";
 
     private static final int REQUEST_IMAGE_CAPTURE_PROFILE = 400;
     private static final int REQUEST_IMAGE_PICK_PROFILE = 401;
@@ -53,7 +55,6 @@ public class ProfileActivity extends AppCompatActivity {
                         "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference();
 
-        // Inisialisasi UI
         tvName       = findViewById(R.id.tv_profile_name);
         tvEmail      = findViewById(R.id.tv_profile_email);
         tvBlood      = findViewById(R.id.tv_profile_blood);
@@ -66,12 +67,12 @@ public class ProfileActivity extends AppCompatActivity {
         layoutDonorCity = findViewById(R.id.layout_donor_city);
         tvDonorCity = findViewById(R.id.tv_donor_city);
 
+        btnVerificationStatus = findViewById(R.id.btn_verification_status);
         Button btnEdit    = findViewById(R.id.btn_edit_profile);
         Button btnLogout  = findViewById(R.id.btn_logout_profile);
         Button btnHistory = findViewById(R.id.btn_history_profile);
         ImageView btnEditPhoto = findViewById(R.id.btn_edit_photo);
 
-        // Aksi Tombol Pensil (Edit Foto)
         btnEditPhoto.setOnClickListener(v -> {
             String[] options = {"Buka Kamera", "Pilih dari Galeri"};
             new AlertDialog.Builder(this)
@@ -93,18 +94,23 @@ public class ProfileActivity extends AppCompatActivity {
         loadUserData();
         setupDarkModeSwitch();
 
-        // Bottom Navigation
         BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation_profile);
         bottomNav.setSelectedItemId(R.id.nav_profile);
         bottomNav.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.nav_home) {
-                startActivity(new Intent(this, MainActivity.class));
+                Class<?> homeCls = "ADMIN".equalsIgnoreCase(currentUserRole)
+                        ? AdminHomeActivity.class
+                        : ("HOSPITAL".equalsIgnoreCase(currentUserRole) ? HospitalHomeActivity.class : MainActivity.class);
+                startActivity(new Intent(this, homeCls));
                 overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
                 finish();
                 return true;
             } else if (itemId == R.id.nav_map) {
-                startActivity(new Intent(this, DonorMapActivity.class));
+                Class<?> mapCls = "ADMIN".equalsIgnoreCase(currentUserRole)
+                        ? AdminMapActivity.class
+                        : ("HOSPITAL".equalsIgnoreCase(currentUserRole) ? HospitalActivity.class : DonorMapActivity.class);
+                startActivity(new Intent(this, mapCls));
                 overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
                 finish();
                 return true;
@@ -117,6 +123,15 @@ public class ProfileActivity extends AppCompatActivity {
                 return true;
             }
             return false;
+        });
+
+        btnVerificationStatus.setOnClickListener(v -> {
+            if ("ADMIN".equalsIgnoreCase(currentUserRole)) {
+                startActivity(new Intent(this, AdminKycActivity.class));
+            } else {
+                startActivity(new Intent(this, VerificationStatusActivity.class));
+            }
+            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
         });
 
         btnLogout.setOnClickListener(v -> {
@@ -205,6 +220,7 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void loadUserData() {
         if (DemoSessionManager.isDemoMode()) {
+            btnVerificationStatus.setText("Status Verifikasi (Terverifikasi)");
             return;
         }
 
@@ -221,25 +237,44 @@ public class ProfileActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 if (snapshot.exists()) {
                     String role = snapshot.child("role").getValue(String.class);
+                    currentUserRole = (role != null && !role.isEmpty()) ? role : "DONOR";
+
                     String name = snapshot.child("name").getValue(String.class);
                     String email = snapshot.child("email").getValue(String.class);
                     String phone = snapshot.child("phone").getValue(String.class);
+                    String isVerified = snapshot.child("isVerified").getValue(String.class);
 
                     tvName.setText(name != null ? name : "Nama Pengguna");
                     tvEmail.setText(email != null ? email : "Email");
-                    tvPhone.setText(phone != null ? phone : "-");
+                    tvPhone.setText(phone != null && !phone.isEmpty() ? phone : "-");
 
-                    // LOGIKA PEMBEDA ROLE
-                    if ("HOSPITAL".equals(role)) {
+                    if ("ADMIN".equalsIgnoreCase(currentUserRole)) {
+                        if (layoutDonorCity != null) layoutDonorCity.setVisibility(View.GONE);
+                        layoutOperationalHours.setVisibility(View.GONE);
+                        tvPhone.setText("-");
+                        tvBloodLabel.setText(getString(R.string.profile_blood_label));
+                        tvBlood.setText("-");
+                        tvBlood.setTextColor(android.graphics.Color.parseColor("#1C1B1F"));
+                        btnVerificationStatus.setText("Verifikasi KYC");
+                        return;
+                    }
+
+                    if ("true".equalsIgnoreCase(isVerified)) {
+                        btnVerificationStatus.setText("Status Verifikasi (Lulus ✓)");
+                    } else if ("rejected".equalsIgnoreCase(isVerified)) {
+                        btnVerificationStatus.setText("Status Verifikasi (Perlu Perbaikan)");
+                    } else {
+                        btnVerificationStatus.setText("Status Verifikasi (Belum Lulus)");
+                    }
+
+                    if ("HOSPITAL".equals(currentUserRole)) {
                         if (layoutDonorCity != null) layoutDonorCity.setVisibility(View.GONE);
 
-                        // RS: Tampilkan Alamat & Jam Operasional
                         tvBloodLabel.setText("Alamat / Kota");
                         String city = snapshot.child("addressCity").getValue(String.class);
                         tvBlood.setText(city != null ? city : "Belum diatur");
                         tvBlood.setTextColor(android.graphics.Color.parseColor("#1976D2"));
 
-                        // Tampilkan Jam Operasional
                         layoutOperationalHours.setVisibility(View.VISIBLE);
                         String open = snapshot.child("openTime").getValue(String.class);
                         String close = snapshot.child("closeTime").getValue(String.class);
@@ -249,7 +284,6 @@ public class ProfileActivity extends AppCompatActivity {
                             tvProfileHours.setText("Belum diatur");
                         }
                     } else {
-                        // Pendonor: Tampilkan Alamat / Kota di antara No HP & Golongan Darah
                         String city = snapshot.child("addressCity").getValue(String.class);
                         if (city == null || city.isEmpty()) city = snapshot.child("city").getValue(String.class);
                         if (city == null || city.isEmpty()) city = snapshot.child("address").getValue(String.class);
@@ -260,13 +294,11 @@ public class ProfileActivity extends AppCompatActivity {
                             tvDonorCity.setText((city != null && !city.isEmpty()) ? city : "Belum diatur");
                         }
 
-                        // Pendonor: Tampilkan Gol Darah
                         tvBloodLabel.setText(getString(R.string.profile_blood_label));
                         String blood = snapshot.child("bloodType").getValue(String.class);
                         tvBlood.setText(blood != null ? blood : "-");
                         tvBlood.setTextColor(getColor(R.color.urgent));
 
-                        // Sembunyikan Jam Operasional
                         layoutOperationalHours.setVisibility(View.GONE);
                     }
                 }

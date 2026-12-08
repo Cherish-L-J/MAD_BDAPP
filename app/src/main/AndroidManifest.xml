@@ -42,6 +42,10 @@
         <activity android:name=".DonorMapActivity" />
         <activity android:name=".ChatListActivity" />
         <activity android:name=".ProfileActivity" />
+        <activity android:name=".VerificationStatusActivity" />
+        <activity android:name=".AdminHomeActivity" />
+        <activity android:name=".AdminMapActivity" />
+        <activity android:name=".AdminKycActivity" />
         <activity android:name=".RegisterStep2Activity" />
         <activity android:name=".RegisterStep3Activity" />
         <activity
