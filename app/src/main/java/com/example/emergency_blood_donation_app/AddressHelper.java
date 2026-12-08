@@ -4,11 +4,6 @@ import android.content.Context;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 
-/**
- * AddressHelper — Memusatkan logika cascading dropdown alamat.
- * Dipakai oleh RegisterStep2Activity dan RegisterHospitalStep2Activity
- * agar tidak ada kode duplikat.
- */
 public class AddressHelper {
 
     public static void setup(
@@ -18,13 +13,31 @@ public class AddressHelper {
             AutoCompleteTextView autoDistrict,
             AutoCompleteTextView autoVillage
     ) {
+        autoProvince.setThreshold(1);
+        autoCity.setThreshold(1);
+        autoDistrict.setThreshold(1);
+        autoVillage.setThreshold(1);
+
         String[] provinces = {
-            "DKI Jakarta", "Jawa Barat", "Jawa Tengah", "Jawa Timur",
-            "Banten", "Bali", "Sumatera Utara", "Sulawesi Selatan",
-            "Sumatera Selatan", "Kalimantan Timur", "Jawa Lainnya"
+                "DKI Jakarta", "Jawa Barat", "Jawa Tengah", "Jawa Timur",
+                "Banten", "Bali", "Sumatera Utara", "Sulawesi Selatan",
+                "Sumatera Selatan", "Kalimantan Timur", "Provinsi Lainnya"
         };
         autoProvince.setAdapter(new ArrayAdapter<>(
                 context, android.R.layout.simple_dropdown_item_1line, provinces));
+
+        autoProvince.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) autoProvince.showDropDown();
+        });
+        autoCity.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus && autoCity.getAdapter() != null) autoCity.showDropDown();
+        });
+        autoDistrict.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus && autoDistrict.getAdapter() != null) autoDistrict.showDropDown();
+        });
+        autoVillage.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus && autoVillage.getAdapter() != null) autoVillage.showDropDown();
+        });
 
         autoProvince.setOnItemClickListener((parent, view, position, id) -> {
             String selected = autoProvince.getText().toString();
@@ -35,7 +48,7 @@ public class AddressHelper {
                             "Jakarta Selatan", "Jakarta Timur"};
                     break;
                 case "Jawa Barat":
-                    cities = new String[]{"Bandung", "Bekasi", "Bogor", "Depok", "Cimahi"};
+                    cities = new String[]{"Bandung", "Bekasi", "Kabupaten Bekasi", "Bogor", "Depok", "Cimahi"};
                     break;
                 case "Jawa Tengah":
                     cities = new String[]{"Semarang", "Solo", "Yogyakarta", "Magelang"};
@@ -70,6 +83,9 @@ public class AddressHelper {
                 case "Bekasi":
                     districts = new String[]{"Bekasi Barat", "Bekasi Timur", "Bekasi Utara", "Bekasi Selatan"};
                     break;
+                case "Kabupaten Bekasi":
+                    districts = new String[]{"Cikarang Utara", "Cikarang Selatan", "Cikarang Barat", "Tambun Selatan"};
+                    break;
                 case "Bandung":
                     districts = new String[]{"Coblong", "Cicendo", "Bojongloa", "Sumur Bandung"};
                     break;
@@ -93,6 +109,9 @@ public class AddressHelper {
                     break;
                 case "Bekasi Barat":
                     villages = new String[]{"Bintara", "Kranji", "Kota Baru"};
+                    break;
+                case "Cikarang Utara":
+                    villages = new String[]{"Mekarmukti", "Simpangan", "Pasirgombong", "Harjamekar"};
                     break;
                 default:
                     villages = new String[]{"Kelurahan Lainnya"};

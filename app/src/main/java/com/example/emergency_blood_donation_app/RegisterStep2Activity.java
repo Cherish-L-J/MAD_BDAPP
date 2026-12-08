@@ -1,11 +1,15 @@
 package com.example.emergency_blood_donation_app;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.util.Base64;
 import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -18,17 +22,26 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
 public class RegisterStep2Activity extends AppCompatActivity {
 
     private ImageView ivKtpPreview;
+    private Button btnNext;
+    private Bitmap ktpBitmap = null;
+    private Uri cameraImageUri = null;
+    private static final String STATE_CAMERA_URI = "state_ktp_camera_uri";
+
     private static final int REQUEST_IMAGE_CAPTURE_KTP = 200;
     private static final int REQUEST_IMAGE_PICK_KTP    = 201;
     private static final int PERMISSION_REQUEST_CAMERA = 300;
@@ -41,9 +54,13 @@ public class RegisterStep2Activity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register_step2);
 
+        if (savedInstanceState != null) {
+            cameraImageUri = savedInstanceState.getParcelable(STATE_CAMERA_URI);
+        }
+
         ivKtpPreview = findViewById(R.id.iv_ktp_preview);
         Button btnTakeKtp = findViewById(R.id.btn_take_ktp);
-        Button btnNext    = findViewById(R.id.btn_next_to_step3);
+        btnNext           = findViewById(R.id.btn_next_to_step3);
 
         autoProvince = findViewById(R.id.et_ktp_address_province);
         autoCity     = findViewById(R.id.et_ktp_address_city);
@@ -54,7 +71,6 @@ public class RegisterStep2Activity extends AppCompatActivity {
         etRw         = findViewById(R.id.et_ktp_address_rw);
         etPostal     = findViewById(R.id.et_ktp_address_postal);
 
-        // Tombol foto KTP
         btnTakeKtp.setOnClickListener(v -> {
             String[] options = {"Buka Kamera", "Pilih dari Galeri"};
             new AlertDialog.Builder(this)
@@ -75,15 +91,18 @@ public class RegisterStep2Activity extends AppCompatActivity {
                     }).show();
         });
 
-        // Setup cascading dropdown — terpusat di AddressHelper (tidak duplikat lagi)
         AddressHelper.setup(this, autoProvince, autoCity, autoDistrict, autoVillage);
 
-        // Tombol Selanjutnya
         btnNext.setOnClickListener(v -> {
             autoProvince.setError(null); autoCity.setError(null);
             autoDistrict.setError(null); autoVillage.setError(null);
             etStreet.setError(null); etRt.setError(null);
             etRw.setError(null); etPostal.setError(null);
+
+            if (ktpBitmap == null && ivKtpPreview.getDrawable() == null) {
+                Toast.makeText(this, "Foto KTP wajib diunggah terlebih dahulu", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
             boolean isValid = true;
             if (autoProvince.getText().toString().trim().isEmpty()) { autoProvince.setError("Wajib diisi"); isValid = false; }
@@ -94,74 +113,86 @@ public class RegisterStep2Activity extends AppCompatActivity {
             if (etRt.getText().toString().trim().isEmpty())         { etRt.setError("Wajib diisi");         isValid = false; }
             if (etRw.getText().toString().trim().isEmpty())         { etRw.setError("Wajib diisi");         isValid = false; }
             if (etPostal.getText().toString().trim().isEmpty())     { etPostal.setError("Wajib diisi");     isValid = false; }
+            else if (etPostal.getText().toString().trim().length() != 5) {
+                etPostal.setError("Kode pos harus 5 digit");
+                isValid = false;
+            }
 
             if (!isValid) {
                 Toast.makeText(this, "Mohon isi alamat dengan lengkap", Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            // --- SIMPAN SEMUA DATA ALAMAT KE FIREBASE ---
-            String province = autoProvince.getText().toString();
-            String city = autoCity.getText().toString();
-            String district = autoDistrict.getText().toString();
-            String village = autoVillage.getText().toString();
-            String street = etStreet.getText().toString();
-            String rt = etRt.getText().toString();
-            String rw = etRw.getText().toString();
-            String postal = etPostal.getText().toString();
-
             FirebaseAuth mAuth = FirebaseAuth.getInstance();
-            if (mAuth.getCurrentUser() != null) {
-                String userId = mAuth.getCurrentUser().getUid();
-                DatabaseReference dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
-                        .getReference("Users").child(userId);
+            if (mAuth.getCurrentUser() == null) return;
 
-                Map<String, Object> addressMap = new HashMap<>();
-                addressMap.put("addressProvince", province);
-                addressMap.put("addressCity", city);
-                addressMap.put("addressDistrict", district);
-                addressMap.put("addressVillage", village);
-                addressMap.put("addressStreet", street);
-                addressMap.put("addressRt", rt);
-                addressMap.put("addressRw", rw);
-                addressMap.put("addressPostal", postal);
+            btnNext.setEnabled(false);
+            btnNext.setText("Menyimpan...");
 
-                Toast.makeText(this, "Menyimpan alamat...", Toast.LENGTH_SHORT).show();
-
-                dbRef.updateChildren(addressMap)
-                        .addOnSuccessListener(aVoid -> {
-                            Intent intent = new Intent(RegisterStep2Activity.this, RegisterStep3Activity.class);
-                            startActivity(intent);
-                        })
-                        .addOnFailureListener(e -> {
-                            Toast.makeText(this, "Gagal menyimpan alamat: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                        });
-            }
-
-            DatabaseReference dbRef = FirebaseDatabase.getInstance(
-                    "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
-                    .getReference("Users")
-                    .child(mAuth.getCurrentUser().getUid());
+            String userId = mAuth.getCurrentUser().getUid();
+            DatabaseReference dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
+                    .getReference("Users").child(userId);
 
             Map<String, Object> addressMap = new HashMap<>();
+            addressMap.put("addressProvince", autoProvince.getText().toString().trim());
+            addressMap.put("addressCity", autoCity.getText().toString().trim());
+            addressMap.put("addressDistrict", autoDistrict.getText().toString().trim());
+            addressMap.put("addressVillage", autoVillage.getText().toString().trim());
+            addressMap.put("addressStreet", etStreet.getText().toString().trim());
+            addressMap.put("addressRt", etRt.getText().toString().trim());
+            addressMap.put("addressRw", etRw.getText().toString().trim());
+            addressMap.put("addressPostal", etPostal.getText().toString().trim());
+            if (ktpBitmap != null) {
+                addressMap.put("ktpPhotoBase64", encodeBitmapToBase64(ktpBitmap));
+            }
+
             dbRef.updateChildren(addressMap)
-                    .addOnSuccessListener(aVoid ->
-                            startActivity(new Intent(this, RegisterStep3Activity.class)))
-                    .addOnFailureListener(e ->
-                            Toast.makeText(this, "Gagal menyimpan: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    .addOnSuccessListener(aVoid -> {
+                        startActivity(new Intent(RegisterStep2Activity.this, RegisterStep3Activity.class));
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this, "Gagal menyimpan alamat: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        resetButton();
+                    });
         });
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resetButton();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (cameraImageUri != null) {
+            outState.putParcelable(STATE_CAMERA_URI, cameraImageUri);
+        }
+    }
+
+    private void resetButton() {
+        if (btnNext != null) {
+            btnNext.setEnabled(true);
+            btnNext.setText("Selanjutnya");
+        }
+    }
+
     private void openCamera() {
+        Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
         try {
-            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            if (intent.resolveActivity(getPackageManager()) != null) {
-                startActivityForResult(intent, REQUEST_IMAGE_CAPTURE_KTP);
-            } else {
-                Toast.makeText(this, "Kamera tidak tersedia. Silakan pilih dari Galeri.", Toast.LENGTH_LONG).show();
-            }
-        } catch (Exception e) {
-            Toast.makeText(this, "Gagal membuka kamera: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            File photoFile = new File(getCacheDir(), "ktp_" + System.currentTimeMillis() + ".jpg");
+            cameraImageUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", photoFile);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (Exception ignored) {
+            cameraImageUri = null;
+        }
+
+        try {
+            startActivityForResult(intent, REQUEST_IMAGE_CAPTURE_KTP);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Aplikasi kamera tidak ditemukan. Silakan pilih dari Galeri.", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -170,38 +201,55 @@ public class RegisterStep2Activity extends AppCompatActivity {
         startActivityForResult(intent, REQUEST_IMAGE_PICK_KTP);
     }
 
+    private Bitmap decodeUriToBitmap(Uri uri) {
+        try (InputStream is = getContentResolver().openInputStream(uri)) {
+            return BitmapFactory.decodeStream(is);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String encodeBitmapToBase64(Bitmap bmp) {
+        Bitmap scaled = Bitmap.createScaledBitmap(bmp, 480, Math.max(1, (int) (bmp.getHeight() * (480.0 / bmp.getWidth()))), true);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        scaled.compress(Bitmap.CompressFormat.JPEG, 70, baos);
+        return Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PERMISSION_REQUEST_CAMERA
-                && grantResults.length > 0
-                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            openCamera();
-        } else {
-            Toast.makeText(this, "Izin kamera ditolak.", Toast.LENGTH_SHORT).show();
+        if (requestCode == PERMISSION_REQUEST_CAMERA) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                openCamera();
+            } else {
+                Toast.makeText(this, "Izin kamera ditolak.", Toast.LENGTH_SHORT).show();
+            }
         }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode == RESULT_OK && data != null) {
-            Bitmap photo = null;
-            if (requestCode == REQUEST_IMAGE_CAPTURE_KTP) {
+        if (resultCode != RESULT_OK) return;
+
+        Bitmap photo = null;
+        if (requestCode == REQUEST_IMAGE_CAPTURE_KTP) {
+            if (cameraImageUri != null) {
+                photo = decodeUriToBitmap(cameraImageUri);
+            }
+            if (photo == null && data != null && data.getExtras() != null) {
                 photo = (Bitmap) data.getExtras().get("data");
-            } else if (requestCode == REQUEST_IMAGE_PICK_KTP) {
-                try {
-                    android.net.Uri uri = data.getData();
-                    photo = MediaStore.Images.Media.getBitmap(getContentResolver(), uri);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
             }
-            if (photo != null) {
-                ivKtpPreview.setImageBitmap(photo);
-                Toast.makeText(this, "Foto KTP berhasil dimuat", Toast.LENGTH_SHORT).show();
-            }
+        } else if (requestCode == REQUEST_IMAGE_PICK_KTP && data != null && data.getData() != null) {
+            photo = decodeUriToBitmap(data.getData());
+        }
+
+        if (photo != null) {
+            ktpBitmap = photo;
+            ivKtpPreview.setImageBitmap(photo);
+            Toast.makeText(this, "Foto KTP berhasil dimuat", Toast.LENGTH_SHORT).show();
         }
     }
 }

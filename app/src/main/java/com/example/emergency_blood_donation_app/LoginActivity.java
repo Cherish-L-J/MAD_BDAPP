@@ -17,10 +17,16 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class LoginActivity extends AppCompatActivity {
 
+    public static final String ADMIN_EMAIL    = "admin@blooddonor.id";
+    public static final String ADMIN_PASSWORD = "Admin123!";
+
     private FirebaseAuth mAuth;
-    private DatabaseReference dbRef; // Ini yang tadi hilang
+    private DatabaseReference dbRef;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,7 +36,6 @@ public class LoginActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
-        // Cek jika user sudah login sebelumnya
         if (mAuth.getCurrentUser() != null) {
             checkUserRoleAndRedirect(mAuth.getCurrentUser().getUid());
         }
@@ -49,13 +54,18 @@ public class LoginActivity extends AppCompatActivity {
                 return;
             }
 
+            if (ADMIN_EMAIL.equalsIgnoreCase(email) && ADMIN_PASSWORD.equals(password)) {
+                loginOrProvisionAdminAccount();
+                return;
+            }
+
             mAuth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this, task -> {
-                        if (task.isSuccessful()) {
-                            String userId = mAuth.getCurrentUser().getUid();
-                            checkUserRoleAndRedirect(userId);
+                        if (task.isSuccessful() && mAuth.getCurrentUser() != null) {
+                            checkUserRoleAndRedirect(mAuth.getCurrentUser().getUid());
                         } else {
-                            Toast.makeText(this, "Login Gagal: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                            String err = task.getException() != null ? task.getException().getMessage() : "Error";
+                            Toast.makeText(this, "Login Gagal: " + err, Toast.LENGTH_LONG).show();
                         }
                     });
         });
@@ -65,7 +75,40 @@ public class LoginActivity extends AppCompatActivity {
         });
     }
 
-    // Fungsi untuk mengecek Role (Pendonor / RS) dan memindahkan halaman
+    private void loginOrProvisionAdminAccount() {
+        mAuth.signInWithEmailAndPassword(ADMIN_EMAIL, ADMIN_PASSWORD)
+                .addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful() && mAuth.getCurrentUser() != null) {
+                        ensureAdminProfileAndOpen(mAuth.getCurrentUser().getUid());
+                    } else {
+                        mAuth.createUserWithEmailAndPassword(ADMIN_EMAIL, ADMIN_PASSWORD)
+                                .addOnCompleteListener(this, createTask -> {
+                                    if (createTask.isSuccessful() && mAuth.getCurrentUser() != null) {
+                                        ensureAdminProfileAndOpen(mAuth.getCurrentUser().getUid());
+                                    } else {
+                                        String err = createTask.getException() != null ? createTask.getException().getMessage() : "";
+                                        Toast.makeText(this, "Gagal menyiapkan akun Admin: " + err, Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                    }
+                });
+    }
+
+    private void ensureAdminProfileAndOpen(String adminUid) {
+        Map<String, Object> adminData = new HashMap<>();
+        adminData.put("name", "Admin Pusat");
+        adminData.put("email", ADMIN_EMAIL);
+        adminData.put("role", "ADMIN");
+        adminData.put("phone", "-");
+        adminData.put("isVerified", "true");
+
+        dbRef.child("Users").child(adminUid).updateChildren(adminData)
+                .addOnCompleteListener(t -> {
+                    startActivity(new Intent(LoginActivity.this, AdminHomeActivity.class));
+                    finish();
+                });
+    }
+
     private void checkUserRoleAndRedirect(String userId) {
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -73,14 +116,17 @@ public class LoginActivity extends AppCompatActivity {
                 if (snapshot.exists()) {
                     String role = snapshot.child("role").getValue(String.class);
 
-                    if ("HOSPITAL".equals(role)) {
-                        // Jika yang login Rumah Sakit
+                    if ("ADMIN".equalsIgnoreCase(role)) {
+                        startActivity(new Intent(LoginActivity.this, AdminHomeActivity.class));
+                    } else if ("HOSPITAL".equalsIgnoreCase(role)) {
                         startActivity(new Intent(LoginActivity.this, HospitalHomeActivity.class));
                     } else {
-                        // Jika yang login Pendonor
                         startActivity(new Intent(LoginActivity.this, MainActivity.class));
                     }
-                    finish(); // Tutup halaman login
+                    finish();
+                } else if (mAuth.getCurrentUser() != null
+                        && ADMIN_EMAIL.equalsIgnoreCase(mAuth.getCurrentUser().getEmail())) {
+                    ensureAdminProfileAndOpen(userId);
                 } else {
                     Toast.makeText(LoginActivity.this, "Data user tidak ditemukan", Toast.LENGTH_SHORT).show();
                     mAuth.signOut();

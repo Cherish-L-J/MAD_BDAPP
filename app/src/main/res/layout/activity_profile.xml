@@ -98,7 +98,7 @@
                 android:textColor="#667781"
                 android:textSize="13sp" />
 
-            <!-- Kartu Detail Informasi (No HP, Alamat/Kota, Golongan Darah / Jam Operasional) -->
+            <!-- Kartu Detail Informasi -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -133,7 +133,7 @@
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
-                    <!-- Alamat / Kota khusus Pendonor (di antara No HP & Golongan Darah) -->
+                    <!-- Alamat / Kota khusus Pendonor -->
                     <LinearLayout
                         android:id="@+id/layout_donor_city"
                         android:layout_width="match_parent"
@@ -245,12 +245,27 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Tombol Status Verifikasi (Di atas Edit Profil) -->
+            <Button
+                android:id="@+id/btn_verification_status"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="14dp"
+                android:backgroundTint="#E6E4E7"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Status Verifikasi"
+                android:textAllCaps="false"
+                android:textColor="#1C1B1F"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
             <!-- Tombol Edit Profil -->
             <Button
                 android:id="@+id/btn_edit_profile"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="8dp"
                 android:backgroundTint="#E6E4E7"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"

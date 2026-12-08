@@ -140,7 +140,7 @@ Sistem evaluasi 7 kriteria medis secara otomatis:
 | Fallback | Graceful — pesan lama yang belum terenkripsi tetap terbaca |
 
 
-## 📱 Screenshot Alur Aplikasi
+## 📱 Alur Aplikasi
 
 ### Pendonor
 | Beranda & Feed | Detail Permintaan | Tiket QR | Checkup |
