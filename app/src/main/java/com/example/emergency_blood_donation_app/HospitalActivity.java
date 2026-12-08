@@ -54,8 +54,10 @@ public class HospitalActivity extends AppCompatActivity {
     private String neededBloodType = "";
     private GeoPoint hospitalLocation = null;
     private float lastAccuracyM = -1f;
+    private boolean isHospitalVerified = false;
 
     private TextView tvHospLocState, tvHospLocLabel, tvHospLocCoords;
+    private Button btnSearchDonor;
 
     private Marker hospitalMarker;
     private Polyline activeRouteLine;
@@ -94,13 +96,20 @@ public class HospitalActivity extends AppCompatActivity {
         setContentView(R.layout.activity_hospital);
 
         dbRef = FirebaseDatabase.getInstance(DB_URL).getReference();
-        if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+        if (DemoSessionManager.isDemoMode()) {
+            currentHospitalUid = DemoSessionManager.DEMO_HOSPITAL_UID;
+            isHospitalVerified = true;
+        } else if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             currentHospitalUid = FirebaseAuth.getInstance().getCurrentUser().getUid();
         }
 
         tvHospLocState = findViewById(R.id.tv_hosp_location_state);
         tvHospLocLabel = findViewById(R.id.tv_hosp_location_label);
         tvHospLocCoords = findViewById(R.id.tv_hosp_location_coords);
+        btnSearchDonor = findViewById(R.id.btn_search_donor);
+        if (!isHospitalVerified) {
+            btnSearchDonor.setAlpha(0.55f);
+        }
 
         mMap = findViewById(R.id.map);
         mMap.setTileSource(new EsriStreetTileSource());
@@ -141,7 +150,11 @@ public class HospitalActivity extends AppCompatActivity {
             });
         }
 
-        findViewById(R.id.btn_search_donor).setOnClickListener(v -> {
+        btnSearchDonor.setOnClickListener(v -> {
+            if (!isHospitalVerified) {
+                Toast.makeText(this, "Akun Rumah Sakit belum terverifikasi KYC. Radar pendonor belum dapat digunakan.", Toast.LENGTH_LONG).show();
+                return;
+            }
             if (neededBloodType.isEmpty()) {
                 Toast.makeText(this, "Pilih golongan darah terlebih dahulu", Toast.LENGTH_SHORT).show();
                 return;
@@ -203,12 +216,16 @@ public class HospitalActivity extends AppCompatActivity {
     }
 
     private void loadHospitalProfileAndStartTracking() {
-        if (!currentHospitalUid.isEmpty()) {
+        if (!currentHospitalUid.isEmpty() && !DemoSessionManager.isDemoMode()) {
             dbRef.child("Users").child(currentHospitalUid).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snap) {
                     String name = snap.child("name").getValue(String.class);
                     if (name != null && !name.isEmpty()) currentHospitalName = name;
+
+                    String isVerified = snap.child("isVerified").getValue(String.class);
+                    isHospitalVerified = "true".equalsIgnoreCase(isVerified);
+                    btnSearchDonor.setAlpha(isHospitalVerified ? 1.0f : 0.55f);
 
                     Double savedLat = snap.child("lat").getValue(Double.class);
                     Double savedLng = snap.child("lng").getValue(Double.class);
@@ -306,6 +323,7 @@ public class HospitalActivity extends AppCompatActivity {
     }
 
     private void startRealtimeDonorTracking() {
+        if (!isHospitalVerified) return;
         if (liveDonorsListener != null) {
             dbRef.removeEventListener(liveDonorsListener);
         }
@@ -335,7 +353,6 @@ public class HospitalActivity extends AppCompatActivity {
                     if (lat == null || lng == null || blood == null) continue;
                     if (!BloodCompatibilityHelper.canDonateTo(blood, neededBloodType)) continue;
 
-                    // Sembunyikan pendonor yang status kelayakannya TIDAK LAYAK
                     DonorEligibilityHelper.EligibilityResult eligibility =
                             DonorEligibilityHelper.evaluate(rootSnap, donorUid);
                     if (!eligibility.isEligible) {

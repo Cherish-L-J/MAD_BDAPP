@@ -25,10 +25,7 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class HospitalHomeActivity extends AppCompatActivity {
@@ -37,6 +34,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
     private DatabaseReference dbRef;
     private TextView tvHospitalName, tvHospitalStatus;
     private LinearLayout activeRequestsContainer;
+    private Button btnCreateEmergency, btnUpdateStock;
 
     private EditText etStockAPlus, etStockAMinus, etStockBPlus, etStockBMinus;
     private EditText etStockABPlus, etStockABMinus, etStockOPlus, etStockOMinus;
@@ -45,7 +43,6 @@ public class HospitalHomeActivity extends AppCompatActivity {
     private TextView tvWarningAPlus, tvWarningAMinus, tvWarningBPlus, tvWarningBMinus;
     private TextView tvWarningABPlus, tvWarningABMinus, tvWarningOPlus, tvWarningOMinus;
 
-    // Menyimpan rata-rata penggunaan harian per golongan darah dari registrasi RS (default 5 kantong)
     private final Map<String, Integer> avgDailyUsageMap = new HashMap<>();
     private final String[] bloodTypes = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"};
 
@@ -55,6 +52,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
     private double hospitalLat = 0.0;
     private double hospitalLng = 0.0;
     private boolean isBindingInitialStock = false;
+    private boolean isHospitalVerified = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,19 +67,22 @@ public class HospitalHomeActivity extends AppCompatActivity {
         tvHospitalName = findViewById(R.id.tv_hospital_name);
         tvHospitalStatus = findViewById(R.id.tv_hospital_status);
         activeRequestsContainer = findViewById(R.id.active_requests_container);
-        Button btnCreateEmergency = findViewById(R.id.btn_create_emergency);
-        Button btnUpdateStock = findViewById(R.id.btn_update_stock);
+        btnCreateEmergency = findViewById(R.id.btn_create_emergency);
+        btnUpdateStock = findViewById(R.id.btn_update_stock);
 
         initStockComponents();
+        applyVerificationLock(false);
 
         if (DemoSessionManager.isDemoMode()) {
             currentHospitalUid  = DemoSessionManager.DEMO_HOSPITAL_UID;
             currentHospitalName = DemoSessionManager.DEMO_HOSPITAL_NAME;
+            isHospitalVerified  = true;
             tvHospitalName.setText("Halo, " + currentHospitalName + " (Demo)");
             tvHospitalStatus.setText("Mode Demo • Terverifikasi");
+            applyVerificationLock(true);
         } else if (mAuth.getCurrentUser() != null) {
             currentHospitalUid = mAuth.getCurrentUser().getUid();
-            dbRef.child("Users").child(currentHospitalUid).addListenerForSingleValueEvent(new ValueEventListener() {
+            dbRef.child("Users").child(currentHospitalUid).addValueEventListener(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
                     if (snapshot.exists()) {
@@ -102,11 +103,12 @@ public class HospitalHomeActivity extends AppCompatActivity {
                             currentHospitalCity = city;
                         }
 
+                        isHospitalVerified = "true".equalsIgnoreCase(isVerified);
+
                         tvHospitalName.setText("Halo, " + currentHospitalName);
-                        String statusVerif = (isVerified != null && isVerified.equals("true")) ? "Terverifikasi" : "Menunggu Verifikasi";
+                        String statusVerif = isHospitalVerified ? "Terverifikasi" : "Menunggu Verifikasi";
                         tvHospitalStatus.setText(currentHospitalCity + " • " + statusVerif);
 
-                        // Baca rata-rata penggunaan harian per golongan darah dari registrasi
                         DataSnapshot avgSnap = snapshot.child("avgDailyUsage");
                         for (String bt : bloodTypes) {
                             Object raw = avgSnap.child(bt).getValue();
@@ -115,6 +117,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
                         }
 
                         loadStockAndSetupListeners(snapshot);
+                        applyVerificationLock(isHospitalVerified);
                         loadActiveRequests();
                     }
                 }
@@ -123,10 +126,18 @@ public class HospitalHomeActivity extends AppCompatActivity {
         }
 
         btnCreateEmergency.setOnClickListener(v -> {
+            if (!isHospitalVerified) {
+                Toast.makeText(this, "Akun Rumah Sakit belum terverifikasi KYC. Tidak dapat membuat permintaan darurat.", Toast.LENGTH_LONG).show();
+                return;
+            }
             startActivity(new Intent(HospitalHomeActivity.this, CreateRequestActivity.class));
         });
 
         btnUpdateStock.setOnClickListener(v -> {
+            if (!isHospitalVerified) {
+                Toast.makeText(this, "Akun Rumah Sakit belum terverifikasi KYC. Tidak dapat memperbarui stok darah.", Toast.LENGTH_LONG).show();
+                return;
+            }
             if (!currentHospitalUid.isEmpty() && !DemoSessionManager.isDemoMode()) {
                 saveStock(currentHospitalUid);
             } else {
@@ -155,6 +166,50 @@ public class HospitalHomeActivity extends AppCompatActivity {
             }
             return false;
         });
+    }
+
+    private void applyVerificationLock(boolean verified) {
+        EditText[] allStockInputs = {
+                etStockAPlus, etStockAMinus, etStockBPlus, etStockBMinus,
+                etStockABPlus, etStockABMinus, etStockOPlus, etStockOMinus
+        };
+        Switch[] allSwitches = {
+                switchAPlus, switchAMinus, switchBPlus, switchBMinus,
+                switchABPlus, switchABMinus, switchOPlus, switchOMinus
+        };
+        TextView[] allWarnings = {
+                tvWarningAPlus, tvWarningAMinus, tvWarningBPlus, tvWarningBMinus,
+                tvWarningABPlus, tvWarningABMinus, tvWarningOPlus, tvWarningOMinus
+        };
+
+        if (!verified) {
+            btnCreateEmergency.setAlpha(0.55f);
+            btnUpdateStock.setAlpha(0.55f);
+
+            isBindingInitialStock = true;
+            for (int i = 0; i < allStockInputs.length; i++) {
+                allStockInputs[i].setEnabled(false);
+                allStockInputs[i].setAlpha(0.6f);
+
+                allSwitches[i].setChecked(false);
+                allSwitches[i].setEnabled(false);
+                allSwitches[i].setAlpha(0.5f);
+
+                allWarnings[i].setVisibility(View.VISIBLE);
+                allWarnings[i].setTextColor(Color.parseColor("#757575"));
+                allWarnings[i].setText("Terkunci: Menunggu verifikasi KYC oleh Admin.");
+            }
+            isBindingInitialStock = false;
+        } else {
+            btnCreateEmergency.setAlpha(1.0f);
+            btnUpdateStock.setAlpha(1.0f);
+
+            for (int i = 0; i < allStockInputs.length; i++) {
+                allStockInputs[i].setEnabled(true);
+                allStockInputs[i].setAlpha(1.0f);
+                allSwitches[i].setAlpha(1.0f);
+            }
+        }
     }
 
     private int parsePositiveInt(Object val, int fallback) {
@@ -196,6 +251,8 @@ public class HospitalHomeActivity extends AppCompatActivity {
         tvWarningOMinus = findViewById(R.id.tv_warning_o_minus);
     }
 
+    private boolean listenersAttached = false;
+
     private void loadStockAndSetupListeners(DataSnapshot snapshot) {
         isBindingInitialStock = true;
         if (snapshot.hasChild("stock")) {
@@ -210,25 +267,30 @@ public class HospitalHomeActivity extends AppCompatActivity {
             etStockOMinus.setText(stock.child("O-").getValue(String.class));
         }
 
-        DataSnapshot status = snapshot.child("stock_status");
-        applySavedOrEvaluatedState(etStockAPlus, switchAPlus, tvWarningAPlus, "A+", status.child("A+").getValue(Boolean.class));
-        applySavedOrEvaluatedState(etStockAMinus, switchAMinus, tvWarningAMinus, "A-", status.child("A-").getValue(Boolean.class));
-        applySavedOrEvaluatedState(etStockBPlus, switchBPlus, tvWarningBPlus, "B+", status.child("B+").getValue(Boolean.class));
-        applySavedOrEvaluatedState(etStockBMinus, switchBMinus, tvWarningBMinus, "B-", status.child("B-").getValue(Boolean.class));
-        applySavedOrEvaluatedState(etStockABPlus, switchABPlus, tvWarningABPlus, "AB+", status.child("AB+").getValue(Boolean.class));
-        applySavedOrEvaluatedState(etStockABMinus, switchABMinus, tvWarningABMinus, "AB-", status.child("AB-").getValue(Boolean.class));
-        applySavedOrEvaluatedState(etStockOPlus, switchOPlus, tvWarningOPlus, "O+", status.child("O+").getValue(Boolean.class));
-        applySavedOrEvaluatedState(etStockOMinus, switchOMinus, tvWarningOMinus, "O-", status.child("O-").getValue(Boolean.class));
+        if (isHospitalVerified) {
+            DataSnapshot status = snapshot.child("stock_status");
+            applySavedOrEvaluatedState(etStockAPlus, switchAPlus, tvWarningAPlus, "A+", status.child("A+").getValue(Boolean.class));
+            applySavedOrEvaluatedState(etStockAMinus, switchAMinus, tvWarningAMinus, "A-", status.child("A-").getValue(Boolean.class));
+            applySavedOrEvaluatedState(etStockBPlus, switchBPlus, tvWarningBPlus, "B+", status.child("B+").getValue(Boolean.class));
+            applySavedOrEvaluatedState(etStockBMinus, switchBMinus, tvWarningBMinus, "B-", status.child("B-").getValue(Boolean.class));
+            applySavedOrEvaluatedState(etStockABPlus, switchABPlus, tvWarningABPlus, "AB+", status.child("AB+").getValue(Boolean.class));
+            applySavedOrEvaluatedState(etStockABMinus, switchABMinus, tvWarningABMinus, "AB-", status.child("AB-").getValue(Boolean.class));
+            applySavedOrEvaluatedState(etStockOPlus, switchOPlus, tvWarningOPlus, "O+", status.child("O+").getValue(Boolean.class));
+            applySavedOrEvaluatedState(etStockOMinus, switchOMinus, tvWarningOMinus, "O-", status.child("O-").getValue(Boolean.class));
+        }
         isBindingInitialStock = false;
 
-        setupStockListener(etStockAPlus, switchAPlus, tvWarningAPlus, "A+");
-        setupStockListener(etStockAMinus, switchAMinus, tvWarningAMinus, "A-");
-        setupStockListener(etStockBPlus, switchBPlus, tvWarningBPlus, "B+");
-        setupStockListener(etStockBMinus, switchBMinus, tvWarningBMinus, "B-");
-        setupStockListener(etStockABPlus, switchABPlus, tvWarningABPlus, "AB+");
-        setupStockListener(etStockABMinus, switchABMinus, tvWarningABMinus, "AB-");
-        setupStockListener(etStockOPlus, switchOPlus, tvWarningOPlus, "O+");
-        setupStockListener(etStockOMinus, switchOMinus, tvWarningOMinus, "O-");
+        if (!listenersAttached) {
+            listenersAttached = true;
+            setupStockListener(etStockAPlus, switchAPlus, tvWarningAPlus, "A+");
+            setupStockListener(etStockAMinus, switchAMinus, tvWarningAMinus, "A-");
+            setupStockListener(etStockBPlus, switchBPlus, tvWarningBPlus, "B+");
+            setupStockListener(etStockBMinus, switchBMinus, tvWarningBMinus, "B-");
+            setupStockListener(etStockABPlus, switchABPlus, tvWarningABPlus, "AB+");
+            setupStockListener(etStockABMinus, switchABMinus, tvWarningABMinus, "AB-");
+            setupStockListener(etStockOPlus, switchOPlus, tvWarningOPlus, "O+");
+            setupStockListener(etStockOMinus, switchOMinus, tvWarningOMinus, "O-");
+        }
     }
 
     private void applySavedOrEvaluatedState(EditText etStock, Switch toggle, TextView tvWarning, String bloodType, Boolean savedToggle) {
@@ -277,7 +339,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
         etStock.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (isBindingInitialStock) return;
+                if (isBindingInitialStock || !isHospitalVerified) return;
                 String stockStr = s.toString().trim();
                 if (stockStr.isEmpty()) {
                     tvWarning.setVisibility(View.GONE);
@@ -290,21 +352,18 @@ public class HospitalHomeActivity extends AppCompatActivity {
                 int maxStock = minUsage * 6;
 
                 if (currentStock > maxStock) {
-                    // Melebihi batas atas (6x penggunaan harian) -> mati & terkunci
                     toggle.setChecked(false);
                     toggle.setEnabled(false);
                     tvWarning.setVisibility(View.VISIBLE);
                     tvWarning.setTextColor(Color.parseColor("#D32F2F"));
                     tvWarning.setText("Stok melebihi batas bank darah (maks. " + maxStock + " kantong). Tidak bisa menerima donor.");
                 } else if (currentStock < minUsage) {
-                    // Di bawah batas bawah (< penggunaan 24 jam) -> otomatis menyala
                     toggle.setEnabled(true);
                     toggle.setChecked(true);
                     tvWarning.setVisibility(View.VISIBLE);
                     tvWarning.setTextColor(Color.parseColor("#D32F2F"));
                     tvWarning.setText("Stok di bawah rata-rata penggunaan harian (min. " + minUsage + " kantong). Butuh donor!");
                 } else {
-                    // Aman (di antara batas bawah dan batas atas) -> otomatis mati, tetapi RS tetap bisa menyalakan manual
                     toggle.setEnabled(true);
                     toggle.setChecked(false);
                     tvWarning.setVisibility(View.VISIBLE);
@@ -318,6 +377,13 @@ public class HospitalHomeActivity extends AppCompatActivity {
 
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isBindingInitialStock) return;
+            if (!isHospitalVerified) {
+                isBindingInitialStock = true;
+                toggle.setChecked(false);
+                isBindingInitialStock = false;
+                Toast.makeText(HospitalHomeActivity.this, "Akun Rumah Sakit belum terverifikasi KYC.", Toast.LENGTH_SHORT).show();
+                return;
+            }
             saveToggleState(bloodType, isChecked);
             if (!currentHospitalUid.isEmpty()) {
                 checkAndCreateNormalBroadcast(currentHospitalUid);
@@ -326,12 +392,13 @@ public class HospitalHomeActivity extends AppCompatActivity {
     }
 
     private void saveToggleState(String bloodType, boolean isChecked) {
-        if (mAuth.getCurrentUser() == null) return;
+        if (!isHospitalVerified || mAuth.getCurrentUser() == null) return;
         String userId = mAuth.getCurrentUser().getUid();
         dbRef.child("Users").child(userId).child("stock_status").child(bloodType).setValue(isChecked);
     }
 
     private void saveStock(String userId) {
+        if (!isHospitalVerified) return;
         Map<String, Object> stockMap = new HashMap<>();
         stockMap.put("A+", etStockAPlus.getText().toString().trim());
         stockMap.put("A-", etStockAMinus.getText().toString().trim());
@@ -351,6 +418,8 @@ public class HospitalHomeActivity extends AppCompatActivity {
     }
 
     private void checkAndCreateNormalBroadcast(String hospitalId) {
+        if (!isHospitalVerified) return;
+
         Map<String, Boolean> statusMap = new HashMap<>();
         statusMap.put("A+", switchAPlus.isChecked());
         statusMap.put("A-", switchAMinus.isChecked());
@@ -388,6 +457,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
     }
 
     private void loadActiveRequests() {
+        if (mAuth.getCurrentUser() == null) return;
         dbRef.child("emergency_requests").orderByChild("hospitalId").equalTo(mAuth.getCurrentUser().getUid())
                 .addValueEventListener(new ValueEventListener() {
                     @Override
@@ -460,7 +530,9 @@ public class HospitalHomeActivity extends AppCompatActivity {
 
                         if (activeSnapshots.isEmpty()) {
                             TextView empty = new TextView(HospitalHomeActivity.this);
-                            empty.setText("Tidak ada permintaan aktif.");
+                            empty.setText(isHospitalVerified
+                                    ? "Tidak ada permintaan aktif."
+                                    : "Tidak ada permintaan aktif. Selesaikan verifikasi KYC untuk membuat permintaan donor.");
                             empty.setPadding(0, 16, 0, 16);
                             activeRequestsContainer.addView(empty);
                         }

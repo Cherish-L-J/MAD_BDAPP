@@ -15,7 +15,7 @@
       </SelectionState>
       <SelectionState runConfigName="androidTest">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-07T16:44:30.127821647Z">
+        <DropdownSelection timestamp="2026-12-08T04:16:30.645575472Z">
           <Target type="DEFAULT_BOOT">
             <handle>
               <DeviceId pluginId="LocalEmulator" identifier="path=/home/joshua/.config/.android/avd/Pixel_4_Hospital.avd" />
