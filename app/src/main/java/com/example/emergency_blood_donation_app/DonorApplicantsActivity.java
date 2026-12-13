@@ -52,7 +52,7 @@ public class DonorApplicantsActivity extends AppCompatActivity {
     private LinearLayout applicantsContainer;
     private LinearLayout layoutSelectedInfo;
     private TextView tvSelectedStatus, tvReqSummary, tvSelName, tvSelEta, tvSelDest;
-    private Button btnFinishProcess, btnCancelBroadcast;
+    private Button btnFinishProcess, btnDonorArrived, btnCancelBroadcast;
 
     private ImageView ivStep1, ivStep2, ivStep3;
     private TextView tvStep1, tvStep2, tvStep3;
@@ -108,6 +108,7 @@ public class DonorApplicantsActivity extends AppCompatActivity {
 
         tvReqSummary = findViewById(R.id.tv_req_summary);
         btnCancelBroadcast = findViewById(R.id.btn_cancel_broadcast);
+        btnDonorArrived    = findViewById(R.id.btn_donor_arrived);
         applicantsContainer = findViewById(R.id.applicants_container);
         layoutSelectedInfo = findViewById(R.id.layout_selected_info);
         tvSelectedStatus = findViewById(R.id.tv_selected_status);
@@ -129,9 +130,14 @@ public class DonorApplicantsActivity extends AppCompatActivity {
             btnCancelBroadcast.setOnClickListener(v -> confirmCancelBroadcast());
         }
 
+        if (btnDonorArrived != null) {
+            btnDonorArrived.setOnClickListener(v -> confirmDonorArrivedManual());
+        }
+
         btnFinishProcess.setOnClickListener(v -> {
             if (selectedDonor != null) {
                 Intent intent = new Intent(DonorApplicantsActivity.this, ScanDonorActivity.class);
+                intent.putExtra("EXPECTED_DONOR_UID", selectedDonor.uid);
                 startActivity(intent);
             } else {
                 Toast.makeText(this, "Pilih pendonor terlebih dahulu", Toast.LENGTH_SHORT).show();
@@ -139,6 +145,59 @@ public class DonorApplicantsActivity extends AppCompatActivity {
         });
 
         loadHospitalAndApplicantsRealtime();
+    }
+
+    private void confirmDonorArrivedManual() {
+        if (selectedDonor == null) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Konfirmasi Pendonor Tiba?")
+                .setMessage("Konfirmasi bahwa pendonor " + selectedDonor.name + " (" + selectedDonor.bloodType + ") telah tiba di " + hospitalName + " untuk melanjutkan ke pemindaian QR / input UID?")
+                .setPositiveButton("Ya, Pendonor Tiba", (dialog, which) -> {
+                    String arriveTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+
+                    selectedDonor.status = DonationFlowHelper.STATUS_ARRIVED;
+
+                    dbRef.child("applicants").child(broadcastId).child(selectedDonor.uid)
+                            .child("status").setValue(DonationFlowHelper.STATUS_ARRIVED);
+                    dbRef.child("applicants").child(broadcastId).child(selectedDonor.uid)
+                            .child("arriveTime").setValue(arriveTime);
+
+                    Map<String, Object> checkin = new HashMap<>();
+                    checkin.put("donorUid",     selectedDonor.uid);
+                    checkin.put("donorName",    selectedDonor.name);
+                    checkin.put("bloodType",    selectedDonor.bloodType);
+                    checkin.put("hospitalId",   hospitalUid);
+                    checkin.put("hospitalName", hospitalName);
+                    checkin.put("requestId",    broadcastId);
+                    checkin.put("arriveTime",   arriveTime);
+                    checkin.put("arrivedAt",    System.currentTimeMillis());
+                    checkin.put("status",       DonationFlowHelper.STATUS_ARRIVED);
+                    dbRef.child("checkins").child(selectedDonor.uid).setValue(checkin);
+
+                    DonationFlowHelper.appendHospitalMessageToChat(
+                            dbRef, hospitalUid, hospitalName,
+                            selectedDonor.uid, selectedDonor.name,
+                            broadcastId,
+                            "Pendonor " + selectedDonor.name + " telah dikonfirmasi tiba di " + hospitalName + ". Silakan lanjutkan pemindaian QR."
+                    );
+
+                    // Aktifkan tombol Scan QR di antrean & buka halaman ScanDonorActivity
+                    btnFinishProcess.setEnabled(true);
+                    btnFinishProcess.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#388E3C")));
+                    btnFinishProcess.setText("Siap Donor (Scan QR)");
+                    tvSelEta.setText("Pendonor telah dikonfirmasi tiba secara manual");
+                    tvSelEta.setTextColor(Color.parseColor("#2E7D32"));
+
+                    ivStep3.setImageResource(android.R.drawable.checkbox_on_background);
+                    tvStep3.setText("Siap Scan QR");
+                    tvStep3.setTextColor(Color.parseColor("#2E7D32"));
+
+                    Intent intent = new Intent(DonorApplicantsActivity.this, ScanDonorActivity.class);
+                    intent.putExtra("EXPECTED_DONOR_UID", selectedDonor.uid);
+                    startActivity(intent);
+                })
+                .setNegativeButton("Batal", null)
+                .show();
     }
 
     private void confirmCancelBroadcast() {
@@ -190,6 +249,7 @@ public class DonorApplicantsActivity extends AppCompatActivity {
     private void resetSelectedPanel() {
         tvSelectedStatus.setVisibility(View.VISIBLE);
         layoutSelectedInfo.setVisibility(View.GONE);
+        if (btnDonorArrived != null) btnDonorArrived.setVisibility(View.GONE);
         btnFinishProcess.setEnabled(false);
         btnFinishProcess.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#BDBDBD")));
         btnFinishProcess.setText("Menunggu Pendonor Tiba...");
@@ -223,7 +283,6 @@ public class DonorApplicantsActivity extends AppCompatActivity {
                 }
 
                 String reqBlood = reqSnap.child("bloodType").getValue(String.class);
-                Long reqBags = reqSnap.child("bagsNeeded").getValue(Long.class);
                 String reqHospId = reqSnap.child("hospitalId").getValue(String.class);
                 if (reqHospId != null && !reqHospId.isEmpty()) hospitalUid = reqHospId;
 
@@ -241,7 +300,10 @@ public class DonorApplicantsActivity extends AppCompatActivity {
 
                 for (DataSnapshot appSnap : appRoot.getChildren()) {
                     String status = appSnap.child("status").getValue(String.class);
-                    if ("REJECTED".equals(status) || "NOT_ELIGIBLE".equals(status) || "CANCELLED".equals(status)) {
+                    if ("REJECTED".equals(status)
+                            || "NOT_ELIGIBLE".equals(status)
+                            || "CANCELLED".equals(status)
+                            || "COMPLETED".equals(status)) {
                         continue;
                     }
 
@@ -313,19 +375,22 @@ public class DonorApplicantsActivity extends AppCompatActivity {
                         }
                     }
                     if (!stillActive) {
-                        String prevName = selectedDonor.name;
                         stopLiveDonorTracking();
                         selectedDonor = null;
+                        expandedDonorUid = null;
                         resetSelectedPanel();
-                        Toast.makeText(DonorApplicantsActivity.this,
-                                "Pendonor " + prevName + " tidak melanjutkan. Silakan pilih pendonor lain dari antrean.",
-                                Toast.LENGTH_LONG).show();
                     }
                 }
 
                 if (tvReqSummary != null) {
-                    tvReqSummary.setText((reqBlood != null ? reqBlood : "-") + " • "
-                            + (reqBags != null ? reqBags : 1) + " Kantong • "
+                    Long targetBags = reqSnap.child("targetBags").getValue(Long.class);
+                    if (targetBags == null) targetBags = reqSnap.child("bagsNeeded").getValue(Long.class);
+                    Long collectedBags = reqSnap.child("collectedBags").getValue(Long.class);
+                    long col = (collectedBags != null) ? collectedBags : 0L;
+                    long tgt = (targetBags != null) ? targetBags : 1L;
+
+                    tvReqSummary.setText((reqBlood != null ? reqBlood : "-") + " • Terkumpul "
+                            + col + " / " + tgt + " Kantong • "
                             + applicantsList.size() + " Pengajuan");
                 }
 
@@ -376,19 +441,35 @@ public class DonorApplicantsActivity extends AppCompatActivity {
 
         boolean isThisSelected = (selectedDonor != null && selectedDonor.uid.equals(applicant.uid))
                 || "APPROVED".equals(applicant.status)
-                || "ARRIVED".equals(applicant.status);
+                || "ARRIVED".equals(applicant.status)
+                || "DONATING".equals(applicant.status);
+
+        boolean isAnotherActive = (selectedDonor != null && !selectedDonor.uid.equals(applicant.uid));
 
         if (isThisSelected) {
             tvDistance.setText("Terpilih");
             tvDistance.setTextColor(Color.parseColor("#388E3C"));
             btnSelect.setEnabled(false);
             btnSelect.setText("✓ Sudah Disetujui");
+            btnSelect.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#388E3C")));
+        } else if (isAnotherActive) {
+            String distStr = (applicant.distanceKm < 1.0f)
+                    ? Math.max(10, Math.round(applicant.distanceKm * 1000)) + " m"
+                    : String.format(Locale.getDefault(), "%.2f km", applicant.distanceKm);
+            tvDistance.setText(distStr);
+            tvDistance.setTextColor(Color.parseColor("#9E9E9E"));
+            btnSelect.setEnabled(false);
+            btnSelect.setText("Sedang memproses pendonor lain");
+            btnSelect.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#9E9E9E")));
         } else {
             String distStr = (applicant.distanceKm < 1.0f)
                     ? Math.max(10, Math.round(applicant.distanceKm * 1000)) + " m"
                     : String.format(Locale.getDefault(), "%.2f km", applicant.distanceKm);
             tvDistance.setText(distStr);
             tvDistance.setTextColor(Color.parseColor("#D32F2F"));
+            btnSelect.setEnabled(true);
+            btnSelect.setText("✓ Setujui");
+            btnSelect.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#D32F2F")));
         }
 
         SimpleDateFormat sdf = new SimpleDateFormat("HH:mm · dd MMM yyyy", Locale.getDefault());
@@ -409,6 +490,10 @@ public class DonorApplicantsActivity extends AppCompatActivity {
         });
 
         btnSelect.setOnClickListener(v -> {
+            if (selectedDonor != null && !selectedDonor.uid.equals(applicant.uid)) {
+                Toast.makeText(this, "Tidak dapat memilih lebih dari 1 pendonor bersamaan. Selesaikan pendonor saat ini terlebih dahulu.", Toast.LENGTH_SHORT).show();
+                return;
+            }
             expandedDonorUid = null;
             selectedDonor = applicant;
 
@@ -444,6 +529,7 @@ public class DonorApplicantsActivity extends AppCompatActivity {
 
         tvSelectedStatus.setVisibility(View.GONE);
         layoutSelectedInfo.setVisibility(View.VISIBLE);
+        if (btnDonorArrived != null) btnDonorArrived.setVisibility(View.VISIBLE);
         tvSelName.setText(applicant.name + " (" + applicant.bloodType + ")");
 
         ivStep1.setImageResource(android.R.drawable.checkbox_on_background);
@@ -541,11 +627,16 @@ public class DonorApplicantsActivity extends AppCompatActivity {
                 ? Math.max(10, Math.round(roadMeters)) + " m"
                 : String.format(Locale.getDefault(), "%.2f km", roadMeters / 1000.0);
 
-        if (roadSeconds <= 60.0 || roadMeters <= 120.0) {
+        boolean isManuallyArrived = (selectedDonor != null
+                && DonationFlowHelper.STATUS_ARRIVED.equals(selectedDonor.status));
+
+        if (isManuallyArrived || roadSeconds <= 60.0 || roadMeters <= 120.0) {
             btnFinishProcess.setEnabled(true);
             btnFinishProcess.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#388E3C")));
             btnFinishProcess.setText("Siap Donor (Scan QR)");
-            tvSelEta.setText("Pendonor telah tiba di sekitar RS (" + distText + " via rute)");
+            tvSelEta.setText(isManuallyArrived
+                    ? "Pendonor telah dikonfirmasi tiba di RS"
+                    : "Pendonor telah tiba di sekitar RS (" + distText + " via rute)");
             tvSelEta.setTextColor(Color.parseColor("#2E7D32"));
 
             ivStep3.setImageResource(android.R.drawable.checkbox_on_background);

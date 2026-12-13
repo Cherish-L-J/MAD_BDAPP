@@ -683,8 +683,13 @@ public class MainActivity extends AppCompatActivity {
                         req.hospitalName = "Rumah Sakit";
                     }
 
-                    Long bags = child.child("bagsNeeded").getValue(Long.class);
-                    req.bagsNeeded = (bags != null) ? bags : 1;
+                    Long bags = child.child("targetBags").getValue(Long.class);
+                    if (bags == null) bags = child.child("bagsNeeded").getValue(Long.class);
+                    req.targetBags = (bags != null) ? bags : 1;
+                    req.bagsNeeded = req.targetBags;
+
+                    Long collected = child.child("collectedBags").getValue(Long.class);
+                    req.collectedBags = (collected != null) ? collected : 0;
 
                     Long ts = child.child("timestamp").getValue(Long.class);
                     req.timestamp = (ts != null) ? ts : 0;
@@ -787,7 +792,7 @@ public class MainActivity extends AppCompatActivity {
         card.setCardBackgroundColor(softColor);
         btnAccept.setBackgroundColor(accentColor);
         btnAccept.setTextColor(colorWhite);
-        tvBlood.setText(req.bloodType + " · " + req.bagsNeeded + " kantong dibutuhkan");
+        tvBlood.setText(req.bloodType + " · Terkumpul " + req.collectedBags + " / " + req.targetBags + " kantong");
         tvHospital.setText(req.hospitalName);
 
         if (tvTimer != null) {
@@ -975,6 +980,8 @@ public class MainActivity extends AppCompatActivity {
     private static class RequestData {
         String id, bloodType, message, status, hospitalName, urgencyLabel;
         long bagsNeeded;
+        long targetBags;
+        long collectedBags;
         long timestamp;
         boolean isEmergency;
         int urgencyLevel;

@@ -383,13 +383,23 @@
                         android:textColor="@color/ink"
                         android:layout_marginBottom="12dp"/>
 
-                    <!-- Checklist Kondisi Fisik Sehat -->
+                    <!-- Checklist Kondisi Fisik & Konsumsi Obat -->
                     <CheckBox
                         android:id="@+id/cb_physically_fit"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:text="Pendonor tampak sehat, tidak demam/flu, dan tidak mengonsumsi obat/antibiotik 3 hari terakhir"
+                        android:text="Pendonor fit (cukup tidur &amp; tidak lelah)"
+                        android:textSize="12sp"
+                        android:textColor="@color/ink"
+                        android:layout_marginBottom="6dp"/>
+
+                    <CheckBox
+                        android:id="@+id/cb_taking_medication"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:text="Sedang mengonsumsi obat-obatan / antibiotik"
                         android:textSize="12sp"
                         android:textColor="@color/ink"
                         android:layout_marginBottom="12dp"/>

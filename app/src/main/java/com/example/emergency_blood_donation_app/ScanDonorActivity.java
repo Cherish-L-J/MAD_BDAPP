@@ -38,9 +38,11 @@ public class ScanDonorActivity extends AppCompatActivity {
 
     private EditText etScanInput;
     private MaterialCardView cardNotFound;
+    private android.widget.Button btnCheckManual;
 
     private String hospitalUid = "";
     private String hospitalName = "Rumah Sakit";
+    private String expectedDonorUid = "";
 
     private final ActivityResultLauncher<ScanOptions> cameraScanner =
             registerForActivityResult(new ScanContract(), result -> {
@@ -59,8 +61,17 @@ public class ScanDonorActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         dbRef = FirebaseDatabase.getInstance(DonationFlowHelper.DB_URL).getReference();
 
-        etScanInput  = findViewById(R.id.et_scan_input);
-        cardNotFound = findViewById(R.id.card_not_found);
+        expectedDonorUid = getIntent().getStringExtra("EXPECTED_DONOR_UID");
+        if (expectedDonorUid == null) expectedDonorUid = "";
+
+        etScanInput    = findViewById(R.id.et_scan_input);
+        cardNotFound   = findViewById(R.id.card_not_found);
+        btnCheckManual = findViewById(R.id.btn_check_manual);
+
+        if (btnCheckManual != null) {
+            btnCheckManual.setEnabled(false);
+            btnCheckManual.setAlpha(0.45f);
+        }
 
         loadHospitalProfile();
 
@@ -71,6 +82,14 @@ public class ScanDonorActivity extends AppCompatActivity {
             viewfinder.setOnClickListener(v -> findViewById(R.id.btn_open_camera_scan).performClick());
         }
 
+        etScanInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                validateManualInput(s.toString());
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+
         etScanInput.setOnEditorActionListener((v, actionId, event) -> {
             boolean isDone  = (actionId == EditorInfo.IME_ACTION_DONE);
             boolean isEnter = (event != null
@@ -78,20 +97,24 @@ public class ScanDonorActivity extends AppCompatActivity {
                     && event.getAction() == KeyEvent.ACTION_DOWN);
             if (isDone || isEnter) {
                 String code = etScanInput.getText().toString().trim();
-                if (!code.isEmpty()) lookupDonorAndGoCheckup(code);
+                if (btnCheckManual != null && btnCheckManual.isEnabled() && !code.isEmpty()) {
+                    lookupDonorAndGoCheckup(code);
+                }
                 return true;
             }
             return false;
         });
 
-        findViewById(R.id.btn_check_manual).setOnClickListener(v -> {
-            String code = etScanInput.getText().toString().trim();
-            if (code.isEmpty()) {
-                Toast.makeText(this, "Kolom kosong. Scan atau ketik ID Sesi / UID pendonor.", Toast.LENGTH_SHORT).show();
-            } else {
-                lookupDonorAndGoCheckup(code);
-            }
-        });
+        if (btnCheckManual != null) {
+            btnCheckManual.setOnClickListener(v -> {
+                String code = etScanInput.getText().toString().trim();
+                if (code.isEmpty()) {
+                    Toast.makeText(this, "Kolom kosong. Masukkan UID pendonor yang sesuai.", Toast.LENGTH_SHORT).show();
+                } else {
+                    lookupDonorAndGoCheckup(code);
+                }
+            });
+        }
 
         findViewById(R.id.btn_open_camera_scan).setOnClickListener(v -> {
             ScanOptions options = new ScanOptions();
@@ -101,6 +124,34 @@ public class ScanDonorActivity extends AppCompatActivity {
             options.setBarcodeImageEnabled(false);
             cameraScanner.launch(options);
         });
+
+        validateManualInput(etScanInput.getText().toString());
+    }
+
+    private void validateManualInput(String typedText) {
+        if (btnCheckManual == null) return;
+        String cleanTyped = typedText.trim();
+        boolean isMatch = false;
+
+        if (!cleanTyped.isEmpty() && expectedDonorUid != null && !expectedDonorUid.isEmpty()) {
+            if (cleanTyped.equals(expectedDonorUid)) {
+                isMatch = true;
+            } else if (cleanTyped.equalsIgnoreCase("DNR-" + expectedDonorUid)) {
+                isMatch = true;
+            } else if (expectedDonorUid.length() >= 7 && cleanTyped.toLowerCase(Locale.ROOT).endsWith(expectedDonorUid.substring(0, 7).toLowerCase(Locale.ROOT))) {
+                isMatch = true;
+            } else if (cleanTyped.toUpperCase(Locale.ROOT).startsWith("DNR-") && expectedDonorUid.toLowerCase(Locale.ROOT).startsWith(cleanTyped.substring(4).trim().toLowerCase(Locale.ROOT))) {
+                isMatch = true;
+            }
+        }
+
+        if (isMatch) {
+            btnCheckManual.setEnabled(true);
+            btnCheckManual.setAlpha(1.0f);
+        } else {
+            btnCheckManual.setEnabled(false);
+            btnCheckManual.setAlpha(0.45f);
+        }
     }
 
     private void loadHospitalProfile() {
@@ -120,6 +171,26 @@ public class ScanDonorActivity extends AppCompatActivity {
                     }
                     @Override public void onCancelled(@NonNull DatabaseError error) {}
                 });
+
+        if (expectedDonorUid.isEmpty()) {
+            dbRef.child("emergency_requests").orderByChild("hospitalId").equalTo(hospitalUid)
+                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot reqsSnap) {
+                            for (DataSnapshot req : reqsSnap.getChildren()) {
+                                if ("ACTIVE".equals(req.child("status").getValue(String.class))) {
+                                    String selUid = req.child("selectedDonorUid").getValue(String.class);
+                                    if (selUid != null && !selUid.isEmpty()) {
+                                        expectedDonorUid = selUid;
+                                        validateManualInput(etScanInput.getText().toString());
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        @Override public void onCancelled(@NonNull DatabaseError error) {}
+                    });
+        }
     }
 
     private void lookupDonorAndGoCheckup(String rawInput) {

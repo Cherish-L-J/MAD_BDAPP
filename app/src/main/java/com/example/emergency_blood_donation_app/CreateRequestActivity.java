@@ -2,8 +2,11 @@ package com.example.emergency_blood_donation_app;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -16,6 +19,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -30,6 +34,9 @@ import java.util.Map;
 
 public class CreateRequestActivity extends AppCompatActivity {
 
+    public static final int STOCK_UPPER_BOUND = 15;
+    public static final int STOCK_WARNING_THRESHOLD = 6;
+
     private DatabaseReference dbRef;
     private FirebaseAuth mAuth;
 
@@ -40,6 +47,11 @@ public class CreateRequestActivity extends AppCompatActivity {
             R.id.btn_a_plus, R.id.btn_a_minus, R.id.btn_b_plus, R.id.btn_b_minus,
             R.id.btn_ab_plus, R.id.btn_ab_minus, R.id.btn_o_plus, R.id.btn_o_minus
     };
+
+    private final Map<String, Integer> hospitalStockMap = new HashMap<>();
+
+    private MaterialCardView cardStockWarning;
+    private TextView tvStockWarningMsg;
 
     private String selectedUrgency = "HIGH";
 
@@ -61,6 +73,9 @@ public class CreateRequestActivity extends AppCompatActivity {
         Button btnBroadcast = findViewById(R.id.btn_broadcast);
         ImageButton btnMinus = findViewById(R.id.btn_minus_bag);
         ImageButton btnPlus = findViewById(R.id.btn_plus_bag);
+
+        cardStockWarning = findViewById(R.id.card_stock_warning);
+        tvStockWarningMsg = findViewById(R.id.tv_stock_warning_msg);
 
         btnUrgencyHigh = findViewById(R.id.btn_urgency_high);
         btnUrgencyMid = findViewById(R.id.btn_urgency_mid);
@@ -84,12 +99,18 @@ public class CreateRequestActivity extends AppCompatActivity {
             bloodButtons[i] = findViewById(buttonIds[i]);
             final int idx = i;
             bloodButtons[i].setOnClickListener(v -> {
-                selectedBloodType = bloodTypes[idx];
+                String bt = bloodTypes[idx];
+                int count = hospitalStockMap.containsKey(bt) ? hospitalStockMap.get(bt) : 0;
+                if (count >= STOCK_UPPER_BOUND) {
+                    Toast.makeText(this, "Stok " + bt + " di RS sudah penuh (" + count + " kantong). Siaran darurat tidak diperlukan.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                selectedBloodType = bt;
                 updateBloodButtonsUI();
             });
         }
-        // Inisialisasi state tint awal agar klik pertama langsung berubah merah tanpa berkedip putih
         updateBloodButtonsUI();
+        loadHospitalStock();
 
         btnMinus.setOnClickListener(v -> {
             String cur = etBags.getText().toString();
@@ -99,7 +120,26 @@ public class CreateRequestActivity extends AppCompatActivity {
         btnPlus.setOnClickListener(v -> {
             String cur = etBags.getText().toString();
             int val = cur.isEmpty() ? 0 : Integer.parseInt(cur);
-            etBags.setText(String.valueOf(val + 1));
+            if (val < 10) etBags.setText(String.valueOf(val + 1));
+        });
+
+        etBags.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                String valStr = s.toString();
+                if (!valStr.isEmpty()) {
+                    try {
+                        int v = Integer.parseInt(valStr);
+                        if (v > 10) {
+                            etBags.setText("10");
+                            etBags.setSelection(2);
+                            Toast.makeText(CreateRequestActivity.this, "Maksimal 10 kantong per siaran", Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
         });
 
         btnBroadcast.setOnClickListener(v -> {
@@ -116,8 +156,14 @@ public class CreateRequestActivity extends AppCompatActivity {
             } catch (NumberFormatException e) {
                 parsedBags = 0;
             }
-            if (parsedBags <= 0) {
-                etBags.setError("Jumlah tidak valid");
+            if (parsedBags < 1) {
+                etBags.setError("Jumlah minimal 1 kantong");
+                Toast.makeText(this, "Jumlah kantong minimal 1", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (parsedBags > 10) {
+                etBags.setError("Jumlah maksimal 10 kantong");
+                Toast.makeText(this, "Jumlah kantong maksimal 10", Toast.LENGTH_SHORT).show();
                 return;
             }
             final int bags = parsedBags;
@@ -194,6 +240,8 @@ public class CreateRequestActivity extends AppCompatActivity {
                     requestMap.put("locationLabel", locText);
                     requestMap.put("bloodType", selectedBloodType);
                     requestMap.put("bagsNeeded", bags);
+                    requestMap.put("targetBags", bags);
+                    requestMap.put("collectedBags", 0L);
                     requestMap.put("message", message);
                     requestMap.put("timestamp", now);
                     requestMap.put("status", "ACTIVE");
@@ -203,7 +251,6 @@ public class CreateRequestActivity extends AppCompatActivity {
                     requestMap.put("urgencyLevel", urgencyLevel);
 
                     final String finalHospitalName = hospitalName;
-                    final String finalLocText = locText;
 
                     newReqRef.setValue(requestMap)
                             .addOnSuccessListener(a -> {
@@ -213,6 +260,8 @@ public class CreateRequestActivity extends AppCompatActivity {
                                 notifMap.put("hospitalName", finalHospitalName);
                                 notifMap.put("bloodType", selectedBloodType);
                                 notifMap.put("bagsNeeded", bags);
+                                notifMap.put("targetBags", bags);
+                                notifMap.put("collectedBags", 0L);
                                 notifMap.put("urgencyLabel", urgencyLabel);
                                 notifMap.put("message", message);
                                 notifMap.put("timestamp", now);
@@ -233,7 +282,29 @@ public class CreateRequestActivity extends AppCompatActivity {
         });
     }
 
+    private void loadHospitalStock() {
+        if (DemoSessionManager.isDemoMode()) return;
+        if (mAuth.getCurrentUser() == null) return;
+        String hospId = mAuth.getCurrentUser().getUid();
 
+        dbRef.child("Users").child(hospId).child("stock")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        hospitalStockMap.clear();
+                        for (String bt : bloodTypes) {
+                            String valStr = snapshot.child(bt).getValue(String.class);
+                            int val = 0;
+                            if (valStr != null) {
+                                try { val = Integer.parseInt(valStr.trim()); } catch (Exception ignored) {}
+                            }
+                            hospitalStockMap.put(bt, val);
+                        }
+                        updateBloodButtonsUI();
+                    }
+                    @Override public void onCancelled(@NonNull DatabaseError error) {}
+                });
+    }
 
     private void selectUrgency(String level) {
         selectedUrgency = level;
@@ -281,18 +352,53 @@ public class CreateRequestActivity extends AppCompatActivity {
         int colorWhite = getResources().getColor(R.color.white, getTheme());
         int colorInk = getResources().getColor(R.color.ink, getTheme());
 
+        boolean selectedWarning = false;
+        String warningText = "";
+
         for (int i = 0; i < bloodButtons.length; i++) {
             Button btn = bloodButtons[i];
-            if (bloodTypes[i].equals(selectedBloodType)) {
-                ViewCompat.setBackgroundTintList(btn, ColorStateList.valueOf(colorSelected));
-                btn.setBackgroundColor(colorSelected);
-                btn.setTextColor(colorWhite);
-            } else {
+            String bt = bloodTypes[i];
+            int stockCount = hospitalStockMap.containsKey(bt) ? hospitalStockMap.get(bt) : 0;
+
+            if (stockCount >= STOCK_UPPER_BOUND) {
+                // Zona 1: Stok Berlebih / Batas Atas (>= 15 kantong) -> Nonaktifkan tombol
+                btn.setEnabled(false);
+                btn.setAlpha(0.45f);
                 ViewCompat.setBackgroundTintList(btn, ColorStateList.valueOf(colorUnselected));
-                btn.setBackgroundColor(colorUnselected);
-                btn.setTextColor(colorInk);
+                btn.setTextColor(Color.parseColor("#9E9E9E"));
+                if (bt.equals(selectedBloodType)) {
+                    selectedBloodType = "";
+                }
+            } else {
+                btn.setEnabled(true);
+                btn.setAlpha(1.0f);
+                if (bt.equals(selectedBloodType)) {
+                    ViewCompat.setBackgroundTintList(btn, ColorStateList.valueOf(colorSelected));
+                    btn.setBackgroundColor(colorSelected);
+                    btn.setTextColor(colorWhite);
+
+                    if (stockCount >= STOCK_WARNING_THRESHOLD) {
+                        // Zona 2: Stok Cukup / Waspada (6 – 14 kantong) -> Tampilkan banner peringatan
+                        selectedWarning = true;
+                        warningText = "Perhatian: Stok darah " + bt + " di RS saat ini masih tersedia " + stockCount + " kantong. Pastikan siaran darurat memang diperlukan.";
+                    }
+                    // Zona 3: Stok Menipis / Kritis (0 – 5 kantong) -> Aktif normal tanpa hambatan
+                } else {
+                    ViewCompat.setBackgroundTintList(btn, ColorStateList.valueOf(colorUnselected));
+                    btn.setBackgroundColor(colorUnselected);
+                    btn.setTextColor(colorInk);
+                }
             }
             btn.invalidate();
+        }
+
+        if (cardStockWarning != null && tvStockWarningMsg != null) {
+            if (selectedWarning) {
+                cardStockWarning.setVisibility(android.view.View.VISIBLE);
+                tvStockWarningMsg.setText(warningText);
+            } else {
+                cardStockWarning.setVisibility(android.view.View.GONE);
+            }
         }
     }
 }

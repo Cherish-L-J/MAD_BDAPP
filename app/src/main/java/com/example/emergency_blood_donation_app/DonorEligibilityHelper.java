@@ -39,16 +39,24 @@ public class DonorEligibilityHelper {
 
         DataSnapshot userSnap = rootSnap.child("Users").child(uid);
 
-        // 1. Cek penangguhan 1 hari (24 jam) akibat tidak lolos cek offline di RS
-        Long deferralUntil = userSnap.child("offlineDeferralUntil").getValue(Long.class);
-        if (deferralUntil != null && deferralUntil > System.currentTimeMillis()) {
+        // 1. Cek penangguhan dinamis akibat tidak lolos checkup RS (ineligibleUntil / offlineDeferralUntil)
+        Long ineligibleUntil = userSnap.child("ineligibleUntil").getValue(Long.class);
+        if (ineligibleUntil == null) {
+            ineligibleUntil = userSnap.child("offlineDeferralUntil").getValue(Long.class);
+        }
+        if (ineligibleUntil != null && ineligibleUntil > System.currentTimeMillis()) {
             String untilStr = new SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
-                    .format(new Date(deferralUntil));
-            String rawReason = userSnap.child("offlineDeferralReason").getValue(String.class);
+                    .format(new Date(ineligibleUntil));
+            String rawReason = userSnap.child("ineligibleReason").getValue(String.class);
+            if (rawReason == null || rawReason.isEmpty()) {
+                rawReason = userSnap.child("offlineDeferralReason").getValue(String.class);
+            }
+            String durationText = userSnap.child("ineligibleDurationText").getValue(String.class);
+            String durationInfo = (durationText != null && !durationText.isEmpty()) ? " (" + durationText + ")" : "";
             String reasonDetail = (rawReason != null && !rawReason.isEmpty())
-                    ? rawReason + ". Dapat mencoba kembali setelah " + untilStr + "."
-                    : "Belum lolos pemeriksaan fisik RS. Dapat mencoba kembali setelah " + untilStr + ".";
-            return new EligibilityResult(false, "Tidak layak", reasonDetail);
+                    ? rawReason + durationInfo + ". Otomatis kembali layak pada " + untilStr + "."
+            : "Belum memenuhi syarat pemeriksaan fisik RS" + durationInfo + ". Otomatis kembali layak pada " + untilStr + ".";
+            return new EligibilityResult(false, "Tidak Layak Donor", reasonDetail);
         }
 
         // 2. Cek jeda minimal 2 bulan kalender sejak donor terakhir

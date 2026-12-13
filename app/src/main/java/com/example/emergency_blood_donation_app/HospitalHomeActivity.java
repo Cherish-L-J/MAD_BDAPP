@@ -52,6 +52,9 @@ public class HospitalHomeActivity extends AppCompatActivity {
     private final Map<String, Integer> avgDailyUsageMap = new HashMap<>();
     private final String[] bloodTypes = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"};
 
+    private final android.os.Handler stockDebounceHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Map<String, Runnable> stockSaveRunnables = new HashMap<>();
+
     private String currentHospitalName = "Rumah Sakit";
     private String currentHospitalCity = "Mencari lokasi...";
     private String currentHospitalUid  = "";
@@ -370,18 +373,24 @@ public class HospitalHomeActivity extends AppCompatActivity {
         tvWarningOMinus = findViewById(R.id.tv_warning_o_minus);
     }
 
+    private void updateStockFieldIfUnfocused(EditText etStock, String value) {
+        if (etStock != null && !etStock.hasFocus()) {
+            etStock.setText(value != null ? value : "");
+        }
+    }
+
     private void loadStockAndSetupListeners(DataSnapshot snapshot) {
         isBindingInitialStock = true;
         if (snapshot.hasChild("stock")) {
             DataSnapshot stock = snapshot.child("stock");
-            etStockAPlus.setText(stock.child("A+").getValue(String.class));
-            etStockAMinus.setText(stock.child("A-").getValue(String.class));
-            etStockBPlus.setText(stock.child("B+").getValue(String.class));
-            etStockBMinus.setText(stock.child("B-").getValue(String.class));
-            etStockABPlus.setText(stock.child("AB+").getValue(String.class));
-            etStockABMinus.setText(stock.child("AB-").getValue(String.class));
-            etStockOPlus.setText(stock.child("O+").getValue(String.class));
-            etStockOMinus.setText(stock.child("O-").getValue(String.class));
+            updateStockFieldIfUnfocused(etStockAPlus, stock.child("A+").getValue(String.class));
+            updateStockFieldIfUnfocused(etStockAMinus, stock.child("A-").getValue(String.class));
+            updateStockFieldIfUnfocused(etStockBPlus, stock.child("B+").getValue(String.class));
+            updateStockFieldIfUnfocused(etStockBMinus, stock.child("B-").getValue(String.class));
+            updateStockFieldIfUnfocused(etStockABPlus, stock.child("AB+").getValue(String.class));
+            updateStockFieldIfUnfocused(etStockABMinus, stock.child("AB-").getValue(String.class));
+            updateStockFieldIfUnfocused(etStockOPlus, stock.child("O+").getValue(String.class));
+            updateStockFieldIfUnfocused(etStockOMinus, stock.child("O-").getValue(String.class));
         }
 
         if (isHospitalVerified) {
@@ -461,35 +470,84 @@ public class HospitalHomeActivity extends AppCompatActivity {
                 if (stockStr.isEmpty()) {
                     tvWarning.setVisibility(View.GONE);
                     toggle.setEnabled(true);
-                    return;
-                }
-
-                int currentStock = parsePositiveIntOrZero(stockStr);
-                int minUsage = avgDailyUsageMap.getOrDefault(bloodType, 5);
-                int maxStock = minUsage * 6;
-
-                if (currentStock > maxStock) {
-                    toggle.setChecked(false);
-                    toggle.setEnabled(false);
-                    tvWarning.setVisibility(View.VISIBLE);
-                    tvWarning.setTextColor(Color.parseColor("#D32F2F"));
-                    tvWarning.setText("Stok melebihi batas bank darah (maks. " + maxStock + " kantong). Tidak bisa menerima donor.");
-                } else if (currentStock < minUsage) {
-                    toggle.setEnabled(true);
-                    toggle.setChecked(true);
-                    tvWarning.setVisibility(View.VISIBLE);
-                    tvWarning.setTextColor(Color.parseColor("#D32F2F"));
-                    tvWarning.setText("Stok di bawah rata-rata penggunaan harian (min. " + minUsage + " kantong). Butuh donor!");
                 } else {
-                    toggle.setEnabled(true);
-                    toggle.setChecked(false);
-                    tvWarning.setVisibility(View.VISIBLE);
-                    tvWarning.setTextColor(Color.parseColor("#2E7D32"));
-                    tvWarning.setText("Stok mencukupi rata-rata harian (" + minUsage + "–" + maxStock + " kantong).");
+                    int currentStock = parsePositiveIntOrZero(stockStr);
+                    int minUsage = avgDailyUsageMap.getOrDefault(bloodType, 5);
+                    int maxStock = minUsage * 6;
+
+                    if (currentStock > maxStock) {
+                        toggle.setChecked(false);
+                        toggle.setEnabled(false);
+                        tvWarning.setVisibility(View.VISIBLE);
+                        tvWarning.setTextColor(Color.parseColor("#D32F2F"));
+                        tvWarning.setText("Stok melebihi batas bank darah (maks. " + maxStock + " kantong). Tidak bisa menerima donor.");
+                    } else if (currentStock < minUsage) {
+                        toggle.setEnabled(true);
+                        toggle.setChecked(true);
+                        tvWarning.setVisibility(View.VISIBLE);
+                        tvWarning.setTextColor(Color.parseColor("#D32F2F"));
+                        tvWarning.setText("Stok di bawah rata-rata penggunaan harian (min. " + minUsage + " kantong). Butuh donor!");
+                    } else {
+                        toggle.setEnabled(true);
+                        toggle.setChecked(false);
+                        tvWarning.setVisibility(View.VISIBLE);
+                        tvWarning.setTextColor(Color.parseColor("#2E7D32"));
+                        tvWarning.setText("Stok mencukupi rata-rata harian (" + minUsage + "–" + maxStock + " kantong).");
+                    }
                 }
-                saveToggleState(bloodType, toggle.isChecked());
+
+                Runnable existing = stockSaveRunnables.remove(bloodType);
+                if (existing != null) {
+                    stockDebounceHandler.removeCallbacks(existing);
+                }
+
+                if (!stockStr.isEmpty()) {
+                    Runnable saveTask = () -> saveSingleStockSilently(bloodType, stockStr, toggle.isChecked());
+                    stockSaveRunnables.put(bloodType, saveTask);
+                    stockDebounceHandler.postDelayed(saveTask, 600);
+                }
             }
             @Override public void afterTextChanged(Editable s) {}
+        });
+
+        etStock.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) {
+                Runnable pending = stockSaveRunnables.remove(bloodType);
+                if (pending != null) {
+                    stockDebounceHandler.removeCallbacks(pending);
+                }
+                if (!isBindingInitialStock && isHospitalVerified && !currentHospitalUid.isEmpty()) {
+                    String val = etStock.getText().toString().trim();
+                    if (val.isEmpty()) {
+                        val = "0";
+                        isBindingInitialStock = true;
+                        etStock.setText("0");
+                        isBindingInitialStock = false;
+                    }
+                    saveSingleStockSilently(bloodType, val, toggle.isChecked());
+                }
+            }
+        });
+
+        etStock.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                    || actionId == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT) {
+                Runnable pending = stockSaveRunnables.remove(bloodType);
+                if (pending != null) {
+                    stockDebounceHandler.removeCallbacks(pending);
+                }
+                if (!isBindingInitialStock && isHospitalVerified && !currentHospitalUid.isEmpty()) {
+                    String val = etStock.getText().toString().trim();
+                    if (val.isEmpty()) {
+                        val = "0";
+                        isBindingInitialStock = true;
+                        etStock.setText("0");
+                        isBindingInitialStock = false;
+                    }
+                    saveSingleStockSilently(bloodType, val, toggle.isChecked());
+                }
+            }
+            return false;
         });
 
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -506,6 +564,14 @@ public class HospitalHomeActivity extends AppCompatActivity {
                 checkAndCreateNormalBroadcast(currentHospitalUid);
             }
         });
+    }
+
+    private void saveSingleStockSilently(String bloodType, String stockStr, boolean isChecked) {
+        if (!isHospitalVerified || mAuth.getCurrentUser() == null || currentHospitalUid.isEmpty()) return;
+        String userId = currentHospitalUid;
+        dbRef.child("Users").child(userId).child("stock").child(bloodType).setValue(stockStr);
+        dbRef.child("Users").child(userId).child("stock_status").child(bloodType).setValue(isChecked);
+        checkAndCreateNormalBroadcast(userId);
     }
 
     private void saveToggleState(String bloodType, boolean isChecked) {
@@ -601,7 +667,6 @@ public class HospitalHomeActivity extends AppCompatActivity {
                         for (DataSnapshot child : activeSnapshots) {
                             String reqId     = child.getKey();
                             String bloodType = child.child("bloodType").getValue(String.class);
-                            Long   bags      = child.child("bagsNeeded").getValue(Long.class);
                             int    urgLevel  = getUrgencyLevelFromSnapshot(child);
 
                             View view = LayoutInflater.from(HospitalHomeActivity.this)
@@ -633,8 +698,14 @@ public class HospitalHomeActivity extends AppCompatActivity {
                             tvStatus.setTextColor(cardColor);
                             btnDetail.setTextColor(cardColor);
 
+                            Long targetBags    = child.child("targetBags").getValue(Long.class);
+                            if (targetBags == null) targetBags = child.child("bagsNeeded").getValue(Long.class);
+                            Long collectedBags = child.child("collectedBags").getValue(Long.class);
+                            long col = (collectedBags != null) ? collectedBags : 0L;
+                            long tgt = (targetBags != null) ? targetBags : 1L;
+
                             tvId.setText("ID: " + reqId);
-                            tvBlood.setText("Butuh Darah " + bloodType + " (" + (bags != null ? bags : 1) + " Kantong)");
+                            tvBlood.setText("Butuh Darah " + bloodType + " • Terkumpul " + col + " / " + tgt + " Kantong");
 
                             btnDetail.setOnClickListener(v -> {
                                 Intent intent = new Intent(HospitalHomeActivity.this, DonorApplicantsActivity.class);
