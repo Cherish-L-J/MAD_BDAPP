@@ -103,14 +103,8 @@ public class TicketActivity extends AppCompatActivity {
 
         if (btnCancel != null) {
             btnCancel.setOnClickListener(v ->
-                    new androidx.appcompat.app.AlertDialog.Builder(this)
-                            .setTitle("Batalkan Kehadiran?")
-                            .setMessage("Apakah Anda yakin ingin membatalkan kehadiran?\n\n" +
-                                    "RS akan diberi tahu bahwa Anda tidak bisa hadir.")
-                            .setPositiveButton("Ya, Batalkan", (dialog, which) ->
-                                    cancelAndGoBack(uid))
-                            .setNegativeButton("Tidak", null)
-                            .show()
+                    CancellationHelper.showCancellationDialog(this, false, reason ->
+                            cancelAndGoBack(uid, reason))
             );
         }
 
@@ -219,7 +213,7 @@ public class TicketActivity extends AppCompatActivity {
         finish();
     }
 
-    private void cancelAndGoBack(String uid) {
+    private void cancelAndGoBack(String uid, String reason) {
         if (DemoSessionManager.isDemoMode() || uid.equals("UNKNOWN-UID")) {
             Toast.makeText(this, "Kehadiran dibatalkan.", Toast.LENGTH_SHORT).show();
             startActivity(new Intent(this, MainActivity.class));
@@ -231,17 +225,21 @@ public class TicketActivity extends AppCompatActivity {
                         "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference();
 
-        String dateStr = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date());
-        String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+        long now = System.currentTimeMillis();
+        String dateStr = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date(now));
+        String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now));
         Map<String, Object> cancelHistory = new HashMap<>();
         cancelHistory.put("hospitalName", hospitalName != null ? hospitalName : "Rumah Sakit");
         cancelHistory.put("bloodType", donorBloodType != null ? donorBloodType : "-");
         cancelHistory.put("date", dateStr);
         cancelHistory.put("arriveTime", timeStr);
-        cancelHistory.put("timestamp", System.currentTimeMillis());
+        cancelHistory.put("timestamp", now);
         cancelHistory.put("requestId", requestId != null ? requestId : "");
         cancelHistory.put("status", "DIBATALKAN");
-        cancelHistory.put("rejectionReason", "Kehadiran dibatalkan oleh pendonor sebelum proses donor berlangsung.");
+        cancelHistory.put("cancelReason", reason);
+        cancelHistory.put("cancelledBy", "Pendonor");
+        cancelHistory.put("cancelledAt", now);
+        cancelHistory.put("rejectionReason", reason);
         dbRef.child("donorHistory").child(uid).push().setValue(cancelHistory);
 
         dbRef.child("checkins").child(uid).removeValue();

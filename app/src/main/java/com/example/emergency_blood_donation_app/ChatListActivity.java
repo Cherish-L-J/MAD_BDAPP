@@ -72,7 +72,11 @@ public class ChatListActivity extends AppCompatActivity {
 
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser == null) {
-            startActivity(new Intent(this, LoginActivity.class));
+            if (GuestModeManager.isGuestMode(this)) {
+                GuestModeManager.requireAuthOrWarn(this, "membuka menu obrolan");
+            } else {
+                startActivity(new Intent(this, LoginActivity.class));
+            }
             finish();
             return;
         }

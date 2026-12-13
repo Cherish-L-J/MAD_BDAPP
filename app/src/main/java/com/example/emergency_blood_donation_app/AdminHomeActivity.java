@@ -186,7 +186,7 @@ public class AdminHomeActivity extends AppCompatActivity {
                     if (neededBloods.isEmpty()) continue;
 
                     normalCount++;
-                    addNormalShareCard(hospName, locLabel, neededBloods);
+                    addNormalShareCard(hospId, hospName, locLabel, neededBloods);
                 }
 
                 if (normalCount == 0) {
@@ -258,19 +258,22 @@ public class AdminHomeActivity extends AppCompatActivity {
         btnAction.setBackgroundColor(accentColor);
         btnAction.setTextColor(getResources().getColor(android.R.color.white, getTheme()));
         btnAction.setOnClickListener(v -> {
-            String shareText = "[INFO DONOR DARAH DARURAT]\n"
+            String reqId = (req.id != null && !req.id.isEmpty()) ? req.id : "";
+            String deepLinkUrl = "https://doomdoomteam-flame.vercel.app/#/broadcast/" + reqId;
+            String shareText = "🚨 [INFO DONOR DARAH DARURAT] 🚨\n"
                     + "Status: " + badgeText.replace("● ", "") + "\n"
                     + "Rumah Sakit: " + req.hospitalName + "\n"
                     + "Golongan Darah: " + req.bloodType + " (" + req.bagsNeeded + " kantong)\n"
                     + (req.message != null && !req.message.trim().isEmpty() ? "Catatan: " + req.message.trim() + "\n" : "")
-                    + "\nSegera buka aplikasi Donor Darah Darurat untuk membantu!";
+                    + "\n🔗 Tautan Aplikasi:\n" + deepLinkUrl
+                    + "\n\nSegera buka aplikasi Donor Darah Darurat untuk membantu!";
             shareTextIntent(shareText);
         });
 
         emergencyContainer.addView(view);
     }
 
-    private void addNormalShareCard(String hospName, String locLabel, List<String> neededBloods) {
+    private void addNormalShareCard(String broadcastId, String hospName, String locLabel, List<String> neededBloods) {
         View cardView = LayoutInflater.from(this).inflate(R.layout.item_normal_stock_request, normalContainer, false);
 
         TextView tvHospName = cardView.findViewById(R.id.tv_normal_hospital_name);
@@ -290,11 +293,14 @@ public class AdminHomeActivity extends AppCompatActivity {
         btnRoute.setVisibility(View.GONE);
         btnChat.setText("Bagikan Info Stok");
         btnChat.setOnClickListener(v -> {
+            String bId = (broadcastId != null && !broadcastId.isEmpty()) ? broadcastId : "";
+            String deepLinkUrl = "https://doomdoomteam-flame.vercel.app/#/broadcast/" + bId;
             String shareText = "[INFO KEBUTUHAN DONOR DARAH]\n"
                     + "Rumah Sakit: " + hospName + "\n"
                     + "Lokasi: " + locLabel + "\n"
-                    + "Golongan Darah Dibutuhkan: " + joinedBloods + "\n\n"
-                    + "Bantu sebarkan informasi ini kepada pendonor terdekat!";
+                    + "Golongan Darah Dibutuhkan: " + joinedBloods + "\n"
+                    + "\n🔗 Tautan Aplikasi:\n" + deepLinkUrl
+                    + "\n\nBantu sebarkan informasi ini kepada pendonor terdekat!";
             shareTextIntent(shareText);
         });
 

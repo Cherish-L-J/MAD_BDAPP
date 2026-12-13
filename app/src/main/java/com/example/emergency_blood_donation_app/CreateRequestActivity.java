@@ -68,6 +68,9 @@ public class CreateRequestActivity extends AppCompatActivity {
                         "https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app")
                 .getReference();
 
+        android.view.View btnBack = findViewById(R.id.btn_create_request_back);
+        if (btnBack != null) btnBack.setOnClickListener(v -> finish());
+
         EditText etBags = findViewById(R.id.et_bags_needed);
         EditText etMessage = findViewById(R.id.et_message);
         Button btnBroadcast = findViewById(R.id.btn_broadcast);

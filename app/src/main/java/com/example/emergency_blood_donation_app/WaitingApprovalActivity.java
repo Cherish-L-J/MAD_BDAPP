@@ -51,6 +51,12 @@ public class WaitingApprovalActivity extends AppCompatActivity {
             finishAffinity();
         });
 
+        android.view.View btnBack = findViewById(R.id.btn_wait_back);
+        if (btnBack != null) btnBack.setOnClickListener(v -> {
+            startActivity(new Intent(this, MainActivity.class));
+            finishAffinity();
+        });
+
         listenApprovalFromHospital();
     }
 

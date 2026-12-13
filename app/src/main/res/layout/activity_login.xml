@@ -161,6 +161,16 @@
             android:textColor="@color/ink_soft"
             android:gravity="center"
             android:layout_marginTop="12dp"
+            android:layout_marginBottom="4dp"/>
+
+        <TextView
+            android:id="@+id/tv_go_to_guest"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="Lanjutkan sebagai Tamu (Mode Lihat Saja)"
+            android:textSize="13sp"
+            android:textColor="@color/urgent"
+            android:gravity="center"
             android:layout_marginBottom="24dp"/>
 
     </LinearLayout>

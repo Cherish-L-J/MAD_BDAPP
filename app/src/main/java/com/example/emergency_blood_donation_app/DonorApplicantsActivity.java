@@ -126,6 +126,9 @@ public class DonorApplicantsActivity extends AppCompatActivity {
 
         resetSelectedPanel();
 
+        View btnBack = findViewById(R.id.btn_donor_applicants_back);
+        if (btnBack != null) btnBack.setOnClickListener(v -> finish());
+
         if (btnCancelBroadcast != null) {
             btnCancelBroadcast.setOnClickListener(v -> confirmCancelBroadcast());
         }
@@ -202,48 +205,50 @@ public class DonorApplicantsActivity extends AppCompatActivity {
 
     private void confirmCancelBroadcast() {
         if (broadcastId.isEmpty()) return;
-        new AlertDialog.Builder(this)
-                .setTitle("Batalkan Emergency Broadcast?")
-                .setMessage("Permintaan darah ini akan dihapus dari daftar aktif dan tidak lagi ditampilkan kepada pendonor.")
-                .setPositiveButton("Ya, Batalkan", (dialog, which) -> {
-                    long now = System.currentTimeMillis();
-                    String dateStr = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date(now));
-                    String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now));
+        CancellationHelper.showCancellationDialog(this, true, reason -> {
+            long now = System.currentTimeMillis();
+            String dateStr = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date(now));
+            String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now));
+            String cancelBy = hospitalName != null ? hospitalName : "Rumah Sakit";
 
-                    dbRef.child("emergency_requests").child(broadcastId).child("status").setValue("CANCELLED");
-                    dbRef.child("emergency_requests").child(broadcastId).child("cancelledAt").setValue(now);
-                    dbRef.child("broadcast_notifications").child(broadcastId).removeValue();
-                    dbRef.child("applicants").child(broadcastId).addListenerForSingleValueEvent(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            for (DataSnapshot app : snapshot.getChildren()) {
-                                String dUid = app.getKey();
-                                String bType = app.child("bloodType").getValue(String.class);
-                                app.getRef().child("status").setValue("CANCELLED");
-                                if (dUid != null) {
-                                    dbRef.child("checkins").child(dUid).removeValue();
+            dbRef.child("emergency_requests").child(broadcastId).child("status").setValue("CANCELLED");
+            dbRef.child("emergency_requests").child(broadcastId).child("cancelledAt").setValue(now);
+            dbRef.child("emergency_requests").child(broadcastId).child("cancelReason").setValue(reason);
+            dbRef.child("emergency_requests").child(broadcastId).child("cancelledBy").setValue(cancelBy);
+            dbRef.child("broadcast_notifications").child(broadcastId).removeValue();
 
-                                    Map<String, Object> cancelHist = new HashMap<>();
-                                    cancelHist.put("hospitalName", hospitalName);
-                                    cancelHist.put("bloodType", bType != null ? bType : "-");
-                                    cancelHist.put("date", dateStr);
-                                    cancelHist.put("arriveTime", timeStr);
-                                    cancelHist.put("timestamp", now);
-                                    cancelHist.put("requestId", broadcastId);
-                                    cancelHist.put("status", "DIBATALKAN");
-                                    cancelHist.put("rejectionReason", "Permintaan darah darurat ini telah dibatalkan oleh pihak " + hospitalName + ".");
-                                    dbRef.child("donorHistory").child(dUid).push().setValue(cancelHist);
-                                }
-                            }
-                            Toast.makeText(DonorApplicantsActivity.this,
-                                    "Emergency broadcast telah dibatalkan.", Toast.LENGTH_SHORT).show();
-                            finish();
+            dbRef.child("applicants").child(broadcastId).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    for (DataSnapshot app : snapshot.getChildren()) {
+                        String dUid = app.getKey();
+                        String bType = app.child("bloodType").getValue(String.class);
+                        app.getRef().child("status").setValue("CANCELLED");
+                        if (dUid != null) {
+                            dbRef.child("checkins").child(dUid).removeValue();
+
+                            Map<String, Object> cancelHist = new HashMap<>();
+                            cancelHist.put("hospitalName", hospitalName);
+                            cancelHist.put("bloodType", bType != null ? bType : "-");
+                            cancelHist.put("date", dateStr);
+                            cancelHist.put("arriveTime", timeStr);
+                            cancelHist.put("timestamp", now);
+                            cancelHist.put("requestId", broadcastId);
+                            cancelHist.put("status", "DIBATALKAN");
+                            cancelHist.put("cancelReason", reason);
+                            cancelHist.put("cancelledBy", cancelBy);
+                            cancelHist.put("cancelledAt", now);
+                            cancelHist.put("rejectionReason", reason);
+                            dbRef.child("donorHistory").child(dUid).push().setValue(cancelHist);
                         }
-                        @Override public void onCancelled(@NonNull DatabaseError error) { finish(); }
-                    });
-                })
-                .setNegativeButton("Tidak", null)
-                .show();
+                    }
+                    Toast.makeText(DonorApplicantsActivity.this,
+                            "Broadcast dibatalkan: " + reason, Toast.LENGTH_SHORT).show();
+                    finish();
+                }
+                @Override public void onCancelled(@NonNull DatabaseError error) { finish(); }
+            });
+        });
     }
 
     private void resetSelectedPanel() {

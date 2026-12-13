@@ -1,6 +1,7 @@
 package com.example.emergency_blood_donation_app;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -18,6 +19,7 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class LoginActivity extends AppCompatActivity {
@@ -33,10 +35,33 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
 
+        // 1. Intercept incoming broadcast deep links when unauthenticated or deep linked
+        Intent incomingIntent = getIntent();
+        if (incomingIntent != null) {
+            String broadcastId = extractBroadcastIdFromUri(incomingIntent.getData());
+            if (broadcastId == null || broadcastId.isEmpty()) {
+                broadcastId = incomingIntent.getStringExtra("EXTRA_BROADCAST_ID");
+            }
+            if (broadcastId == null || broadcastId.isEmpty()) {
+                broadcastId = incomingIntent.getStringExtra(RequestDetailActivity.EXTRA_REQUEST_ID);
+            }
+            if (broadcastId != null && !broadcastId.isEmpty()) {
+                if (mAuth.getCurrentUser() == null) {
+                    GuestModeManager.setGuestMode(this, true);
+                }
+                Intent mainIntent = new Intent(this, MainActivity.class);
+                mainIntent.putExtra(RequestDetailActivity.EXTRA_REQUEST_ID, broadcastId);
+                startActivity(mainIntent);
+                finish();
+                return;
+            }
+        }
+
         mAuth = FirebaseAuth.getInstance();
         dbRef = FirebaseDatabase.getInstance("https://blooddonorsss-default-rtdb.asia-southeast1.firebasedatabase.app").getReference();
 
         if (mAuth.getCurrentUser() != null) {
+            GuestModeManager.clearGuestMode(this);
             checkUserRoleAndRedirect(mAuth.getCurrentUser().getUid());
         }
 
@@ -44,6 +69,7 @@ public class LoginActivity extends AppCompatActivity {
         EditText etPassword = findViewById(R.id.et_login_password);
         Button btnLogin = findViewById(R.id.btn_do_login);
         TextView tvGoToRegister = findViewById(R.id.tv_go_to_register);
+        TextView tvGoToGuest = findViewById(R.id.tv_go_to_guest);
 
         btnLogin.setOnClickListener(v -> {
             String email = etEmail.getText().toString().trim();
@@ -73,6 +99,45 @@ public class LoginActivity extends AppCompatActivity {
         tvGoToRegister.setOnClickListener(v -> {
             startActivity(new Intent(LoginActivity.this, RegisterChoiceActivity.class));
         });
+
+        if (tvGoToGuest != null) {
+            tvGoToGuest.setOnClickListener(v -> {
+                GuestModeManager.setGuestMode(LoginActivity.this, true);
+                startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                finish();
+            });
+        }
+    }
+
+    private String extractBroadcastIdFromUri(Uri uri) {
+        if (uri == null) return null;
+        List<String> segments = uri.getPathSegments();
+        if (segments != null && segments.size() > 0) {
+            for (int i = 0; i < segments.size(); i++) {
+                if ("broadcast".equalsIgnoreCase(segments.get(i)) && i + 1 < segments.size()) {
+                    return segments.get(i + 1);
+                }
+            }
+        }
+        String fragment = uri.getFragment();
+        if (fragment != null) {
+            int idx = fragment.indexOf("/broadcast/");
+            if (idx != -1) {
+                String sub = fragment.substring(idx + "/broadcast/".length());
+                int endIdx = sub.indexOf('/');
+                if (endIdx != -1) sub = sub.substring(0, endIdx);
+                if (!sub.isEmpty()) return sub;
+            }
+        }
+        String uriStr = uri.toString();
+        int idx = uriStr.indexOf("/broadcast/");
+        if (idx != -1) {
+            String sub = uriStr.substring(idx + "/broadcast/".length());
+            int endIdx = sub.indexOf('/');
+            if (endIdx != -1) sub = sub.substring(0, endIdx);
+            if (!sub.isEmpty()) return sub;
+        }
+        return null;
     }
 
     private void loginOrProvisionAdminAccount() {
@@ -110,6 +175,7 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void checkUserRoleAndRedirect(String userId) {
+        GuestModeManager.clearGuestMode(this);
         dbRef.child("Users").child(userId).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {

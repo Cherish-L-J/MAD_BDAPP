@@ -122,17 +122,61 @@ public class RequestDetailActivity extends AppCompatActivity {
 
         // Awalnya sembunyikan tombol "Saya Siap Donor" sampai profil golongan darah pendonor diverifikasi cocok
         btnWilling.setVisibility(View.GONE);
-        checkDonorEligibilityAndDistance(requestId, bloodType, tvSub, tvDistance, btnWilling);
+
+        if ((hospitalName == null || hospitalName.isEmpty() || bloodType == null || bloodType.isEmpty()) && requestId != null && !requestId.isEmpty()) {
+            dbRef.child("emergency_requests").child(requestId).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snap) {
+                    if (!snap.exists()) return;
+                    String hName = snap.child("hospitalName").getValue(String.class);
+                    String bType = snap.child("bloodType").getValue(String.class);
+                    Long bg = snap.child("bagsNeeded").getValue(Long.class);
+                    if (bg == null) bg = snap.child("targetBags").getValue(Long.class);
+                    String msg = snap.child("message").getValue(String.class);
+                    Long ts = snap.child("timestamp").getValue(Long.class);
+
+                    tvBloodBig.setText(bType != null ? bType : "?");
+                    tvBagsLabel.setText((bg != null ? bg : 1) + " kantong dibutuhkan");
+                    tvMsg.setText(msg != null && !msg.isEmpty() ? msg : "Tidak ada catatan tambahan.");
+                    tvHospitalName.setText(hName != null ? hName : "Rumah Sakit");
+                    if (ts != null) timestamp = ts;
+
+                    if (GuestModeManager.isGuestMode()) {
+                        btnWilling.setVisibility(View.VISIBLE);
+                        btnWilling.setEnabled(true);
+                        btnWilling.setText("Login untuk Mengajukan Diri");
+                        btnWilling.setOnClickListener(v -> GuestModeManager.requireAuthOrWarn(RequestDetailActivity.this, "mengajukan diri sebagai pendonor"));
+                        tvSub.setText("Mode Tamu (Lihat Saja)");
+                    } else {
+                        checkDonorEligibilityAndDistance(requestId, bType, tvSub, tvDistance, btnWilling);
+                    }
+                }
+                @Override public void onCancelled(@NonNull DatabaseError error) {}
+            });
+        } else {
+            if (GuestModeManager.isGuestMode()) {
+                btnWilling.setVisibility(View.VISIBLE);
+                btnWilling.setEnabled(true);
+                btnWilling.setText("Login untuk Mengajukan Diri");
+                btnWilling.setOnClickListener(v -> GuestModeManager.requireAuthOrWarn(this, "mengajukan diri sebagai pendonor"));
+                tvSub.setText("Mode Tamu (Lihat Saja)");
+            } else {
+                checkDonorEligibilityAndDistance(requestId, bloodType, tvSub, tvDistance, btnWilling);
+            }
+        }
 
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         btnNotNow.setOnClickListener(v -> finish());
 
         btnShare.setOnClickListener(v -> {
+            String reqId = (requestId != null && !requestId.isEmpty()) ? requestId : "";
+            String deepLinkUrl = "https://doomdoomteam-flame.vercel.app/#/broadcast/" + reqId;
             String shareText = "🚨 *BUTUH DONOR DARAH DARURAT* 🚨\n\n"
                     + "🏥 Rumah Sakit: " + (hospitalName != null ? hospitalName : "Rumah Sakit") + "\n"
                     + "🩸 Golongan Darah: " + (bloodType != null ? bloodType : "-") + " (" + bags + " kantong)\n"
                     + (message != null && !message.isEmpty() ? "📝 Keterangan: " + message + "\n" : "")
-                    + "\nMohon bantu sebarkan atau buka aplikasi Urgent Blood & Medicine Rescue jika memenuhi syarat donor!";
+                    + "\n🔗 Tautan Aplikasi:\n" + deepLinkUrl
+                    + "\n\nMohon bantu sebarkan atau buka aplikasi Urgent Blood & Medicine Rescue jika memenuhi syarat donor!";
             Intent shareIntent = new Intent(Intent.ACTION_SEND);
             shareIntent.setType("text/plain");
             shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
@@ -140,6 +184,10 @@ public class RequestDetailActivity extends AppCompatActivity {
         });
 
         btnWilling.setOnClickListener(v -> {
+            if (GuestModeManager.isGuestMode(RequestDetailActivity.this)) {
+                GuestModeManager.requireAuthOrWarn(RequestDetailActivity.this, "mengajukan diri sebagai pendonor");
+                return;
+            }
             btnWilling.setEnabled(false);
             btnWilling.setText("Mengirim Pengajuan...");
 

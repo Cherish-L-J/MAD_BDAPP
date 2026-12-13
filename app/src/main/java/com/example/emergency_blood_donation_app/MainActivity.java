@@ -86,6 +86,8 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
 
+    private String targetBroadcastId = null;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -104,6 +106,8 @@ public class MainActivity extends AppCompatActivity {
         ongoingContainer       = findViewById(R.id.ongoing_container);
         ongoingSection         = findViewById(R.id.ongoing_section);
 
+        handleIncomingIntent(getIntent());
+
         if (DemoSessionManager.isDemoMode()) {
             String role = DemoSessionManager.getCurrentRole();
             if ("HOSPITAL".equals(role)) {
@@ -121,11 +125,22 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        if (mAuth.getCurrentUser() == null) {
-            startActivity(new Intent(MainActivity.this, LoginActivity.class));
-            finish();
-            return;
+        if (targetBroadcastId != null && !targetBroadcastId.isEmpty() && mAuth.getCurrentUser() == null) {
+            GuestModeManager.setGuestMode(this, true);
         }
+
+        if (mAuth.getCurrentUser() == null) {
+            if (GuestModeManager.isGuestMode(this)) {
+                setupGuestModeUI();
+                return;
+            } else {
+                startActivity(new Intent(MainActivity.this, LoginActivity.class));
+                finish();
+                return;
+            }
+        }
+
+        GuestModeManager.clearGuestMode(this);
 
         ensureLocationPermission();
 
@@ -174,6 +189,110 @@ public class MainActivity extends AppCompatActivity {
         setupBottomNav();
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingIntent(intent);
+        if (mAuth.getCurrentUser() == null && GuestModeManager.isGuestMode(this)) {
+            setupGuestModeUI();
+        } else if (mAuth.getCurrentUser() != null) {
+            loadEmergencyRequests();
+            loadNormalStockRequests();
+            if (targetBroadcastId != null && !targetBroadcastId.isEmpty()) {
+                Intent detailIntent = new Intent(this, RequestDetailActivity.class);
+                detailIntent.putExtra(RequestDetailActivity.EXTRA_REQUEST_ID, targetBroadcastId);
+                startActivity(detailIntent);
+            }
+        }
+    }
+
+    private void handleIncomingIntent(Intent intent) {
+        if (intent == null) return;
+        if (intent.getData() != null) {
+            String bId = extractBroadcastIdFromUri(intent.getData());
+            if (bId != null && !bId.isEmpty()) {
+                targetBroadcastId = bId;
+            }
+        }
+        if (targetBroadcastId == null || targetBroadcastId.isEmpty()) {
+            String bId = intent.getStringExtra(RequestDetailActivity.EXTRA_REQUEST_ID);
+            if (bId == null || bId.isEmpty()) {
+                bId = intent.getStringExtra("EXTRA_BROADCAST_ID");
+            }
+            if (bId != null && !bId.isEmpty()) {
+                targetBroadcastId = bId;
+            }
+        }
+    }
+
+    private String extractBroadcastIdFromUri(android.net.Uri uri) {
+        if (uri == null) return null;
+        if ("bloodrescue".equalsIgnoreCase(uri.getScheme())) {
+            if ("broadcast".equalsIgnoreCase(uri.getHost())) {
+                List<String> pathSegments = uri.getPathSegments();
+                if (pathSegments != null && !pathSegments.isEmpty()) {
+                    return pathSegments.get(0);
+                }
+                String queryId = uri.getQueryParameter("id");
+                if (queryId != null && !queryId.isEmpty()) return queryId;
+                queryId = uri.getQueryParameter("broadcastId");
+                if (queryId != null && !queryId.isEmpty()) return queryId;
+            }
+        }
+        List<String> segments = uri.getPathSegments();
+        if (segments != null && !segments.isEmpty()) {
+            for (int i = 0; i < segments.size(); i++) {
+                if ("broadcast".equalsIgnoreCase(segments.get(i)) && i + 1 < segments.size()) {
+                    return segments.get(i + 1);
+                }
+            }
+        }
+        String fragment = uri.getFragment();
+        if (fragment != null) {
+            int idx = fragment.indexOf("/broadcast/");
+            if (idx != -1) {
+                String sub = fragment.substring(idx + "/broadcast/".length());
+                int endIdx = sub.indexOf('/');
+                if (endIdx != -1) sub = sub.substring(0, endIdx);
+                int qIdx = sub.indexOf('?');
+                if (qIdx != -1) sub = sub.substring(0, qIdx);
+                if (!sub.isEmpty()) return sub;
+            }
+        }
+        String uriStr = uri.toString();
+        int idx = uriStr.indexOf("/broadcast/");
+        if (idx != -1) {
+            String sub = uriStr.substring(idx + "/broadcast/".length());
+            int endIdx = sub.indexOf('/');
+            if (endIdx != -1) sub = sub.substring(0, endIdx);
+            int qIdx = sub.indexOf('?');
+            if (qIdx != -1) sub = sub.substring(0, qIdx);
+            if (!sub.isEmpty()) return sub;
+        }
+        return null;
+    }
+
+    private void setupGuestModeUI() {
+        tvWelcome.setText("Halo, Tamu");
+        setSubInfo("Mode Tamu (Lihat Saja)", false);
+        tvTotalDonation.setText("0×");
+        tvLastDonation.setText("-");
+        tvEligibilityStatus.setText("Mode Tamu");
+        if (ongoingSection != null) {
+            ongoingSection.setVisibility(View.GONE);
+        }
+        loadEmergencyRequests();
+        loadNormalStockRequests();
+        setupBottomNav();
+
+        if (targetBroadcastId != null && !targetBroadcastId.isEmpty()) {
+            Intent detailIntent = new Intent(this, RequestDetailActivity.class);
+            detailIntent.putExtra(RequestDetailActivity.EXTRA_REQUEST_ID, targetBroadcastId);
+            startActivity(detailIntent);
+        }
+    }
+
     private void ensureNotificationPermissionAndListen(String uid) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -215,17 +334,26 @@ public class MainActivity extends AppCompatActivity {
             if (itemId == R.id.nav_home) {
                 return true;
             } else if (itemId == R.id.nav_map) {
-                startActivity(new Intent(MainActivity.this, DonorMapActivity.class));
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-                return true;
+                if (GuestModeManager.requireAuthOrWarn(this, "melihat peta lokasi donor")) {
+                    startActivity(new Intent(MainActivity.this, DonorMapActivity.class));
+                    overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                    return true;
+                }
+                return false;
             } else if (itemId == R.id.nav_chat) {
-                startActivity(new Intent(MainActivity.this, ChatListActivity.class));
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-                return true;
+                if (GuestModeManager.requireAuthOrWarn(this, "membuka menu obrolan")) {
+                    startActivity(new Intent(MainActivity.this, ChatListActivity.class));
+                    overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                    return true;
+                }
+                return false;
             } else if (itemId == R.id.nav_profile) {
-                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-                return true;
+                if (GuestModeManager.requireAuthOrWarn(this, "melihat profil akun")) {
+                    startActivity(new Intent(MainActivity.this, ProfileActivity.class));
+                    overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                    return true;
+                }
+                return false;
             }
             return false;
         });
@@ -567,39 +695,37 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnCancel.setOnClickListener(v -> {
-            new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Batalkan Kehadiran?")
-                    .setMessage("Apakah Anda yakin ingin membatalkan kehadiran untuk permintaan ini?\n\n" +
-                            "RS akan diberi tahu bahwa Anda tidak bisa hadir.")
-                    .setPositiveButton("Ya, Batalkan", (dialog, which) -> {
-                        cancelOngoingDonation(requestId, donorUid, view);
-                    })
-                    .setNegativeButton("Tidak", null)
-                    .show();
+            CancellationHelper.showCancellationDialog(MainActivity.this, false, reason -> {
+                cancelOngoingDonation(requestId, donorUid, view, reason);
+            });
         });
 
         ongoingContainer.addView(view);
     }
 
-    private void cancelOngoingDonation(String requestId, String donorUid, View cardView) {
+    private void cancelOngoingDonation(String requestId, String donorUid, View cardView, String reason) {
+        long now = System.currentTimeMillis();
         dbRef.child("applicants").child(requestId).child(donorUid)
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snap) {
                         String hName = snap.child("hospitalName").getValue(String.class);
                         String bType = snap.child("bloodType").getValue(String.class);
-                        String dateStr = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date());
-                        String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+                        String dateStr = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date(now));
+                        String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now));
 
                         Map<String, Object> cancelHistory = new HashMap<>();
                         cancelHistory.put("hospitalName", hName != null ? hName : "Rumah Sakit");
                         cancelHistory.put("bloodType", bType != null ? bType : "-");
                         cancelHistory.put("date", dateStr);
                         cancelHistory.put("arriveTime", timeStr);
-                        cancelHistory.put("timestamp", System.currentTimeMillis());
+                        cancelHistory.put("timestamp", now);
                         cancelHistory.put("requestId", requestId);
                         cancelHistory.put("status", "DIBATALKAN");
-                        cancelHistory.put("rejectionReason", "Kehadiran dibatalkan oleh pendonor dari beranda.");
+                        cancelHistory.put("cancelReason", reason);
+                        cancelHistory.put("cancelledBy", "Pendonor");
+                        cancelHistory.put("cancelledAt", now);
+                        cancelHistory.put("rejectionReason", reason);
                         dbRef.child("donorHistory").child(donorUid).push().setValue(cancelHistory);
 
                         dbRef.child("applicants").child(requestId).child(donorUid).removeValue();
@@ -672,6 +798,9 @@ public class MainActivity extends AppCompatActivity {
                 for (DataSnapshot child : snapshot.getChildren()) {
                     String status = child.child("status").getValue(String.class);
                     if (!"ACTIVE".equals(status)) continue;
+                    if (targetBroadcastId != null && !targetBroadcastId.isEmpty() && !child.getKey().equals(targetBroadcastId)) {
+                        continue;
+                    }
 
                     RequestData req = new RequestData();
                     req.id          = child.getKey();
@@ -833,30 +962,36 @@ public class MainActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 normalRequestContainer.removeAllViews();
 
+                boolean isGuest = GuestModeManager.isGuestMode(MainActivity.this);
+
                 // Evaluasi 7 kriteria kelayakan donor secara real-time
                 DonorEligibilityHelper.EligibilityResult eligibility =
                         DonorEligibilityHelper.evaluate(rootSnap, myUid);
 
                 if (tvEligibilityStatus != null) {
-                    tvEligibilityStatus.setText(eligibility.badgeText);
-                    if (eligibility.isEligible) {
-                        tvEligibilityStatus.setBackgroundResource(R.drawable.bg_badge_ok);
-                        tvEligibilityStatus.setTextColor(getResources().getColor(R.color.verified, getTheme()));
+                    if (isGuest) {
+                        tvEligibilityStatus.setText("Mode Tamu");
                     } else {
-                        tvEligibilityStatus.setBackgroundColor(android.graphics.Color.parseColor("#FFEBEE"));
-                        tvEligibilityStatus.setTextColor(android.graphics.Color.parseColor("#C62828"));
+                        tvEligibilityStatus.setText(eligibility.badgeText);
+                        if (eligibility.isEligible) {
+                            tvEligibilityStatus.setBackgroundResource(R.drawable.bg_badge_ok);
+                            tvEligibilityStatus.setTextColor(getResources().getColor(R.color.verified, getTheme()));
+                        } else {
+                            tvEligibilityStatus.setBackgroundColor(android.graphics.Color.parseColor("#FFEBEE"));
+                            tvEligibilityStatus.setTextColor(android.graphics.Color.parseColor("#C62828"));
+                        }
+                        tvEligibilityStatus.setOnClickListener(v ->
+                                new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                                        .setTitle("Status Kelayakan Donor")
+                                        .setMessage(eligibility.detailReason)
+                                        .setPositiveButton("Mengerti", null)
+                                        .show()
+                        );
                     }
-                    tvEligibilityStatus.setOnClickListener(v ->
-                            new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
-                                    .setTitle("Status Kelayakan Donor")
-                                    .setMessage(eligibility.detailReason)
-                                    .setPositiveButton("Mengerti", null)
-                                    .show()
-                    );
                 }
 
-                // Aturan: Jika status TIDAK LAYAK, semua Permintaan Biasa dihilangkan
-                if (!eligibility.isEligible) {
+                // Aturan: Jika status TIDAK LAYAK (dan bukan Guest Mode), semua Permintaan Biasa dihilangkan
+                if (!isGuest && !eligibility.isEligible) {
                     TextView tvIneligibleNote = new TextView(MainActivity.this);
                     tvIneligibleNote.setText("Permintaan darah biasa disembunyikan karena status Anda saat ini tidak layak donor (" + eligibility.detailReason + ")");
                     tvIneligibleNote.setTextColor(getResources().getColor(R.color.ink_soft, getTheme()));
@@ -880,6 +1015,12 @@ public class MainActivity extends AppCompatActivity {
                     String hospId = bSnap.child("hospitalId").getValue(String.class);
                     if (hospId == null || hospId.isEmpty()) hospId = bSnap.getKey();
                     if (hospId == null) continue;
+
+                    if (targetBroadcastId != null && !targetBroadcastId.isEmpty()
+                            && !targetBroadcastId.equals(bSnap.getKey())
+                            && !targetBroadcastId.equals(hospId)) {
+                        continue;
+                    }
 
                     DataSnapshot hospUserSnap = rootSnap.child("Users").child(hospId);
                     String hospName = bSnap.child("hospitalName").getValue(String.class);
@@ -907,8 +1048,10 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
 
-                    if (donorBlood == null || !BloodCompatibilityHelper.hospitalNeedsDonor(donorBlood, neededSet)) {
-                        continue;
+                    if (!isGuest) {
+                        if (donorBlood == null || !BloodCompatibilityHelper.hospitalNeedsDonor(donorBlood, neededSet)) {
+                            continue;
+                        }
                     }
 
                     matchedCount++;
@@ -923,7 +1066,7 @@ public class MainActivity extends AppCompatActivity {
                     Button btnChat      = cardView.findViewById(R.id.btn_normal_chat);
 
                     tvHospName.setText(hospName);
-                    tvNeeded.setText(BloodCompatibilityHelper.formatHospitalNeededBloodText(donorBlood, neededSet));
+                    tvNeeded.setText(BloodCompatibilityHelper.formatHospitalNeededBloodText(donorBlood != null ? donorBlood : "Semua", neededSet));
                     tvLoc.setText("Lokasi: " + locLabel);
 
                     if (!Double.isNaN(currentLat) && !Double.isNaN(currentLng) && hLat != null && hLng != null && hLat != 0.0) {
@@ -943,12 +1086,20 @@ public class MainActivity extends AppCompatActivity {
                     final String finalHospName = hospName;
 
                     btnRoute.setOnClickListener(v -> {
+                        if (GuestModeManager.isGuestMode(MainActivity.this)) {
+                            GuestModeManager.requireAuthOrWarn(MainActivity.this, "melihat rute ke rumah sakit");
+                            return;
+                        }
                         Intent mapIntent = new Intent(MainActivity.this, DonorMapActivity.class);
                         mapIntent.putExtra("FOCUS_HOSPITAL_UID", finalHospId);
                         startActivity(mapIntent);
                     });
 
                     btnChat.setOnClickListener(v -> {
+                        if (GuestModeManager.isGuestMode(MainActivity.this)) {
+                            GuestModeManager.requireAuthOrWarn(MainActivity.this, "membuka obrolan rumah sakit");
+                            return;
+                        }
                         String roomId = (myUid.compareTo(finalHospId) < 0)
                                 ? (myUid + "_" + finalHospId)
                                 : (finalHospId + "_" + myUid);

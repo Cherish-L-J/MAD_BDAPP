@@ -225,7 +225,11 @@ public class ProfileActivity extends AppCompatActivity {
         }
 
         if (mAuth.getCurrentUser() == null) {
-            startActivity(new Intent(this, LoginActivity.class));
+            if (GuestModeManager.isGuestMode(this)) {
+                GuestModeManager.requireAuthOrWarn(this, "melihat profil akun");
+            } else {
+                startActivity(new Intent(this, LoginActivity.class));
+            }
             finish();
             return;
         }
