@@ -37,6 +37,8 @@ public class ProfileActivity extends AppCompatActivity {
     private LinearLayout layoutOperationalHours, layoutDonorCity;
     private ImageView ivProfilePicture;
     private Button btnVerificationStatus;
+    private Button btnAdminDonorStatus;
+    private View btnCustomerService;
     private FirebaseAuth mAuth;
     private DatabaseReference dbRef;
     private String currentUserRole = "DONOR";
@@ -68,6 +70,8 @@ public class ProfileActivity extends AppCompatActivity {
         tvDonorCity = findViewById(R.id.tv_donor_city);
 
         btnVerificationStatus = findViewById(R.id.btn_verification_status);
+        btnAdminDonorStatus = findViewById(R.id.btn_admin_donor_status);
+        btnCustomerService = findViewById(R.id.btn_customer_service);
         Button btnEdit    = findViewById(R.id.btn_edit_profile);
         Button btnLogout  = findViewById(R.id.btn_logout_profile);
         Button btnHistory = findViewById(R.id.btn_history_profile);
@@ -131,6 +135,12 @@ public class ProfileActivity extends AppCompatActivity {
             } else {
                 startActivity(new Intent(this, VerificationStatusActivity.class));
             }
+            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+        });
+
+        btnAdminDonorStatus.setOnClickListener(v -> {
+            if (!"ADMIN".equalsIgnoreCase(currentUserRole)) return;
+            startActivity(new Intent(this, AdminDonorStatusActivity.class));
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
         });
 
@@ -221,6 +231,8 @@ public class ProfileActivity extends AppCompatActivity {
     private void loadUserData() {
         if (DemoSessionManager.isDemoMode()) {
             btnVerificationStatus.setText("Status Verifikasi (Terverifikasi)");
+            btnAdminDonorStatus.setVisibility(View.GONE);
+            CustomerServiceHelper.hide(btnCustomerService);
             return;
         }
 
@@ -251,6 +263,12 @@ public class ProfileActivity extends AppCompatActivity {
                     tvName.setText(name != null ? name : "Nama Pengguna");
                     tvEmail.setText(email != null ? email : "Email");
                     tvPhone.setText(phone != null && !phone.isEmpty() ? phone : "-");
+
+                    boolean isAdmin = "ADMIN".equalsIgnoreCase(currentUserRole);
+                    btnAdminDonorStatus.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+                    CustomerServiceHelper.bind(btnCustomerService, ProfileActivity.this,
+                            currentUserRole, userId,
+                            (name != null && !name.trim().isEmpty()) ? name : "Pengguna");
 
                     if ("ADMIN".equalsIgnoreCase(currentUserRole)) {
                         if (layoutDonorCity != null) layoutDonorCity.setVisibility(View.GONE);

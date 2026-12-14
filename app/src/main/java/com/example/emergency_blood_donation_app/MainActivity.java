@@ -41,6 +41,7 @@ public class MainActivity extends AppCompatActivity {
     private DatabaseReference dbRef;
 
     private TextView tvWelcome, tvSubInfo, tvTotalDonation, tvLastDonation, tvEligibilityStatus;
+    private View btnCustomerService;
     private LinearLayout requestListContainer;
     private LinearLayout normalRequestContainer;
     private LinearLayout ongoingContainer;
@@ -101,6 +102,7 @@ public class MainActivity extends AppCompatActivity {
         tvTotalDonation = findViewById(R.id.tv_total_donation);
         tvLastDonation = findViewById(R.id.tv_last_donation);
         tvEligibilityStatus = findViewById(R.id.tv_eligibility_status);
+        btnCustomerService = findViewById(R.id.btn_customer_service);
         requestListContainer   = findViewById(R.id.emergency_request_container);
         normalRequestContainer = findViewById(R.id.non_emergency_request_container);
         ongoingContainer       = findViewById(R.id.ongoing_container);
@@ -120,6 +122,7 @@ public class MainActivity extends AppCompatActivity {
             tvTotalDonation.setText("6×");
             tvLastDonation.setText("12 Sep 2026");
             tvEligibilityStatus.setText("Layak donor");
+            CustomerServiceHelper.hide(btnCustomerService);
             loadDemoEmergencyRequests();
             setupBottomNav();
             return;
@@ -165,6 +168,8 @@ public class MainActivity extends AppCompatActivity {
                         currentName = name;
                         currentBloodType = (bloodType != null && !bloodType.isEmpty()) ? bloodType : "Gol. darah";
                         currentStatusVerif = statusVerif;
+                        CustomerServiceHelper.bind(btnCustomerService, MainActivity.this,
+                                role, userId, name != null ? name : "Pendonor");
 
                         tvTotalDonation.setText((totalDonor != null ? totalDonor : 0) + "x");
                         tvLastDonation.setText(lastDonation != null && !lastDonation.isEmpty() ? lastDonation : "-");
@@ -279,6 +284,7 @@ public class MainActivity extends AppCompatActivity {
         tvTotalDonation.setText("0×");
         tvLastDonation.setText("-");
         tvEligibilityStatus.setText("Mode Tamu");
+        CustomerServiceHelper.hide(btnCustomerService);
         if (ongoingSection != null) {
             ongoingSection.setVisibility(View.GONE);
         }

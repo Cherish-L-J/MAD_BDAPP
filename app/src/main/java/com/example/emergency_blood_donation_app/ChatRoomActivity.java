@@ -172,6 +172,13 @@ public class ChatRoomActivity extends AppCompatActivity {
     private String hospitalName = "RS Siloam Cikarang";
     private String roomId = "default_room";
     private String currentUserId = "anonymous";
+    private boolean isCustomerServiceChat = false;
+    private String customerServiceAdminUid = null;
+    private boolean csGreetingInserted = false;
+    private boolean hasSeenMessages = false;
+    private boolean isClosingSession = false;
+    private boolean currentUserIsAdmin = false;
+    private ImageButton btnEndChatSession;
     private ValueEventListener chatRealtimeListener;
     private final List<ChatItem> chatHistory = new ArrayList<>();
 
@@ -291,6 +298,15 @@ public class ChatRoomActivity extends AppCompatActivity {
         } else if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
         }
+
+        isCustomerServiceChat = getIntent().getBooleanExtra(CustomerServiceHelper.EXTRA_IS_CS_CHAT, false);
+        customerServiceAdminUid = getIntent().getStringExtra(CustomerServiceHelper.EXTRA_ADMIN_UID);
+
+        btnEndChatSession = findViewById(R.id.btn_end_chat_session);
+        if (btnEndChatSession != null) {
+            btnEndChatSession.setOnClickListener(v -> confirmEndChatSession());
+        }
+        resolveCurrentUserRoleAndSetupAdminActions();
 
         loadChatHistory();
 
@@ -1874,6 +1890,79 @@ public class ChatRoomActivity extends AppCompatActivity {
         getChatDatabaseRef().child("meta").updateChildren(metaMap);
     }
 
+    private void resolveCurrentUserRoleAndSetupAdminActions() {
+        if (currentUserId == null || currentUserId.trim().isEmpty() || "anonymous".equals(currentUserId)) {
+            if (btnEndChatSession != null) btnEndChatSession.setVisibility(View.GONE);
+            return;
+        }
+
+        FirebaseDatabase.getInstance(DB_URL).getReference("Users").child(currentUserId)
+                .child("role").addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        String role = snapshot.getValue(String.class);
+                        currentUserIsAdmin = "ADMIN".equalsIgnoreCase(role);
+                        if (btnEndChatSession != null) {
+                            btnEndChatSession.setVisibility(currentUserIsAdmin ? View.VISIBLE : View.GONE);
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        if (btnEndChatSession != null) btnEndChatSession.setVisibility(View.GONE);
+                    }
+                });
+    }
+
+    private void confirmEndChatSession() {
+        if (!currentUserIsAdmin) return;
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Akhiri & Hapus Sesi Chat")
+                .setMessage("Sesi chat ini akan diakhiri dan seluruh pesan di dalamnya dihapus permanen untuk kedua pihak.")
+                .setPositiveButton("Akhiri & Hapus", (dialog, which) -> deleteCurrentChatSession())
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void deleteCurrentChatSession() {
+        isClosingSession = true;
+        FirebaseDatabase.getInstance(DB_URL).getReference("chats").child(roomId).removeValue()
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(this, "Sesi chat berhasil diakhiri.", Toast.LENGTH_SHORT).show();
+                    finish();
+                    overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
+                })
+                .addOnFailureListener(e -> {
+                    isClosingSession = false;
+                    Toast.makeText(this,
+                            "Gagal mengakhiri sesi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    /**
+     * Pesan pembuka otomatis dari Admin saat room CS dibuka tanpa pesan sama sekali
+     * (pertama kali atau setelah sesi sebelumnya dihapus Admin).
+     */
+    private void insertCustomerServiceGreeting(String adminUid) {
+        long now = System.currentTimeMillis();
+        String msgKey = String.valueOf(now);
+        String encryptedText = ChatCrypto.encrypt(CustomerServiceHelper.CS_GREETING, roomId);
+
+        Map<String, Object> msgMap = new HashMap<>();
+        msgMap.put("senderId", adminUid);
+        msgMap.put("type", "text");
+        msgMap.put("text", encryptedText);
+        msgMap.put("timestamp", now);
+        msgMap.put("read", false);
+        msgMap.put("edited", false);
+        getChatDatabaseRef().child("messages").child(msgKey).setValue(msgMap);
+
+        Map<String, Object> metaMap = new HashMap<>();
+        metaMap.put("lastMessage", encryptedText);
+        metaMap.put("lastTimestamp", now);
+        getChatDatabaseRef().child("meta").updateChildren(metaMap);
+    }
+
     private void loadChatHistory() {
         chatRealtimeListener = new ValueEventListener() {
             @Override
@@ -1882,10 +1971,31 @@ public class ChatRoomActivity extends AppCompatActivity {
                 chatHistory.clear();
                 messageContainer.removeAllViews();
 
-                if (!snapshot.exists()) {
+                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                    if (isClosingSession) return;
+
+                    if (isCustomerServiceChat && !csGreetingInserted
+                            && customerServiceAdminUid != null
+                            && !customerServiceAdminUid.trim().isEmpty()) {
+                        csGreetingInserted = true;
+                        insertCustomerServiceGreeting(customerServiceAdminUid);
+                        return;
+                    }
+
+                    // Sesi yang sebelumnya ada lalu dihapus Admin: tutup layar chat counterpart.
+                    if (hasSeenMessages) {
+                        Toast.makeText(ChatRoomActivity.this,
+                                "Sesi chat telah diakhiri oleh Admin.", Toast.LENGTH_LONG).show();
+                        finish();
+                        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
+                        return;
+                    }
+
                     renderTextMessage("Mulai percakapan dengan " + hospitalName, false, "", false);
                     return;
                 }
+
+                hasSeenMessages = true;
 
                 Map<String, Object> readUpdates = new HashMap<>();
 

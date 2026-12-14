@@ -59,6 +59,7 @@
         <activity android:name=".AdminHomeActivity" />
         <activity android:name=".AdminMapActivity" />
         <activity android:name=".AdminKycActivity" />
+        <activity android:name=".AdminDonorStatusActivity" />
         <activity android:name=".RegisterStep2Activity" />
         <activity android:name=".RegisterStep3Activity" />
         <activity

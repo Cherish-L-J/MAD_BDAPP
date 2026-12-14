@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/btn_customer_service"
+    android:layout_width="wrap_content"
+    android:layout_height="36dp"
+    android:background="@drawable/bg_cs_button"
+    android:clickable="true"
+    android:contentDescription="Customer Service"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="12dp"
+    android:visibility="gone">
+
+    <ImageView
+        android:layout_width="17dp"
+        android:layout_height="17dp"
+        android:contentDescription="Customer Service"
+        android:src="@drawable/ic_support" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="5dp"
+        android:text="CS"
+        android:textColor="@color/urgent"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+</LinearLayout>

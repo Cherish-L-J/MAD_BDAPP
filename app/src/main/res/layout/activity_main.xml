@@ -22,23 +22,43 @@
             android:paddingBottom="24dp">
 
             <!-- Header Sapaan (Menyamai ukuran & jarak Halo, RS HiHu) -->
-            <TextView
-                android:id="@+id/tv_welcome"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Halo, Pendonor"
-                android:textColor="#1C1B1F"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tv_sub_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Gol. darah • Mencari lokasi..."
-                android:textColor="#54656F"
-                android:textSize="13sp" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_welcome"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Halo, Pendonor"
+                        android:textColor="#1C1B1F"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_sub_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Gol. darah • Mencari lokasi..."
+                        android:textColor="#54656F"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <include
+                    layout="@layout/view_cs_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="10dp" />
+            </LinearLayout>
 
             <!-- Dua Kartu Statistik Simetris (Tinggi & Lebar Identik) -->
             <LinearLayout

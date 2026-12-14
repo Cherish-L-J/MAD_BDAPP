@@ -21,13 +21,26 @@
             android:paddingBottom="24dp">
 
             <!-- Judul Halaman -->
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Profil"
-                android:textColor="#1C1B1F"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Profil"
+                    android:textColor="#1C1B1F"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <include
+                    layout="@layout/view_cs_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp" />
+            </LinearLayout>
 
             <!-- Foto Profil + Tombol Pensil Edit Foto -->
             <FrameLayout
@@ -259,6 +272,22 @@
                 android:textColor="#1C1B1F"
                 android:textSize="14sp"
                 android:textStyle="bold" />
+
+            <!-- Tombol Status Pendonor (Khusus Admin) -->
+            <Button
+                android:id="@+id/btn_admin_donor_status"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#C62828"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Status Pendonor"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <!-- Tombol Edit Profil -->
             <Button

@@ -40,6 +40,7 @@ public class ChatListActivity extends AppCompatActivity {
 
     private LinearLayout chatContainer;
     private Button btnAdminNewChat;
+    private View btnCustomerService;
     private DatabaseReference dbRef;
     private String currentUserId;
     private String currentUserRole = "DONOR";
@@ -68,6 +69,7 @@ public class ChatListActivity extends AppCompatActivity {
 
         chatContainer = findViewById(R.id.chat_list_container);
         btnAdminNewChat = findViewById(R.id.btn_admin_new_chat);
+        btnCustomerService = findViewById(R.id.btn_customer_service);
         dbRef = FirebaseDatabase.getInstance(DB_URL).getReference();
 
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
@@ -97,6 +99,9 @@ public class ChatListActivity extends AppCompatActivity {
                 if ("ADMIN".equalsIgnoreCase(currentUserRole)) {
                     btnAdminNewChat.setVisibility(View.VISIBLE);
                 }
+
+                CustomerServiceHelper.bind(btnCustomerService, ChatListActivity.this,
+                        currentUserRole, currentUserId, currentUserName);
 
                 setupBottomNavigation(bottomNav, currentUserRole);
                 loadOnlyStartedChats();
@@ -384,7 +389,34 @@ public class ChatListActivity extends AppCompatActivity {
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
         });
 
+        // Hanya ADMIN yang boleh mengakhiri & menghapus sesi chat.
+        if ("ADMIN".equalsIgnoreCase(currentUserRole)) {
+            view.setOnLongClickListener(v -> {
+                showEndChatDialog(room);
+                return true;
+            });
+        }
+
         chatContainer.addView(view);
+    }
+
+    private void showEndChatDialog(ActiveChatRoom room) {
+        new AlertDialog.Builder(this)
+                .setTitle("Akhiri & Hapus Sesi Chat")
+                .setMessage("Sesi chat dengan " + room.partnerName
+                        + " akan diakhiri dan seluruh pesan di dalamnya dihapus permanen untuk kedua pihak.")
+                .setPositiveButton("Akhiri & Hapus", (dialog, which) -> deleteChatRoom(room))
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void deleteChatRoom(ActiveChatRoom room) {
+        dbRef.child("chats").child(room.roomId).removeValue()
+                .addOnSuccessListener(aVoid -> Toast.makeText(ChatListActivity.this,
+                        "Sesi chat dengan " + room.partnerName + " berhasil diakhiri.",
+                        Toast.LENGTH_SHORT).show())
+                .addOnFailureListener(e -> Toast.makeText(ChatListActivity.this,
+                        "Gagal mengakhiri sesi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     private void setupBottomNavigation(BottomNavigationView bottomNav, String role) {

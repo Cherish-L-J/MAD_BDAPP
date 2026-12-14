@@ -39,6 +39,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
     private FirebaseAuth mAuth;
     private DatabaseReference dbRef;
     private TextView tvHospitalName, tvHospitalStatus;
+    private View btnCustomerService;
     private LinearLayout activeRequestsContainer;
     private Button btnCreateEmergency, btnUpdateStock;
 
@@ -94,6 +95,7 @@ public class HospitalHomeActivity extends AppCompatActivity {
 
         tvHospitalName = findViewById(R.id.tv_hospital_name);
         tvHospitalStatus = findViewById(R.id.tv_hospital_status);
+        btnCustomerService = findViewById(R.id.btn_customer_service);
         activeRequestsContainer = findViewById(R.id.active_requests_container);
         btnCreateEmergency = findViewById(R.id.btn_create_emergency);
         btnUpdateStock = findViewById(R.id.btn_update_stock);
@@ -107,9 +109,12 @@ public class HospitalHomeActivity extends AppCompatActivity {
             isHospitalVerified  = true;
             tvHospitalName.setText("Halo, " + currentHospitalName + " (Demo)");
             tvHospitalStatus.setText("Mode Demo • Terverifikasi");
+            CustomerServiceHelper.hide(btnCustomerService);
             applyVerificationLock(true);
         } else if (mAuth.getCurrentUser() != null) {
             currentHospitalUid = mAuth.getCurrentUser().getUid();
+            CustomerServiceHelper.bind(btnCustomerService, this, "HOSPITAL",
+                    currentHospitalUid, currentHospitalName);
             ensureNotificationPermissionAndListen(currentHospitalUid);
 
             dbRef.child("Users").child(currentHospitalUid).addValueEventListener(new ValueEventListener() {
@@ -142,6 +147,8 @@ public class HospitalHomeActivity extends AppCompatActivity {
 
                         tvHospitalName.setText("Halo, " + currentHospitalName);
                         updateHeaderSubtitle();
+                        CustomerServiceHelper.bind(btnCustomerService, HospitalHomeActivity.this,
+                                "HOSPITAL", currentHospitalUid, currentHospitalName);
 
                         DataSnapshot avgSnap = snapshot.child("avgDailyUsage");
                         for (String bt : bloodTypes) {

@@ -30,12 +30,23 @@
 
         <TextView
             android:id="@+id/tv_chat_room_title"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:text="RS Siloam Cikarang"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface"/>
+
+        <ImageButton
+            android:id="@+id/btn_end_chat_session"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Akhiri &amp; Hapus Sesi Chat"
+            android:src="@android:drawable/ic_menu_delete"
+            android:visibility="gone"
+            app:tint="@color/urgent" />
     </LinearLayout>
 
     <!-- Area Pesan -->

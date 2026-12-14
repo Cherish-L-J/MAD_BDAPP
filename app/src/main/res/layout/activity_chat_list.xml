@@ -28,6 +28,12 @@
             android:textColor="@color/ink"
             android:fontFamily="sans-serif-medium"/>
 
+        <include
+            layout="@layout/view_cs_button"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginEnd="8dp" />
+
         <Button
             android:id="@+id/btn_admin_new_chat"
             android:layout_width="wrap_content"
