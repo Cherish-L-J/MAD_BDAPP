@@ -19,8 +19,8 @@
 
 **Emergency Blood Donation App** adalah aplikasi mobile Android yang dirancang untuk mempercepat respons darurat donor darah. Aplikasi ini menjembatani dua pihak secara real-time:
 
-- **Pendonor** — dapat melihat permintaan darah darurat terdekat, mendaftar sebagai sukarelawan, dan menyelesaikan proses donor dari genggaman tangan.
-- **Rumah Sakit** — dapat menyiarkan permintaan darah darurat dengan tingkat urgensi berbeda, mengelola antrian pendonor, memverifikasi kedatangan, hingga melakukan checkup dan konfirmasi selesai donor.
+- **Pendonor**  dapat melihat permintaan darah darurat terdekat, mendaftar sebagai sukarelawan, dan menyelesaikan proses donor dari genggaman tangan.
+- **Rumah Sakit**  dapat menyiarkan permintaan darah darurat dengan tingkat urgensi berbeda, mengelola antrian pendonor, memverifikasi kedatangan, hingga melakukan checkup dan konfirmasi selesai donor.
 
 Seluruh komunikasi antar pihak dilindungi enkripsi AES-128 CBC, dan lokasi pendonor dipantau secara real-time menggunakan GPS foreground service.
 
