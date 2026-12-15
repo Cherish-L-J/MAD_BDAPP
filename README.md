@@ -58,7 +58,7 @@ Pendonor daftar → Tunggu persetujuan RS → Tiket QR diterbitkan
 `PENDING` → `APPROVED` → `ARRIVED` → `DONATING` → `COMPLETED` / `NOT_ELIGIBLE`
 
 ### 🗺️ Peta Interaktif
-- Peta berbasis **OpenStreetMap** (osmdroid) — tanpa biaya API
+- Peta berbasis **OpenStreetMap** (osmdroid) tanpa biaya API
 - Melihat lokasi rumah sakit terdekat dengan marker khusus
 - Routing navigasi ke rumah sakit menggunakan **OSRM** (gratis, tanpa API key)
 - Estimasi jarak dan waktu tempuh
@@ -66,9 +66,9 @@ Pendonor daftar → Tunggu persetujuan RS → Tiket QR diterbitkan
 
 ### 💬 Chat Terenkripsi
 - Chat real-time dua arah antara pendonor dan rumah sakit
-- **Enkripsi end-to-end AES-128 CBC** — pesan & preview `meta.lastMessage` tersimpan sebagai ciphertext di Firebase
-- **Edit pesan** — long-press bubble → Edit → update terenkripsi di Firebase
-- **Hapus pesan** — long-press bubble → Hapus → dihapus untuk semua pihak
+- **Enkripsi end-to-end AES-128 CBC** pesan & preview `meta.lastMessage` tersimpan sebagai ciphertext di Firebase
+- **Edit pesan**  long-press bubble → Edit → update terenkripsi di Firebase
+- **Hapus pesan**  long-press bubble → Hapus → dihapus untuk semua pihak
 - Label `diedit` pada pesan yang sudah dimodifikasi
 - Dukungan kirim: teks, foto, dokumen, voice note, video message
 - Voice note dengan waveform visual dan pause/resume recording
@@ -137,7 +137,7 @@ Sistem evaluasi 7 kriteria medis secara otomatis:
 |-------|-------------|
 | Enkripsi pesan | AES-128 CBC, key derivasi SHA-256(roomId + secret) |
 | IV | 16 byte ke-2 dari hash yang sama |
-| Fallback | Graceful — pesan lama yang belum terenkripsi tetap terbaca |
+| Fallback | Graceful  pesan lama yang belum terenkripsi tetap terbaca |
 
 
 ## 📱 Alur Aplikasi
@@ -221,7 +221,7 @@ Storage        : Base64(ciphertext) → Firebase
 
 ## 👥 Tim Pengembang
 
-Dikembangkan sebagai proyek mata kuliah **Mobile Application Development (MAD)** — Semester 4.
+Dikembangkan sebagai proyek mata kuliah **Mobile Application Development (MAD)**  Semester 4.
 
 ---
 
